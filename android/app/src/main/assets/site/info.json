@@ -1,7 +1,7 @@
 {
   "app": "latchkey",
-  "version": "2.8.0",
-  "versionCode": 61,
+  "version": "2.8.1",
+  "versionCode": 62,
   "loopback": "first free loopback port from 39401, 39402, 39408, 39409, 39410",
   "website": "/",
   "formats": {
@@ -15,7 +15,7 @@
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
     "size": 41629,
-    "sha256": "36b569200875c4c75083bda7282df75d33dbb5a818c1dcbde32fdf422df576f3"
+    "sha256": "b2292f7ed6f4c0f25cba0162483b7fe0030d594da2009d258e26fcd245c2239c"
   },
   "endpoints": [
     {
@@ -148,12 +148,12 @@
     {
       "path": "README.md",
       "size": 1154,
-      "sha256": "fcdfaa2c50b7903ce770559b1284b79492461a6c79b49f64a273c2051c343f8e"
+      "sha256": "b9edf6dc05c0c550a049f71d5f4658f93dcfc282029eaf28532477e34dbc2c1e"
     },
     {
       "path": "SHA256SUMS",
       "size": 1025,
-      "sha256": "47d696f6cc3f88e6686c81aaaf09983218fcc51e85b6ea8facf82abc215fcbd7"
+      "sha256": "fdf632a94097c0948800a2b728d729d043eb3aeeb617b05abd4ad8a8a3cef396"
     },
     {
       "path": "client/latchkey.mjs",
