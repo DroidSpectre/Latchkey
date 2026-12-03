@@ -163,6 +163,8 @@ public final class MainActivity extends Activity {
     private LinearLayout btNearbyContainer;
     private Button btDiscoverable;
     private Button btScan;
+    private Button homeBtDiscoverable;
+    private Button homeBtScan;
     private android.widget.Switch btToggle;
     private boolean syncingSwitches;
     private boolean btScanning;
@@ -602,12 +604,13 @@ public final class MainActivity extends Activity {
         Page page = newPage("Home", Ui.TEAL);
         page.body.addView(Ui.pill(this, getString(R.string.pill),
                 Ui.withAlpha(Ui.TEAL, 32), Ui.TEAL, 12));
-        page.body.addView(Ui.section(this, "Informational"), topParams(10));
+        page.body.addView(Ui.section(this, "Start server"), topParams(10));
         page.body.addView(statusCard(), topParams(4));
-        page.body.addView(Ui.section(this, "Connect & pair"), topParams(14));
-        page.body.addView(lanCard(), topParams(4));
-        page.body.addView(Ui.section(this, "Function"), topParams(14));
+        page.body.addView(Ui.section(this, "Pair assistant"), topParams(14));
         page.body.addView(assistantCard(), topParams(4));
+        page.body.addView(Ui.section(this, "Pair other devices"), topParams(14));
+        page.body.addView(lanCard(), topParams(4));
+        page.body.addView(btPairCard(), topParams(14));
         page.body.addView(footer(), topParams(26));
         return page.scroll;
     }
@@ -873,7 +876,7 @@ public final class MainActivity extends Activity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         statusDot = Ui.circle(this, Ui.FAINT, 9);
         top.addView(statusDot);
-        TextView eyebrow = Ui.eyebrow(this, "Server");
+        TextView eyebrow = Ui.eyebrow(this, "Start server");
         eyebrow.setPadding(Ui.dp(this, 8), 0, 0, 0);
         top.addView(eyebrow);
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
@@ -1010,6 +1013,49 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams pairParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48));
         pairParams.topMargin = Ui.dp(this, 14);
         card.addView(pairBtn, pairParams);
+        return card;
+    }
+
+    private LinearLayout btPairCard() {
+        LinearLayout card = vcard(18, 17, Ui.card(this, Ui.CARD,
+                Ui.withAlpha(Ui.VIOLET, 62), 20));
+        LinearLayout titleRow = row();
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(Ui.text(this, "Bluetooth pairing", 18f, Ui.TEXT, Ui.sansBold()),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(Ui.pill(this, "TWO-WAY", Ui.VIOLET,
+                Ui.withAlpha(Ui.VIOLET, 16), Ui.withAlpha(Ui.VIOLET, 62)));
+        card.addView(titleRow);
+        TextView description = Ui.text(this,
+                "Pairing works both ways: one phone makes itself discoverable while the other scans. "
+                        + "Make yourself discoverable to receive a scan, or scan to find a discoverable phone. "
+                        + "For file access in both directions, repeat the swap so each phone pairs to the other.",
+                12f, Ui.MUTED, Ui.sans());
+        description.setLineSpacing(0f, 1.12f);
+        description.setPadding(0, Ui.dp(this, 5), 0, 0);
+        card.addView(description);
+
+        LinearLayout actions = row();
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                0, Ui.dp(this, 44), 1f);
+        actionParams.topMargin = Ui.dp(this, 12);
+        actions.setLayoutParams(actionParams);
+        homeBtDiscoverable = Ui.button(this, "Make discoverable",
+                Ui.KIND_SECONDARY, Ui.VIOLET, true);
+        homeBtDiscoverable.setContentDescription("Make this phone discoverable for 120 seconds");
+        homeBtDiscoverable.setOnClickListener(v -> requestDiscoverable());
+        LinearLayout.LayoutParams discoverParams = new LinearLayout.LayoutParams(
+                0, Ui.dp(this, 44), 1f);
+        discoverParams.rightMargin = Ui.dp(this, 3);
+        actions.addView(homeBtDiscoverable, discoverParams);
+        homeBtScan = Ui.button(this, "Scan nearby", Ui.KIND_PRIMARY, Ui.VIOLET, true);
+        homeBtScan.setContentDescription("Scan for nearby phones to pair");
+        homeBtScan.setOnClickListener(v -> startBtScan());
+        LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(
+                0, Ui.dp(this, 44), 1f);
+        scanParams.leftMargin = Ui.dp(this, 3);
+        actions.addView(homeBtScan, scanParams);
+        card.addView(actions);
         return card;
     }
 
@@ -2595,6 +2641,12 @@ public final class MainActivity extends Activity {
         boolean scanReady = enabled && permissions;
         btScan.setEnabled(scanReady);
         btScan.setAlpha(scanReady ? 1f : 0.45f);
+        if (homeBtDiscoverable != null) {
+            homeBtDiscoverable.setEnabled(ready);
+            homeBtDiscoverable.setAlpha(ready ? 1f : 0.45f);
+            homeBtScan.setEnabled(scanReady);
+            homeBtScan.setAlpha(scanReady ? 1f : 0.45f);
+        }
 
         if (btPermissionState != null) {
             if (permissions) {
