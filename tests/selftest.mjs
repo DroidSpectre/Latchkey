@@ -211,6 +211,21 @@ assert.match(auditPageSource, /statsCard\(\)/,
   'Audit page is missing the Server statistics card');
 assert.match(activitySource, /private LinearLayout statsCard\(\)/,
   'Server statistics card method is missing');
+const appBarSource = activitySource.split('private View appBar(')[1]
+  .split('private View bottomNav(')[0];
+const bottomNavSource = activitySource.split('private View bottomNav(')[1]
+  .split('private View tabItem(')[0];
+const auditViewSource = activitySource.split('private void updateAuditView()')[1]
+  .split('private boolean notificationsAllowed()')[0];
+assert.match(appBarSource, /pageLabel =/, 'app bar has no page title');
+assert.doesNotMatch(newPageSource, /Ui\.eyebrow\(this, eyebrow\)/,
+  'page title is still rendered in the page body');
+assert.match(bottomNavSource, /items\.setGravity\(Gravity\.CENTER\)/,
+  'bottom tab row is not centered');
+assert.match(activitySource, /private void updateAccordionHints\(/,
+  'hidden-card indicators are missing');
+assert.match(auditViewSource, /text\.equals\(lastAuditText\)/,
+  'audit log refreshes and scrolls on every tick');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);

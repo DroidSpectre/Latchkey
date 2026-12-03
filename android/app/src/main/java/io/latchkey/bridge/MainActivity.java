@@ -98,9 +98,11 @@ public final class MainActivity extends Activity {
     private static final int PAGE_SECURITY = 2;
     private static final int PAGE_AUDIT = 3;
     private static final int PAGE_SETTINGS = 4;
+    private static final String[] PAGE_TITLES = {"Home", "Files", "Security", "Audit", "Settings"};
 
     private String layoutMode = LAYOUT_TABS;
     private int themeMode = ThemePalette.TEAL;
+    private TextView pageLabel;
     private final Accordion homeAccordion = new Accordion();
     private final Accordion settingsAccordion = new Accordion();
     private final Accordion securityAccordion = new Accordion();
@@ -178,6 +180,7 @@ public final class MainActivity extends Activity {
     private TextView auditSummary;
     private TextView auditText;
     private ScrollView auditScroll;
+    private String lastAuditText;
 
     private String key = "";
     private boolean keyVisible = false;
@@ -416,9 +419,17 @@ public final class MainActivity extends Activity {
         title.setEllipsize(TextUtils.TruncateAt.END);
         if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleParams.leftMargin = Ui.dp(this, 11);
         bar.addView(title, titleParams);
+        pageLabel = Ui.text(this, "\u00b7 " + PAGE_TITLES[activePage], 14f,
+                activePage == PAGE_SECURITY ? Ui.RED : Ui.TEAL, Ui.sansMedium());
+        pageLabel.setSingleLine(true);
+        pageLabel.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        labelParams.leftMargin = Ui.dp(this, 8);
+        bar.addView(pageLabel, labelParams);
         bar.addView(Ui.pill(this, "v" + ServerRuntime.VERSION,
                 Ui.MUTED, Ui.withAlpha(Ui.BORDER, 120), Ui.BORDER));
         return bar;
@@ -430,7 +441,8 @@ public final class MainActivity extends Activity {
         bar.setBackgroundColor(Ui.BG);
         bar.addView(Ui.divider(this));
         LinearLayout items = row();
-        items.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 8));
+        items.setGravity(Gravity.CENTER);
+        items.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
         items.addView(tabItem(PAGE_HOME, "Home", R.drawable.ic_home), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
         items.addView(tabItem(PAGE_FILES, "Files", R.drawable.ic_folder), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
         items.addView(tabItem(PAGE_SECURITY, "Security", R.drawable.ic_shield), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
@@ -554,6 +566,10 @@ public final class MainActivity extends Activity {
     private void selectPage(int page) {
         if (pages == null || page < 0 || page >= pages.length) return;
         activePage = page;
+        if (pageLabel != null) {
+            pageLabel.setText("\u00b7 " + PAGE_TITLES[page]);
+            pageLabel.setTextColor(page == PAGE_SECURITY ? Ui.RED : Ui.TEAL);
+        }
         for (int i = 0; i < pages.length; i++) {
             pages[i].setVisibility(i == activePage ? View.VISIBLE : View.GONE);
         }
@@ -602,7 +618,7 @@ public final class MainActivity extends Activity {
     // ---------------------------------------------------------------- pages
 
     private View buildHomePage() {
-        Page page = newPage("Home", Ui.TEAL);
+        Page page = newPage("Home", Ui.TEAL, homeAccordion);
         page.body.addView(Ui.pill(this, getString(R.string.pill),
                 Ui.withAlpha(Ui.TEAL, 32), Ui.TEAL, 12));
         LinearLayout server = statusCard();
@@ -620,12 +636,13 @@ public final class MainActivity extends Activity {
         page.body.addView(Ui.section(this, "Pair other devices"), topParams(14));
         page.body.addView(lan, topParams(4));
         page.body.addView(bt, topParams(14));
+        page.body.addView(homeAccordion.bottomHint, topParams(8));
         page.body.addView(footer(), topParams(26));
         return page.root;
     }
 
     private View buildSecurityPage() {
-        Page page = newPage("Security", Ui.RED);
+        Page page = newPage("Security", Ui.RED, securityAccordion);
         LinearLayout clients = clientsCard();
         makeCollapsible(securityAccordion, clients, "Paired clients", true);
         page.body.addView(Ui.section(this, "Paired clients & keys"), topParams(4));
@@ -641,12 +658,13 @@ public final class MainActivity extends Activity {
         makeCollapsible(securityAccordion, lan, "LAN pairs", false);
         page.body.addView(Ui.section(this, "LAN peers"), topParams(14));
         page.body.addView(lan, topParams(4));
+        page.body.addView(securityAccordion.bottomHint, topParams(8));
         page.body.addView(footer(), topParams(26));
         return page.root;
     }
 
     private View buildAuditPage() {
-        Page page = newPage("Audit", Ui.TEAL);
+        Page page = newPage("Audit", Ui.TEAL, auditAccordion);
         LinearLayout log = auditCard();
         makeCollapsible(auditAccordion, log, "Activity log", false);
         page.body.addView(Ui.section(this, "Informational"), topParams(6));
@@ -661,12 +679,13 @@ public final class MainActivity extends Activity {
         makeCollapsible(auditAccordion, about, "About LatchKey", false);
         page.body.addView(Ui.section(this, "About"), topParams(14));
         page.body.addView(about, topParams(4));
+        page.body.addView(auditAccordion.bottomHint, topParams(8));
         page.body.addView(footer(), topParams(26));
         return page.root;
     }
 
     private View buildSettingsPage() {
-        Page page = newPage("Settings", Ui.TEAL);
+        Page page = newPage("Settings", Ui.TEAL, settingsAccordion);
         LinearLayout access = readinessCard();
         makeCollapsible(settingsAccordion, access, "Access & permissions", true);
         page.body.addView(Ui.section(this, "Access & permissions"), topParams(4));
@@ -682,26 +701,30 @@ public final class MainActivity extends Activity {
         LinearLayout theme = themeCard();
         makeCollapsible(settingsAccordion, theme, "Themes / styles", false);
         page.body.addView(theme, topParams(14));
+        page.body.addView(settingsAccordion.bottomHint, topParams(8));
         page.body.addView(footer(), topParams(26));
         return page.root;
     }
 
-    private Page newPage(String eyebrow, int accent) {
+    private Page newPage(String eyebrow, int accent, Accordion accordion) {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
         root.setClipToPadding(false);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), Ui.dp(this, 34));
+        body.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 18));
         root.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        TextView eye = Ui.eyebrow(this, eyebrow);
-        eye.setTextColor(accent);
-        eye.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 14));
-        if (Build.VERSION.SDK_INT >= 28) eye.setAccessibilityHeading(true);
-        eye.setContentDescription(eyebrow + " page");
-        body.addView(eye);
+        accordion.topHint = Ui.text(this, "", 10f, Ui.MUTED, Ui.sansMedium());
+        accordion.topHint.setGravity(Gravity.CENTER);
+        accordion.topHint.setVisibility(View.GONE);
+        body.addView(accordion.topHint);
+        accordion.bottomHint = Ui.text(this, "", 10f, Ui.MUTED, Ui.sansMedium());
+        accordion.bottomHint.setGravity(Gravity.CENTER);
+        accordion.bottomHint.setVisibility(View.GONE);
+        if (Build.VERSION.SDK_INT >= 28) root.setAccessibilityHeading(true);
+        root.setContentDescription(eyebrow + " page");
         return new Page(root, body);
     }
 
@@ -1360,7 +1383,8 @@ public final class MainActivity extends Activity {
             content.addView(child);
         }
         final Accordion accordion = group;
-        final Collapsible holder = new Collapsible(card, content, chevron);
+        final Collapsible holder = new Collapsible(card, content, chevron, group.cards.size());
+        group.cards.add(holder);
         header.setClickable(true);
         header.setFocusable(true);
         header.setContentDescription("Toggle " + label);
@@ -1372,7 +1396,19 @@ public final class MainActivity extends Activity {
         } else {
             content.setVisibility(View.GONE);
         }
+        updateAccordionHints(group);
         return holder;
+    }
+
+    private void updateAccordionHints(Accordion group) {
+        if (group.topHint == null || group.bottomHint == null) return;
+        int expanded = group.expanded == null ? -1 : group.expanded.index;
+        int above = expanded < 0 ? 0 : expanded;
+        int below = expanded < 0 ? group.cards.size() : group.cards.size() - expanded - 1;
+        group.topHint.setVisibility(above == 0 ? View.GONE : View.VISIBLE);
+        group.topHint.setText("\u25be  " + above + (above == 1 ? " card above" : " cards above"));
+        group.bottomHint.setVisibility(below == 0 ? View.GONE : View.VISIBLE);
+        group.bottomHint.setText("\u25b4  " + below + (below == 1 ? " card below" : " cards below"));
     }
 
     private void toggleCollapsible(Collapsible target) {
@@ -1384,6 +1420,7 @@ public final class MainActivity extends Activity {
             target.content.setVisibility(View.GONE);
             target.chevron.setText("▸");
             group.expanded = null;
+            updateAccordionHints(group);
             return;
         }
         if (group.expanded != null) {
@@ -1393,6 +1430,7 @@ public final class MainActivity extends Activity {
         target.content.setVisibility(View.VISIBLE);
         target.chevron.setText("▾");
         group.expanded = target;
+        updateAccordionHints(group);
     }
 
     /** Reject taps delivered through an overlay (tapjacking), as in LocalKey. */
@@ -2091,6 +2129,8 @@ public final class MainActivity extends Activity {
     private void updateAuditView() {
         if (auditText == null) return;
         String text = EventLog.snapshotText(80, clock);
+        if (text.equals(lastAuditText)) return;
+        lastAuditText = text;
         auditText.setText(text.length() == 0 ? "No events yet." : text);
         if (auditScroll != null) {
             auditScroll.post(new Runnable() {
@@ -3322,17 +3362,22 @@ public final class MainActivity extends Activity {
 
     private static final class Accordion {
         Collapsible expanded;
+        TextView topHint;
+        TextView bottomHint;
+        final List<Collapsible> cards = new ArrayList<Collapsible>();
     }
 
     private static final class Collapsible {
         final LinearLayout card;
         final LinearLayout content;
         final TextView chevron;
+        final int index;
 
-        Collapsible(LinearLayout card, LinearLayout content, TextView chevron) {
+        Collapsible(LinearLayout card, LinearLayout content, TextView chevron, int index) {
             this.card = card;
             this.content = content;
             this.chevron = chevron;
+            this.index = index;
         }
     }
 
