@@ -1,0 +1,9 @@
+build/
+*.apk
+*.idsig
+*.tar.gz
+*.keystore
+buildkey.json
+credentials.json
+pairing.json
+*.log

@@ -1,0 +1,60 @@
+# LatchKey 2.6.2+49
+
+Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
+
+LatchKey exposes a small discovery surface and one downloadable toolbox. It is
+not a general web server and serves no user files.
+
+## Routes
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/` | Human HTML guide; use ?format=md or ?format=json for agents |
+| `GET` | `/toolbox.zip` | Single archive: client, AGENT.md, BUILD.md, micro-powers, checksums |
+| `GET` | `/health` | Plaintext JSON status and discovery fields |
+| `POST` | `/pair` | Plaintext pairing token exchange |
+| `POST` | `/rpc` | Encrypted file and control operations |
+
+## Toolbox
+
+Download `/toolbox.zip` (40.7 KiB, SHA-256 `138e48509967cb90023d9a3bc92f72d896a8cdc1b29c8fcb9f84c30a0b581731`).
+It extracts to `latchkey-toolbox/`.
+
+| Path | Size | SHA-256 |
+|---|---|---|
+| `AGENT.md` | 7.1 KiB | `7cc38c024588daa5…` |
+| `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
+| `README.md` | 1.1 KiB | `c298b2d0dd245012…` |
+| `SHA256SUMS` | 1.0 KiB | `c27b2b9f5da06c49…` |
+| `client/latchkey.mjs` | 60.4 KiB | `a26e323396a6678e…` |
+| `micro-powers.json` | 2.1 KiB | `482c137c2d0acfe7…` |
+| `micro-powers/SKILL.md` | 7.7 KiB | `af21fe1414d9e2f3…` |
+| `micro-powers/modules/micro-debug/SKILL.md` | 2.9 KiB | `085aef3685841994…` |
+| `micro-powers/modules/micro-deliver/SKILL.md` | 2.0 KiB | `1e45883227f13730…` |
+| `micro-powers/modules/micro-review/SKILL.md` | 2.6 KiB | `bf8737936add3d43…` |
+| `micro-powers/modules/micro-skill/SKILL.md` | 2.3 KiB | `8b0c2dd4c90c5f61…` |
+| `micro-powers/modules/micro-tdd/SKILL.md` | 2.2 KiB | `1f2e7998c3ba4a79…` | 
+
+## Micro-powers
+
+Core: `micro-powers/SKILL.md` (~1978 tokens). No subagents.
+Load one module only when its trigger applies.
+
+| Module | Path | Tokens | Use |
+|---|---|---|---|
+| `micro-debug` | `micro-powers/modules/micro-debug/SKILL.md` | ~735 | Systematic single-agent debugging. Use for any bug, failing test, build failure, or unexpected behavior before proposing a fix. Root cause first, then one minimal fix, then proof. |
+| `micro-tdd` | `micro-powers/modules/micro-tdd/SKILL.md` | ~568 | Test-driven development for a single agent. Use before implementing any feature, bug fix, refactor, or behavior change. Failing test first, minimal code, refactor only while green. |
+| `micro-review` | `micro-powers/modules/micro-review/SKILL.md` | ~656 | Single-agent code review and review reception. Use before declaring a task complete, before merging, or when receiving review feedback. No subagents: review your own diff and verify feedback before implementing it. |
+| `micro-deliver` | `micro-powers/modules/micro-deliver/SKILL.md` | ~500 | Finish and deliver a single-agent change. Use when implementation is complete, tests pass, and you need to decide how to integrate, publish, or hand off the work. |
+| `micro-skill` | `micro-powers/modules/micro-skill/SKILL.md` | ~602 | Optional guide for writing or editing an agent skill. Use when creating reusable process documentation, not for normal feature work. Single agent: test the skill manually with pressure prompts; do not require subagents. | 
+
+## Quick start
+
+1. Install LatchKey, grant All files access, and start the server.
+2. Open `/` in a browser, or fetch `/?format=md` for this guide.
+3. Download `/toolbox.zip` and extract it.
+4. Pair with `node client/latchkey.mjs pair --clipboard`.
+5. Run `node client/latchkey.mjs ls /sdcard`.
+
+The clipboard is the only pairing-token channel. These routes expose no token,
+key, credential, or file content.
