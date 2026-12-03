@@ -135,6 +135,11 @@ assert.ok(btTimeout >= 100000 && btTimeout <= 120000, 'Bluetooth RPC budget is o
 assert.ok(httpDeadline > btTimeout, 'HTTP deadline must exceed the Bluetooth RPC budget');
 assert.ok(fs.readFileSync(path.join(root, 'scripts', 'build-apk-nogradle.sh'), 'utf8')
   .includes('build-discovery.mjs'), 'build script does not generate discovery assets');
+const activitySource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'MainActivity.java'), 'utf8');
+assert.doesNotMatch(activitySource,
+  /LinearLayout\.LayoutParams actionParams = new LinearLayout\.LayoutParams\(\s*0,\s*Ui\.dp\(this,\s*\d+\),\s*1f\)/,
+  'vertical-card action rows must not use zero-width weighted layout params');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);
