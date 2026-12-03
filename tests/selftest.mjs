@@ -140,6 +140,16 @@ const activitySource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 
 assert.doesNotMatch(activitySource,
   /LinearLayout\.LayoutParams actionParams = new LinearLayout\.LayoutParams\(\s*0,\s*Ui\.dp\(this,\s*\d+\),\s*1f\)/,
   'vertical-card action rows must not use zero-width weighted layout params');
+const homeBtCard = activitySource.split('private LinearLayout btPairCard()')[1]
+  .split('private LinearLayout clientsCard()')[0];
+const pageBtCard = activitySource.split('private LinearLayout bluetoothStatusCard()')[1]
+  .split('private LinearLayout bluetoothPeersCard()')[0];
+assert.match(homeBtCard, /btToggle = new android\.widget\.Switch/,
+  'Home Bluetooth card is missing the Bluetooth server switch');
+assert.doesNotMatch(pageBtCard, /btToggle = new android\.widget\.Switch/,
+  'Bluetooth page still owns the Bluetooth server switch');
+assert.doesNotMatch(homeBtCard, /Pairing works both ways: one phone makes itself discoverable/,
+  'Home Bluetooth card still has the verbose pairing blurb');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);
