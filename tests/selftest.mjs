@@ -232,6 +232,18 @@ assert.ok(activitySource.includes('pageLabel.setText("\\u2022 " + PAGE_TITLES[ac
   'title bar does not show hidden card count');
 assert.match(auditViewSource, /text\.equals\(lastAuditText\)/,
   'audit log refreshes and scrolls on every tick');
+const themePaletteSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'ThemePalette.java'), 'utf8');
+assert.match(themePaletteSource, /static final int\[\] COLORS/,
+  'theme palette does not expose five named colors');
+assert.match(themePaletteSource, /static void apply\(Context context, int primary, int secondary\)/,
+  'theme palette does not store independent primary and secondary choices');
+assert.match(activitySource, /private int primaryMode/, 'primary color choice is not persisted');
+assert.match(activitySource, /private int secondaryMode/, 'secondary color choice is not persisted');
+const vcardSource = activitySource.split('private LinearLayout vcard(')[1]
+  .split('private LinearLayout row()')[0];
+assert.match(vcardSource, /Ui\.mix\(/, 'cards are not tinted with a mixed secondary color');
+assert.match(vcardSource, /Ui\.VIOLET/, 'card background does not use the secondary color');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);

@@ -101,7 +101,8 @@ public final class MainActivity extends Activity {
     private static final String[] PAGE_TITLES = {"Home", "Files", "Security", "Audit", "Settings"};
 
     private String layoutMode = LAYOUT_TABS;
-    private int themeMode = ThemePalette.TEAL;
+    private int primaryMode;
+    private int secondaryMode;
     private TextView pageLabel;
     private final Accordion homeAccordion = new Accordion();
     private final Accordion settingsAccordion = new Accordion();
@@ -203,7 +204,8 @@ public final class MainActivity extends Activity {
         ThemePalette.applySaved(this);
         String saved = getSharedPreferences(UI_PREFS, MODE_PRIVATE).getString(PREF_LAYOUT, LAYOUT_TABS);
         layoutMode = LAYOUT_DRAWER.equals(saved) ? LAYOUT_DRAWER : LAYOUT_TABS;
-        themeMode = ThemePalette.current(this);
+        primaryMode = ThemePalette.currentPrimary(this);
+        secondaryMode = ThemePalette.currentSecondary(this);
         cameraAsked = getSharedPreferences(UI_PREFS, MODE_PRIVATE)
                 .getBoolean(PREF_CAMERA_ASKED, false);
         if (savedInstanceState != null) {
@@ -1220,63 +1222,57 @@ public final class MainActivity extends Activity {
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         titleRow.addView(Ui.text(this, "Themes / styles", 18f, Ui.TEXT, Ui.sansBold()),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        titleRow.addView(Ui.pill(this, "PRIMARY + SECONDARY", Ui.TEAL,
+        titleRow.addView(Ui.pill(this, "5 + 5", Ui.TEAL,
                 Ui.withAlpha(Ui.TEAL, 18), Ui.withAlpha(Ui.TEAL, 58)));
         card.addView(titleRow);
         TextView description = Ui.text(this,
-                "Choose the app-wide primary and secondary colors.", 12.5f, Ui.MUTED, Ui.sans());
-        description.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 12));
+                "Choose primary and secondary colors independently. Card tint follows secondary.",
+                12.5f, Ui.MUTED, Ui.sans());
+        description.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 10));
         card.addView(description);
-        card.addView(themeChoice(ThemePalette.TEAL));
-        card.addView(themeChoice(ThemePalette.PURPLE));
-        card.addView(themeChoice(ThemePalette.AMBER));
+        card.addView(Ui.section(this, "Primary"), topParams(4));
+        card.addView(colorSwatches(true, primaryMode));
+        card.addView(Ui.text(this, ThemePalette.label(primaryMode) + " primary",
+                10.5f, Ui.MUTED, Ui.sans()), topParams(6));
+        card.addView(Ui.section(this, "Secondary"), topParams(12));
+        card.addView(colorSwatches(false, secondaryMode));
+        card.addView(Ui.text(this, ThemePalette.label(secondaryMode) + " secondary",
+                10.5f, Ui.MUTED, Ui.sans()), topParams(6));
         return card;
     }
 
-    private View themeChoice(final int theme) {
-        boolean selected = theme == themeMode;
-        int accent = ThemePalette.primary(theme);
+    private View colorSwatches(final boolean primary, final int selected) {
         LinearLayout row = row();
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(Ui.dp(this, 52));
-        row.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
-        row.setBackground(selected
-                ? Ui.card(this, Ui.withAlpha(accent, 20), Ui.withAlpha(accent, 72), 14)
-                : Ui.card(this, Ui.CARD_DEEP, Ui.BORDER, 14));
-        row.setClickable(true);
-        row.setFocusable(true);
-        row.setContentDescription(ThemePalette.label(theme) + " theme"
-                + (selected ? ", selected" : ""));
-        View primary = new View(this);
-        primary.setBackgroundColor(ThemePalette.primary(theme));
-        row.addView(primary, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
-        View secondary = new View(this);
-        secondary.setBackgroundColor(ThemePalette.secondary(theme));
-        LinearLayout.LayoutParams secondaryParams =
-                new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22));
-        secondaryParams.leftMargin = Ui.dp(this, 4);
-        row.addView(secondary, secondaryParams);
-        LinearLayout copy = new LinearLayout(this);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(Ui.dp(this, 11), 0, Ui.dp(this, 6), 0);
-        copy.addView(Ui.text(this, ThemePalette.label(theme), 14f, Ui.TEXT, Ui.sansMedium()));
-        copy.addView(Ui.text(this, "Primary / secondary", 10.5f, Ui.MUTED, Ui.sans()));
-        row.addView(copy, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (selected) {
-            row.addView(Ui.icon(this, R.drawable.ic_check, accent, 18),
-                    new LinearLayout.LayoutParams(Ui.dp(this, 18), Ui.dp(this, 18)));
+        for (int i = 0; i < ThemePalette.COLORS.length; i++) {
+            final int index = i;
+            View swatch = new View(this);
+            int color = primary ? ThemePalette.primary(i) : ThemePalette.secondary(i);
+            swatch.setBackground(Ui.card(this, color,
+                    index == selected ? Ui.TEXT : Ui.withAlpha(Ui.BORDER, 220), 10));
+            swatch.setClickable(true);
+            swatch.setFocusable(true);
+            swatch.setContentDescription((primary ? "Primary " : "Secondary ")
+                    + ThemePalette.label(i) + (index == selected ? ", selected" : ""));
+            swatch.setOnClickListener(v -> chooseColor(primary, index));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, Ui.dp(this, 38), 1f);
+            params.rightMargin = Ui.dp(this, i == ThemePalette.COLORS.length - 1 ? 0 : 4);
+            row.addView(swatch, params);
         }
-        row.setOnClickListener(v -> chooseTheme(theme));
-        row.setLayoutParams(topParams(7));
         return row;
     }
 
-    private void chooseTheme(int theme) {
-        if (theme == themeMode) return;
-        ThemePalette.apply(this, theme);
-        themeMode = theme;
-        EventLog.info("ui", "theme", "theme changed to " + ThemePalette.label(theme));
+    private void chooseColor(boolean primary, int index) {
+        if (primary) {
+            if (index == primaryMode) return;
+            primaryMode = index;
+        } else {
+            if (index == secondaryMode) return;
+            secondaryMode = index;
+        }
+        ThemePalette.apply(this, primaryMode, secondaryMode);
+        EventLog.info("ui", "theme", (primary ? "primary" : "secondary")
+                + " color changed to " + ThemePalette.label(index));
         recreate();
     }
 
@@ -1334,7 +1330,10 @@ public final class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(this, padH), Ui.dp(this, padV), Ui.dp(this, padH), Ui.dp(this, padV));
-        card.setBackground(bg);
+        int top = Ui.mix(Ui.CARD, Ui.VIOLET, 0.12f);
+        int bottom = Ui.mix(Ui.CARD_DEEP, Ui.VIOLET, 0.05f);
+        card.setBackground(Ui.gradient(this, top, bottom,
+                Ui.withAlpha(Ui.VIOLET, 78), 20));
         return card;
     }
 

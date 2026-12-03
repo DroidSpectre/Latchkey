@@ -96,6 +96,22 @@ final class Ui {
         return drawable;
     }
 
+    public static int mix(int a, int b, float ratio) {
+        if (ratio <= 0f) return a;
+        if (ratio >= 1f) return b;
+        int alpha = Color.alpha(a);
+        int ar = Color.red(a);
+        int ag = Color.green(a);
+        int ab = Color.blue(a);
+        int br = Color.red(b);
+        int bg = Color.green(b);
+        int bb = Color.blue(b);
+        return Color.argb(alpha,
+                Math.round(ar + (br - ar) * ratio),
+                Math.round(ag + (bg - ag) * ratio),
+                Math.round(ab + (bb - ab) * ratio));
+    }
+
     public static GradientDrawable gradient(Context context, int top, int bottom, int stroke, int radiusDp) {
         GradientDrawable drawable = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[] { top, bottom });
