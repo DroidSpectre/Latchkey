@@ -364,6 +364,7 @@ public final class MainActivity extends Activity {
         root.addView(bottomNav(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         updateNavigation();
+        updatePageLabel();
         return root;
     }
 
@@ -399,6 +400,7 @@ public final class MainActivity extends Activity {
         drawerPanel.setVisibility(View.INVISIBLE);
         drawerPanel.setTranslationX(-width);
         updateNavigation();
+        updatePageLabel();
         return root;
     }
 
@@ -422,7 +424,8 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleParams.leftMargin = Ui.dp(this, 11);
         bar.addView(title, titleParams);
-        pageLabel = Ui.text(this, "\u00b7 " + PAGE_TITLES[activePage], 14f,
+        pageLabel = Ui.text(this,
+                "\u2022 " + PAGE_TITLES[activePage] + " \u2022 0 Cards", 14f,
                 activePage == PAGE_SECURITY ? Ui.RED : Ui.TEAL, Ui.sansMedium());
         pageLabel.setSingleLine(true);
         pageLabel.setEllipsize(TextUtils.TruncateAt.END);
@@ -568,10 +571,7 @@ public final class MainActivity extends Activity {
     private void selectPage(int page) {
         if (pages == null || page < 0 || page >= pages.length) return;
         activePage = page;
-        if (pageLabel != null) {
-            pageLabel.setText("\u00b7 " + PAGE_TITLES[page]);
-            pageLabel.setTextColor(page == PAGE_SECURITY ? Ui.RED : Ui.TEAL);
-        }
+        updatePageLabel();
         for (int i = 0; i < pages.length; i++) {
             pages[i].setVisibility(i == activePage ? View.VISIBLE : View.GONE);
         }
@@ -638,7 +638,6 @@ public final class MainActivity extends Activity {
         page.body.addView(Ui.section(this, "Pair other devices"), topParams(14));
         page.body.addView(lan, topParams(4));
         page.body.addView(bt, topParams(14));
-        page.body.addView(homeAccordion.bottomHint, topParams(8));
         page.body.addView(footer(), topParams(26));
         return page.root;
     }
@@ -660,7 +659,6 @@ public final class MainActivity extends Activity {
         makeCollapsible(securityAccordion, lan, "LAN pairs", false);
         page.body.addView(Ui.section(this, "LAN peers"), topParams(14));
         page.body.addView(lan, topParams(4));
-        page.body.addView(securityAccordion.bottomHint, topParams(8));
         page.body.addView(footer(), topParams(26));
         return page.root;
     }
@@ -681,7 +679,6 @@ public final class MainActivity extends Activity {
         makeCollapsible(auditAccordion, about, "About LatchKey", false);
         page.body.addView(Ui.section(this, "About"), topParams(14));
         page.body.addView(about, topParams(4));
-        page.body.addView(auditAccordion.bottomHint, topParams(8));
         page.body.addView(footer(), topParams(26));
         return page.root;
     }
@@ -703,7 +700,6 @@ public final class MainActivity extends Activity {
         LinearLayout theme = themeCard();
         makeCollapsible(settingsAccordion, theme, "Themes / styles", false);
         page.body.addView(theme, topParams(14));
-        page.body.addView(settingsAccordion.bottomHint, topParams(8));
         page.body.addView(footer(), topParams(26));
         return page.root;
     }
@@ -718,13 +714,6 @@ public final class MainActivity extends Activity {
         body.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 18));
         root.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        accordion.topHint = Ui.text(this, "", 10f, Ui.MUTED, Ui.sansMedium());
-        accordion.topHint.setGravity(Gravity.CENTER);
-        accordion.topHint.setVisibility(View.GONE);
-        body.addView(accordion.topHint);
-        accordion.bottomHint = Ui.text(this, "", 10f, Ui.MUTED, Ui.sansMedium());
-        accordion.bottomHint.setGravity(Gravity.CENTER);
-        accordion.bottomHint.setVisibility(View.GONE);
         if (Build.VERSION.SDK_INT >= 28) root.setAccessibilityHeading(true);
         root.setContentDescription(eyebrow + " page");
         return new Page(root, body);
@@ -1403,14 +1392,23 @@ public final class MainActivity extends Activity {
     }
 
     private void updateAccordionHints(Accordion group) {
-        if (group.topHint == null || group.bottomHint == null) return;
-        int expanded = group.expanded == null ? -1 : group.expanded.index;
-        int above = expanded < 0 ? 0 : expanded;
-        int below = expanded < 0 ? group.cards.size() : group.cards.size() - expanded - 1;
-        group.topHint.setVisibility(above == 0 ? View.GONE : View.VISIBLE);
-        group.topHint.setText("\u25be  " + above + (above == 1 ? " card above" : " cards above"));
-        group.bottomHint.setVisibility(below == 0 ? View.GONE : View.VISIBLE);
-        group.bottomHint.setText("\u25b4  " + below + (below == 1 ? " card below" : " cards below"));
+        if (group == currentAccordion()) updatePageLabel();
+    }
+
+    private Accordion currentAccordion() {
+        if (activePage == PAGE_HOME) return homeAccordion;
+        if (activePage == PAGE_SECURITY) return securityAccordion;
+        if (activePage == PAGE_AUDIT) return auditAccordion;
+        if (activePage == PAGE_SETTINGS) return settingsAccordion;
+        return null;
+    }
+
+    private void updatePageLabel() {
+        if (pageLabel == null) return;
+        Accordion group = currentAccordion();
+        int hidden = group == null ? 0 : group.cards.size() - (group.expanded == null ? 0 : 1);
+        pageLabel.setText("\u2022 " + PAGE_TITLES[activePage] + " \u2022 " + hidden + " Cards");
+        pageLabel.setTextColor(activePage == PAGE_SECURITY ? Ui.RED : Ui.TEAL);
     }
 
     private void toggleCollapsible(Collapsible target) {
@@ -3364,8 +3362,6 @@ public final class MainActivity extends Activity {
 
     private static final class Accordion {
         Collapsible expanded;
-        TextView topHint;
-        TextView bottomHint;
         final List<Collapsible> cards = new ArrayList<Collapsible>();
     }
 
