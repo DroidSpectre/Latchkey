@@ -651,6 +651,9 @@ public final class MainActivity extends Activity {
         makeCollapsible(auditAccordion, log, "Activity log", false);
         page.body.addView(Ui.section(this, "Informational"), topParams(6));
         page.body.addView(log, topParams(4));
+        LinearLayout stats = statsCard();
+        makeCollapsible(auditAccordion, stats, "Server statistics", false);
+        page.body.addView(stats, topParams(14));
         LinearLayout events = auditViewerCard();
         makeCollapsible(auditAccordion, events, "Recent events", true);
         page.body.addView(events, topParams(14));
@@ -835,11 +838,6 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams startParams = topParams(17);
         card.addView(startBtn, startParams);
 
-        statsText = Ui.text(this, "", 10.5f, Ui.MUTED, Ui.mono());
-        statsText.setLineSpacing(Ui.dp(this, 2), 1f);
-        statsText.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
-        statsText.setBackground(Ui.inset(this, 12));
-        card.addView(statsText, topParams(12));
         return card;
     }
 
@@ -1104,6 +1102,23 @@ public final class MainActivity extends Activity {
         clear.setOnClickListener(v -> clearLog());
         actions.addView(clear, new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1f));
         card.addView(actions);
+        return card;
+    }
+
+    private LinearLayout statsCard() {
+        LinearLayout card = vcard(18, 17, Ui.card(this, Ui.CARD, Ui.BORDER, 20));
+        LinearLayout titleRow = row();
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(Ui.text(this, "Server statistics", 18f, Ui.TEXT, Ui.sansBold()),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(Ui.pill(this, "RUNTIME", Ui.FAINT,
+                Ui.withAlpha(Ui.FAINT, 16), Ui.BORDER));
+        card.addView(titleRow);
+        statsText = Ui.text(this, "", 10.5f, Ui.MUTED, Ui.mono());
+        statsText.setLineSpacing(Ui.dp(this, 2), 1f);
+        statsText.setPadding(Ui.dp(this, 12), Ui.dp(this, 11), Ui.dp(this, 12), Ui.dp(this, 11));
+        statsText.setBackground(Ui.inset(this, 12));
+        card.addView(statsText, topParams(10));
         return card;
     }
 
@@ -2013,12 +2028,14 @@ public final class MainActivity extends Activity {
             Ui.setPill(readinessCount, ready + "/5 SETUP", Ui.AMBER, Ui.withAlpha(Ui.AMBER, 18), Ui.withAlpha(Ui.AMBER, 62));
         }
 
-        statsText.setText("requests " + ServerRuntime.requests.get()
-                + "  \u2022  in " + human(ServerRuntime.bytesIn.get())
-                + "  \u2022  out " + human(ServerRuntime.bytesOut.get())
-                + "  \u2022  auth fails " + ServerRuntime.authFailures.get()
-                + "\nlast  " + ServerRuntime.lastOp + "  " + shorten(ServerRuntime.lastPath, 34)
-                + "  " + ServerRuntime.lastMs + " ms");
+        if (statsText != null) {
+            statsText.setText("requests " + ServerRuntime.requests.get()
+                    + "  \u2022  in " + human(ServerRuntime.bytesIn.get())
+                    + "  \u2022  out " + human(ServerRuntime.bytesOut.get())
+                    + "  \u2022  auth fails " + ServerRuntime.authFailures.get()
+                    + "\nlast  " + ServerRuntime.lastOp + "  " + shorten(ServerRuntime.lastPath, 34)
+                    + "  " + ServerRuntime.lastMs + " ms");
+        }
         updateClientViews();
         updateLanViews();
         refreshBluetooth();

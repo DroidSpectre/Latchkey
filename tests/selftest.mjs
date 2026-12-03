@@ -203,6 +203,14 @@ assert.match(activitySource, /auditScroll = new ScrollView\(this\)/,
   'Audit log has no dedicated ScrollView');
 assert.match(activitySource, /auditScroll\.fullScroll\(View\.FOCUS_DOWN\)/,
   'Audit log does not anchor to the newest entry');
+const statusCardSource = activitySource.split('private LinearLayout statusCard()')[1]
+  .split('private LinearLayout readinessCard()')[0];
+assert.doesNotMatch(statusCardSource, /statsText =/,
+  'Server statistics are still on the Home Start Server card');
+assert.match(auditPageSource, /statsCard\(\)/,
+  'Audit page is missing the Server statistics card');
+assert.match(activitySource, /private LinearLayout statsCard\(\)/,
+  'Server statistics card method is missing');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);
