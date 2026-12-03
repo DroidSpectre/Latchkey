@@ -228,6 +228,8 @@ assert.match(tabItemSource, /text\.setGravity\(Gravity\.CENTER\)/,
   'tab labels are not centered under their icons');
 assert.match(activitySource, /private void updateAccordionHints\(/,
   'hidden-card indicators are missing');
+assert.ok(activitySource.includes('pageLabel.setText("\\u2022 " + PAGE_TITLES[activePage] + " \\u2022 " + hidden + " Cards")'),
+  'title bar does not show hidden card count');
 assert.match(auditViewSource, /text\.equals\(lastAuditText\)/,
   'audit log refreshes and scrolls on every tick');
 console.log('discovery site + toolbox sync ok');
