@@ -142,16 +142,14 @@ assert.doesNotMatch(activitySource,
   'vertical-card action rows must not use zero-width weighted layout params');
 const homeBtCard = activitySource.split('private LinearLayout btPairCard()')[1]
   .split('private LinearLayout clientsCard()')[0];
-const pageBtCard = activitySource.split('private LinearLayout bluetoothStatusCard()')[1]
-  .split('private LinearLayout bluetoothPeersCard()')[0];
 assert.match(homeBtCard, /btToggle = new android\.widget\.Switch/,
   'Home Bluetooth card is missing the Bluetooth server switch');
-assert.doesNotMatch(pageBtCard, /btToggle = new android\.widget\.Switch/,
-  'Bluetooth page still owns the Bluetooth server switch');
+assert.doesNotMatch(activitySource, /private LinearLayout bluetoothStatusCard\(\)/,
+  'Bluetooth page status card still exists');
 assert.doesNotMatch(homeBtCard, /Pairing works both ways: one phone makes itself discoverable/,
   'Home Bluetooth card still has the verbose pairing blurb');
 const homePageSource = activitySource.split('private View buildHomePage()')[1]
-  .split('private View buildLanPage()')[0];
+  .split('private View buildSecurityPage()')[0];
 for (const call of [
   'makeCollapsible(server, "Start server", true)',
   'makeCollapsible(assistant, "Pair assistant", false)',
@@ -160,6 +158,18 @@ for (const call of [
 ]) {
   assert.ok(homePageSource.includes(call), 'Home page is missing: ' + call);
 }
+const settingsPageSource = activitySource.split('private View buildSettingsPage()')[1]
+  .split('private Page newPage(')[0];
+const securityPageSource = activitySource.split('private View buildSecurityPage()')[1]
+  .split('private View buildAuditPage()')[0];
+assert.match(settingsPageSource, /readinessCard\(\)/,
+  'Permissions card is not on the Settings page');
+assert.match(settingsPageSource, /lanNetworkCard\(\)/,
+  'LAN network card is not on the Settings page');
+assert.doesNotMatch(securityPageSource, /readinessCard\(\)/,
+  'Security page still owns the Permissions card');
+assert.doesNotMatch(activitySource, /buildBluetoothPage\(\)|buildLanPage\(\)/,
+  'empty Bluetooth/LAN pages were not removed');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);

@@ -95,15 +95,14 @@ public final class MainActivity extends Activity {
     private static final String STATE_PAGE = "active_page";
     private static final int PAGE_HOME = 0;
     private static final int PAGE_FILES = 1;
-    private static final int PAGE_LAN = 2;
-    private static final int PAGE_BLUETOOTH = 3;
-    private static final int PAGE_SECURITY = 4;
-    private static final int PAGE_AUDIT = 5;
-    private static final int PAGE_SETTINGS = 6;
+    private static final int PAGE_SECURITY = 2;
+    private static final int PAGE_AUDIT = 3;
+    private static final int PAGE_SETTINGS = 4;
 
     private String layoutMode = LAYOUT_TABS;
     private int themeMode = ThemePalette.TEAL;
     private Collapsible expandedHomeCard;
+    private Collapsible homeBtHolder;
     private int activePage = PAGE_HOME;
     private View[] pages;
     private FrameLayout pageHost;
@@ -162,8 +161,6 @@ public final class MainActivity extends Activity {
     private TextView btPeersCount;
     private LinearLayout btPeersContainer;
     private LinearLayout btNearbyContainer;
-    private Button btDiscoverable;
-    private Button btScan;
     private Button homeBtDiscoverable;
     private Button homeBtScan;
     private android.widget.Switch btToggle;
@@ -228,7 +225,10 @@ public final class MainActivity extends Activity {
         if (intent == null) return;
         if (intent.hasExtra(BluetoothPairing.EXTRA_ID)) {
             intent.removeExtra(BluetoothPairing.EXTRA_ID);
-            selectPage(PAGE_BLUETOOTH);
+            selectPage(PAGE_HOME);
+            if (homeBtHolder != null && expandedHomeCard != homeBtHolder) {
+                toggleCollapsible(homeBtHolder);
+            }
             getWindow().getDecorView().post(this::showCurrentBluetoothPairing);
         }
     }
@@ -334,9 +334,8 @@ public final class MainActivity extends Activity {
     }
 
     private View buildShell() {
-        pages = new View[] { buildHomePage(), FilesPage.build(this), buildLanPage(),
-                buildBluetoothPage(), buildSecurityPage(), buildAuditPage(),
-                buildSettingsPage() };
+        pages = new View[] { buildHomePage(), FilesPage.build(this), buildSecurityPage(),
+                buildAuditPage(), buildSettingsPage() };
         pageHost = new FrameLayout(this);
         pageHost.setBackgroundColor(Ui.BG);
         for (int i = 0; i < pages.length; i++) {
@@ -430,8 +429,6 @@ public final class MainActivity extends Activity {
         items.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 8));
         items.addView(tabItem(PAGE_HOME, "Home", R.drawable.ic_home), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
         items.addView(tabItem(PAGE_FILES, "Files", R.drawable.ic_folder), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
-        items.addView(tabItem(PAGE_LAN, "LAN", R.drawable.ic_link), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
-        items.addView(tabItem(PAGE_BLUETOOTH, "Bluetooth", R.drawable.ic_bluetooth), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
         items.addView(tabItem(PAGE_SECURITY, "Security", R.drawable.ic_shield), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
         items.addView(tabItem(PAGE_AUDIT, "Audit", R.drawable.ic_log), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
         items.addView(tabItem(PAGE_SETTINGS, "Settings", R.drawable.ic_settings), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
@@ -489,8 +486,6 @@ public final class MainActivity extends Activity {
         panel.addView(label);
         panel.addView(drawerItem(PAGE_HOME, "Home", R.drawable.ic_home));
         panel.addView(drawerItem(PAGE_FILES, "Files", R.drawable.ic_folder));
-        panel.addView(drawerItem(PAGE_LAN, "LAN", R.drawable.ic_link));
-        panel.addView(drawerItem(PAGE_BLUETOOTH, "Bluetooth", R.drawable.ic_bluetooth));
         panel.addView(drawerItem(PAGE_SECURITY, "Security", R.drawable.ic_shield));
         panel.addView(drawerItem(PAGE_AUDIT, "Audit", R.drawable.ic_log));
         panel.addView(drawerItem(PAGE_SETTINGS, "Settings", R.drawable.ic_settings));
@@ -560,17 +555,18 @@ public final class MainActivity extends Activity {
         }
         updateNavigation();
         if (drawerOpen) closeDrawer();
-        if (page == PAGE_HOME || page == PAGE_LAN) updateLanViews();
-        if (page == PAGE_BLUETOOTH) {
-            registerBtReceiver();
+        if (page == PAGE_HOME) {
+            updateLanViews();
             refreshBluetooth();
-            refreshBluetoothPeers();
         }
         if (page == PAGE_SECURITY) {
             updateClientViews();
             refreshBluetoothPeers();
         }
-        if (page == PAGE_SETTINGS) updateClientViews();
+        if (page == PAGE_SETTINGS) {
+            updateLanViews();
+            updateClientViews();
+        }
         if (page == PAGE_AUDIT) updateAuditView();
         pages[page].sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED);
     }
@@ -616,7 +612,7 @@ public final class MainActivity extends Activity {
         LinearLayout lan = lanCard();
         makeCollapsible(lan, "LAN pairing", false);
         LinearLayout bt = btPairCard();
-        makeCollapsible(bt, "Bluetooth pairing", false);
+        homeBtHolder = makeCollapsible(bt, "Bluetooth pairing", false);
         page.body.addView(Ui.section(this, "Pair other devices"), topParams(14));
         page.body.addView(lan, topParams(4));
         page.body.addView(bt, topParams(14));
@@ -624,30 +620,9 @@ public final class MainActivity extends Activity {
         return page.scroll;
     }
 
-    private View buildLanPage() {
-        Page page = newPage("LAN", Ui.TEAL);
-        page.body.addView(Ui.section(this, "Informational"), topParams(6));
-        page.body.addView(lanNetworkCard(), topParams(4));
-        page.body.addView(footer(), topParams(26));
-        return page.scroll;
-    }
-
-    private View buildBluetoothPage() {
-        Page page = newPage("Bluetooth", Ui.TEAL);
-        page.body.addView(Ui.pill(this, "DEVICE TO DEVICE \u00b7 OPT-IN",
-                Ui.withAlpha(Ui.VIOLET, 34), Ui.VIOLET, 12));
-        page.body.addView(Ui.section(this, "Connect & pair"), topParams(10));
-        page.body.addView(bluetoothStatusCard(), topParams(4));
-        page.body.addView(bluetoothNearbyCard(), topParams(14));
-        page.body.addView(footer(), topParams(26));
-        return page.scroll;
-    }
-
     private View buildSecurityPage() {
         Page page = newPage("Security", Ui.RED);
-        page.body.addView(Ui.section(this, "Access & permissions"), topParams(4));
-        page.body.addView(readinessCard(), topParams(4));
-        page.body.addView(Ui.section(this, "Paired clients & keys"), topParams(14));
+        page.body.addView(Ui.section(this, "Paired clients & keys"), topParams(4));
         page.body.addView(clientsCard(), topParams(4));
         page.body.addView(keyCard(), topParams(14));
         page.body.addView(Ui.section(this, "Bluetooth peers"), topParams(14));
@@ -671,7 +646,11 @@ public final class MainActivity extends Activity {
 
     private View buildSettingsPage() {
         Page page = newPage("Settings", Ui.TEAL);
-        page.body.addView(Ui.section(this, "Settings & style"), topParams(4));
+        page.body.addView(Ui.section(this, "Access & permissions"), topParams(4));
+        page.body.addView(readinessCard(), topParams(4));
+        page.body.addView(Ui.section(this, "Network information"), topParams(14));
+        page.body.addView(lanNetworkCard(), topParams(4));
+        page.body.addView(Ui.section(this, "Settings & style"), topParams(14));
         page.body.addView(layoutCard(), topParams(4));
         page.body.addView(themeCard(), topParams(14));
         page.body.addView(footer(), topParams(26));
@@ -696,35 +675,6 @@ public final class MainActivity extends Activity {
         eye.setContentDescription(eyebrow + " page");
         body.addView(eye);
         return new Page(scroll, body);
-    }
-
-    private LinearLayout bluetoothStatusCard() {
-        LinearLayout card = vcard(20, 18, Ui.gradient(this, Color.rgb(16, 34, 45),
-                Color.rgb(10, 17, 28), Ui.withAlpha(Ui.TEAL, 58), 20));
-        LinearLayout titleRow = row();
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.addView(Ui.text(this, "Bluetooth sharing", 18f, Ui.TEXT, Ui.sansBold()),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        titleRow.addView(Ui.pill(this, "SECURE RFCOMM", Ui.TEAL,
-                Ui.withAlpha(Ui.TEAL, 18), Ui.withAlpha(Ui.TEAL, 62)));
-        card.addView(titleRow);
-
-        btStatus = Ui.text(this, "Checking Bluetooth\u2026", 15f, Ui.TEXT, Ui.sansMedium());
-        btStatus.setPadding(0, Ui.dp(this, 12), 0, 0);
-        card.addView(btStatus);
-
-        btSummary = Ui.text(this, "", 12f, Ui.MUTED, Ui.sans());
-        btSummary.setLineSpacing(0f, 1.12f);
-        btSummary.setPadding(0, Ui.dp(this, 5), 0, 0);
-        card.addView(btSummary);
-
-        TextView note = Ui.text(this,
-                "Only paired phones with sharing on can connect. Nothing connects automatically.",
-                10.5f, Ui.FAINT, Ui.sans());
-        note.setLineSpacing(Ui.dp(this, 2), 1f);
-        note.setPadding(0, Ui.dp(this, 12), 0, 0);
-        card.addView(note);
-        return card;
     }
 
     private LinearLayout bluetoothPeersCard() {
@@ -814,53 +764,6 @@ public final class MainActivity extends Activity {
                     ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 38)));
             lanSecurityPeersContainer.addView(row);
         }
-    }
-
-    private LinearLayout bluetoothNearbyCard() {
-        LinearLayout card = vcard(18, 17, Ui.card(this, Ui.CARD,
-                Ui.withAlpha(Ui.TEAL, 62), 20));
-        LinearLayout titleRow = row();
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.addView(Ui.text(this, "Nearby Bluetooth", 18f, Ui.TEXT, Ui.sansBold()),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        titleRow.addView(Ui.pill(this, "CLASSIC", Ui.FAINT,
-                Ui.withAlpha(Ui.FAINT, 16), Ui.BORDER));
-        card.addView(titleRow);
-
-        TextView description = Ui.text(this,
-                "Make discoverable lets another phone find this one for 120 s. Scan looks for nearby phones you can pair with. "
-                        + "They are two directions of the same Bluetooth pairing flow; tapping a found phone starts system pairing.",
-                12.5f, Ui.MUTED, Ui.sans());
-        description.setLineSpacing(0f, 1.12f);
-        description.setPadding(0, Ui.dp(this, 5), 0, 0);
-        card.addView(description);
-
-        LinearLayout actions = row();
-        actions.setLayoutParams(topParams(12));
-        btDiscoverable = Ui.button(this, "Make discoverable", Ui.KIND_SECONDARY, Ui.TEAL, true);
-        btDiscoverable.setContentDescription("Make this phone discoverable for 120 seconds");
-        btDiscoverable.setOnClickListener(v -> requestDiscoverable());
-        LinearLayout.LayoutParams discoverParams = new LinearLayout.LayoutParams(
-                0, Ui.dp(this, 44), 1f);
-        discoverParams.rightMargin = Ui.dp(this, 3);
-        actions.addView(btDiscoverable, discoverParams);
-        btScan = Ui.button(this, "Scan nearby", Ui.KIND_PRIMARY, Ui.TEAL, true);
-        btScan.setContentDescription("Scan for nearby phones to pair");
-        btScan.setOnClickListener(v -> startBtScan());
-        LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(
-                0, Ui.dp(this, 44), 1f);
-        scanParams.leftMargin = Ui.dp(this, 3);
-        actions.addView(btScan, scanParams);
-        card.addView(actions);
-
-        btScanState = Ui.text(this, "", 10.5f, Ui.MUTED, Ui.sans());
-        btScanState.setPadding(0, Ui.dp(this, 8), 0, 0);
-        card.addView(btScanState);
-
-        btNearbyContainer = new LinearLayout(this);
-        btNearbyContainer.setOrientation(LinearLayout.VERTICAL);
-        card.addView(btNearbyContainer);
-        return card;
     }
 
     private LinearLayout statusCard() {
@@ -1028,6 +931,14 @@ public final class MainActivity extends Activity {
         description.setPadding(0, Ui.dp(this, 5), 0, 0);
         card.addView(description);
 
+        btStatus = Ui.text(this, "Checking Bluetooth\u2026", 15f, Ui.TEXT, Ui.sansMedium());
+        btStatus.setPadding(0, Ui.dp(this, 10), 0, 0);
+        card.addView(btStatus);
+        btSummary = Ui.text(this, "", 12f, Ui.MUTED, Ui.sans());
+        btSummary.setLineSpacing(0f, 1.12f);
+        btSummary.setPadding(0, Ui.dp(this, 5), 0, 0);
+        card.addView(btSummary);
+
         btToggle = new android.widget.Switch(this);
         btToggle.setText("Bluetooth server");
         btToggle.setTextColor(Ui.TEXT);
@@ -1058,6 +969,12 @@ public final class MainActivity extends Activity {
         scanParams.leftMargin = Ui.dp(this, 3);
         actions.addView(homeBtScan, scanParams);
         card.addView(actions);
+        btScanState = Ui.text(this, "", 10.5f, Ui.MUTED, Ui.sans());
+        btScanState.setPadding(0, Ui.dp(this, 8), 0, 0);
+        card.addView(btScanState);
+        btNearbyContainer = new LinearLayout(this);
+        btNearbyContainer.setOrientation(LinearLayout.VERTICAL);
+        card.addView(btNearbyContainer);
         return card;
     }
 
@@ -1380,9 +1297,9 @@ public final class MainActivity extends Activity {
         return params;
     }
 
-    private void makeCollapsible(LinearLayout card, String label, boolean expanded) {
+    private Collapsible makeCollapsible(LinearLayout card, String label, boolean expanded) {
         View first = card.getChildAt(0);
-        if (first == null) return;
+        if (first == null) return null;
         card.removeViewAt(0);
         LinearLayout header = row();
         header.addView(first, new LinearLayout.LayoutParams(0,
@@ -1409,6 +1326,7 @@ public final class MainActivity extends Activity {
         } else {
             content.setVisibility(View.GONE);
         }
+        return holder;
     }
 
     private void toggleCollapsible(Collapsible target) {
@@ -2685,11 +2603,7 @@ public final class MainActivity extends Activity {
         btToggle.setAlpha(running && available ? 1f : 0.5f);
 
         boolean ready = running && enabled && permissions && sharing;
-        btDiscoverable.setEnabled(ready);
-        btDiscoverable.setAlpha(ready ? 1f : 0.45f);
         boolean scanReady = enabled && permissions;
-        btScan.setEnabled(scanReady);
-        btScan.setAlpha(scanReady ? 1f : 0.45f);
         if (homeBtDiscoverable != null) {
             homeBtDiscoverable.setEnabled(ready);
             homeBtDiscoverable.setAlpha(ready ? 1f : 0.45f);
