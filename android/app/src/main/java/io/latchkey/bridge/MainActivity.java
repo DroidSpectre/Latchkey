@@ -101,7 +101,10 @@ public final class MainActivity extends Activity {
 
     private String layoutMode = LAYOUT_TABS;
     private int themeMode = ThemePalette.TEAL;
-    private Collapsible expandedHomeCard;
+    private final Accordion homeAccordion = new Accordion();
+    private final Accordion settingsAccordion = new Accordion();
+    private final Accordion securityAccordion = new Accordion();
+    private final Accordion auditAccordion = new Accordion();
     private Collapsible homeBtHolder;
     private int activePage = PAGE_HOME;
     private View[] pages;
@@ -174,6 +177,7 @@ public final class MainActivity extends Activity {
     // Audit
     private TextView auditSummary;
     private TextView auditText;
+    private ScrollView auditScroll;
 
     private String key = "";
     private boolean keyVisible = false;
@@ -226,7 +230,7 @@ public final class MainActivity extends Activity {
         if (intent.hasExtra(BluetoothPairing.EXTRA_ID)) {
             intent.removeExtra(BluetoothPairing.EXTRA_ID);
             selectPage(PAGE_HOME);
-            if (homeBtHolder != null && expandedHomeCard != homeBtHolder) {
+            if (homeBtHolder != null && homeAccordion.expanded != homeBtHolder) {
                 toggleCollapsible(homeBtHolder);
             }
             getWindow().getDecorView().post(this::showCurrentBluetoothPairing);
@@ -617,64 +621,85 @@ public final class MainActivity extends Activity {
         page.body.addView(lan, topParams(4));
         page.body.addView(bt, topParams(14));
         page.body.addView(footer(), topParams(26));
-        return page.scroll;
+        return page.root;
     }
 
     private View buildSecurityPage() {
         Page page = newPage("Security", Ui.RED);
+        LinearLayout clients = clientsCard();
+        makeCollapsible(securityAccordion, clients, "Paired clients", true);
         page.body.addView(Ui.section(this, "Paired clients & keys"), topParams(4));
-        page.body.addView(clientsCard(), topParams(4));
-        page.body.addView(keyCard(), topParams(14));
+        page.body.addView(clients, topParams(4));
+        LinearLayout key = keyCard();
+        makeCollapsible(securityAccordion, key, "Legacy access key", false);
+        page.body.addView(key, topParams(14));
+        LinearLayout bt = bluetoothPeersCard();
+        makeCollapsible(securityAccordion, bt, "Bluetooth peers", false);
         page.body.addView(Ui.section(this, "Bluetooth peers"), topParams(14));
-        page.body.addView(bluetoothPeersCard(), topParams(4));
+        page.body.addView(bt, topParams(4));
+        LinearLayout lan = lanPairsCard();
+        makeCollapsible(securityAccordion, lan, "LAN pairs", false);
         page.body.addView(Ui.section(this, "LAN peers"), topParams(14));
-        page.body.addView(lanPairsCard(), topParams(4));
+        page.body.addView(lan, topParams(4));
         page.body.addView(footer(), topParams(26));
-        return page.scroll;
+        return page.root;
     }
 
     private View buildAuditPage() {
         Page page = newPage("Audit", Ui.TEAL);
+        LinearLayout log = auditCard();
+        makeCollapsible(auditAccordion, log, "Activity log", false);
         page.body.addView(Ui.section(this, "Informational"), topParams(6));
-        page.body.addView(auditCard(), topParams(4));
-        page.body.addView(auditViewerCard(), topParams(14));
+        page.body.addView(log, topParams(4));
+        LinearLayout events = auditViewerCard();
+        makeCollapsible(auditAccordion, events, "Recent events", true);
+        page.body.addView(events, topParams(14));
+        LinearLayout about = aboutCard();
+        makeCollapsible(auditAccordion, about, "About LatchKey", false);
         page.body.addView(Ui.section(this, "About"), topParams(14));
-        page.body.addView(aboutCard(), topParams(4));
+        page.body.addView(about, topParams(4));
         page.body.addView(footer(), topParams(26));
-        return page.scroll;
+        return page.root;
     }
 
     private View buildSettingsPage() {
         Page page = newPage("Settings", Ui.TEAL);
+        LinearLayout access = readinessCard();
+        makeCollapsible(settingsAccordion, access, "Access & permissions", true);
         page.body.addView(Ui.section(this, "Access & permissions"), topParams(4));
-        page.body.addView(readinessCard(), topParams(4));
+        page.body.addView(access, topParams(4));
+        LinearLayout network = lanNetworkCard();
+        makeCollapsible(settingsAccordion, network, "Network information", false);
         page.body.addView(Ui.section(this, "Network information"), topParams(14));
-        page.body.addView(lanNetworkCard(), topParams(4));
+        page.body.addView(network, topParams(4));
+        LinearLayout layout = layoutCard();
+        makeCollapsible(settingsAccordion, layout, "Navigation layout", false);
         page.body.addView(Ui.section(this, "Settings & style"), topParams(14));
-        page.body.addView(layoutCard(), topParams(4));
-        page.body.addView(themeCard(), topParams(14));
+        page.body.addView(layout, topParams(4));
+        LinearLayout theme = themeCard();
+        makeCollapsible(settingsAccordion, theme, "Themes / styles", false);
+        page.body.addView(theme, topParams(14));
         page.body.addView(footer(), topParams(26));
-        return page.scroll;
+        return page.root;
     }
 
     private Page newPage(String eyebrow, int accent) {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(Ui.BG);
-        scroll.setClipToPadding(false);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Ui.BG);
+        root.setClipToPadding(false);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), Ui.dp(this, 34));
-        scroll.addView(body);
+        root.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         TextView eye = Ui.eyebrow(this, eyebrow);
         eye.setTextColor(accent);
         eye.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 14));
         if (Build.VERSION.SDK_INT >= 28) eye.setAccessibilityHeading(true);
         eye.setContentDescription(eyebrow + " page");
         body.addView(eye);
-        return new Page(scroll, body);
+        return new Page(root, body);
     }
 
     private LinearLayout bluetoothPeersCard() {
@@ -1094,7 +1119,7 @@ public final class MainActivity extends Activity {
         auditText.setTextIsSelectable(true);
         auditText.setLineSpacing(Ui.dp(this, 2), 1f);
         auditText.setPadding(Ui.dp(this, 12), Ui.dp(this, 11), Ui.dp(this, 12), Ui.dp(this, 11));
-        ScrollView auditScroll = new ScrollView(this);
+        auditScroll = new ScrollView(this);
         auditScroll.setBackground(Ui.inset(this, 12));
         auditScroll.setFillViewport(false);
         auditScroll.setVerticalScrollBarEnabled(false);
@@ -1298,6 +1323,11 @@ public final class MainActivity extends Activity {
     }
 
     private Collapsible makeCollapsible(LinearLayout card, String label, boolean expanded) {
+        return makeCollapsible(homeAccordion, card, label, expanded);
+    }
+
+    private Collapsible makeCollapsible(Accordion group, LinearLayout card, String label,
+                                        boolean expanded) {
         View first = card.getChildAt(0);
         if (first == null) return null;
         card.removeViewAt(0);
@@ -1314,15 +1344,16 @@ public final class MainActivity extends Activity {
             card.removeViewAt(0);
             content.addView(child);
         }
+        final Accordion accordion = group;
         final Collapsible holder = new Collapsible(card, content, chevron);
         header.setClickable(true);
         header.setFocusable(true);
         header.setContentDescription("Toggle " + label);
-        header.setOnClickListener(v -> toggleCollapsible(holder));
+        header.setOnClickListener(v -> toggleCollapsible(accordion, holder));
         card.addView(header);
         card.addView(content);
         if (expanded) {
-            expandedHomeCard = holder;
+            group.expanded = holder;
         } else {
             content.setVisibility(View.GONE);
         }
@@ -1330,19 +1361,23 @@ public final class MainActivity extends Activity {
     }
 
     private void toggleCollapsible(Collapsible target) {
-        if (expandedHomeCard == target) {
+        toggleCollapsible(homeAccordion, target);
+    }
+
+    private void toggleCollapsible(Accordion group, Collapsible target) {
+        if (group.expanded == target) {
             target.content.setVisibility(View.GONE);
             target.chevron.setText("▸");
-            expandedHomeCard = null;
+            group.expanded = null;
             return;
         }
-        if (expandedHomeCard != null) {
-            expandedHomeCard.content.setVisibility(View.GONE);
-            expandedHomeCard.chevron.setText("▸");
+        if (group.expanded != null) {
+            group.expanded.content.setVisibility(View.GONE);
+            group.expanded.chevron.setText("▸");
         }
         target.content.setVisibility(View.VISIBLE);
         target.chevron.setText("▾");
-        expandedHomeCard = target;
+        group.expanded = target;
     }
 
     /** Reject taps delivered through an overlay (tapjacking), as in LocalKey. */
@@ -2040,6 +2075,13 @@ public final class MainActivity extends Activity {
         if (auditText == null) return;
         String text = EventLog.snapshotText(80, clock);
         auditText.setText(text.length() == 0 ? "No events yet." : text);
+        if (auditScroll != null) {
+            auditScroll.post(new Runnable() {
+                public void run() {
+                    auditScroll.fullScroll(View.FOCUS_DOWN);
+                }
+            });
+        }
         int lines = text.length() == 0 ? 0 : text.split("\n").length;
         auditSummary.setText(lines + " recent event(s) shown. Stored on this device only; "
                 + "export writes JSONL to Download/Latchkey/logs.");
@@ -3242,11 +3284,11 @@ public final class MainActivity extends Activity {
     }
 
     private static final class Page {
-        final ScrollView scroll;
+        final View root;
         final LinearLayout body;
 
-        Page(ScrollView scroll, LinearLayout body) {
-            this.scroll = scroll;
+        Page(View root, LinearLayout body) {
+            this.root = root;
             this.body = body;
         }
     }
@@ -3259,6 +3301,10 @@ public final class MainActivity extends Activity {
             this.state = state;
             this.action = action;
         }
+    }
+
+    private static final class Accordion {
+        Collapsible expanded;
     }
 
     private static final class Collapsible {
