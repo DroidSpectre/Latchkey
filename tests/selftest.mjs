@@ -222,6 +222,10 @@ assert.doesNotMatch(newPageSource, /Ui\.eyebrow\(this, eyebrow\)/,
   'page title is still rendered in the page body');
 assert.match(bottomNavSource, /items\.setGravity\(Gravity\.CENTER\)/,
   'bottom tab row is not centered');
+const tabItemSource = activitySource.split('private View tabItem(')[1]
+  .split('private LinearLayout buildDrawer(')[0];
+assert.match(tabItemSource, /text\.setGravity\(Gravity\.CENTER\)/,
+  'tab labels are not centered under their icons');
 assert.match(activitySource, /private void updateAccordionHints\(/,
   'hidden-card indicators are missing');
 assert.match(auditViewSource, /text\.equals\(lastAuditText\)/,

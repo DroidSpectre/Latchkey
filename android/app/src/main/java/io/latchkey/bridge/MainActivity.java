@@ -463,9 +463,11 @@ public final class MainActivity extends Activity {
         ImageView icon = Ui.icon(this, iconRes, Ui.MUTED, 21);
         item.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 21), Ui.dp(this, 21)));
         TextView text = Ui.text(this, label, 10.5f, Ui.MUTED, Ui.sansMedium());
+        text.setGravity(Gravity.CENTER);
         text.setPadding(0, Ui.dp(this, 3), 0, 0);
         text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        item.addView(text);
+        item.addView(text, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         navBindings.add(new NavBinding(item, icon, text, page));
         return item;
     }
