@@ -150,6 +150,16 @@ assert.doesNotMatch(pageBtCard, /btToggle = new android\.widget\.Switch/,
   'Bluetooth page still owns the Bluetooth server switch');
 assert.doesNotMatch(homeBtCard, /Pairing works both ways: one phone makes itself discoverable/,
   'Home Bluetooth card still has the verbose pairing blurb');
+const homePageSource = activitySource.split('private View buildHomePage()')[1]
+  .split('private View buildLanPage()')[0];
+for (const call of [
+  'makeCollapsible(server, "Start server", true)',
+  'makeCollapsible(assistant, "Pair assistant", false)',
+  'makeCollapsible(lan, "LAN pairing", false)',
+  'makeCollapsible(bt, "Bluetooth pairing", false)',
+]) {
+  assert.ok(homePageSource.includes(call), 'Home page is missing: ' + call);
+}
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);

@@ -103,6 +103,7 @@ public final class MainActivity extends Activity {
 
     private String layoutMode = LAYOUT_TABS;
     private int themeMode = ThemePalette.TEAL;
+    private Collapsible expandedHomeCard;
     private int activePage = PAGE_HOME;
     private View[] pages;
     private FrameLayout pageHost;
@@ -604,13 +605,21 @@ public final class MainActivity extends Activity {
         Page page = newPage("Home", Ui.TEAL);
         page.body.addView(Ui.pill(this, getString(R.string.pill),
                 Ui.withAlpha(Ui.TEAL, 32), Ui.TEAL, 12));
+        LinearLayout server = statusCard();
+        makeCollapsible(server, "Start server", true);
         page.body.addView(Ui.section(this, "Start server"), topParams(10));
-        page.body.addView(statusCard(), topParams(4));
+        page.body.addView(server, topParams(4));
+        LinearLayout assistant = assistantCard();
+        makeCollapsible(assistant, "Pair assistant", false);
         page.body.addView(Ui.section(this, "Pair assistant"), topParams(14));
-        page.body.addView(assistantCard(), topParams(4));
+        page.body.addView(assistant, topParams(4));
+        LinearLayout lan = lanCard();
+        makeCollapsible(lan, "LAN pairing", false);
+        LinearLayout bt = btPairCard();
+        makeCollapsible(bt, "Bluetooth pairing", false);
         page.body.addView(Ui.section(this, "Pair other devices"), topParams(14));
-        page.body.addView(lanCard(), topParams(4));
-        page.body.addView(btPairCard(), topParams(14));
+        page.body.addView(lan, topParams(4));
+        page.body.addView(bt, topParams(14));
         page.body.addView(footer(), topParams(26));
         return page.scroll;
     }
@@ -1369,6 +1378,53 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = Ui.dp(this, topDp);
         return params;
+    }
+
+    private void makeCollapsible(LinearLayout card, String label, boolean expanded) {
+        View first = card.getChildAt(0);
+        if (first == null) return;
+        card.removeViewAt(0);
+        LinearLayout header = row();
+        header.addView(first, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView chevron = Ui.text(this, expanded ? "▾" : "▸", 16f, Ui.TEAL, Ui.sansBold());
+        header.addView(chevron, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        while (card.getChildCount() > 0) {
+            View child = card.getChildAt(0);
+            card.removeViewAt(0);
+            content.addView(child);
+        }
+        final Collapsible holder = new Collapsible(card, content, chevron);
+        header.setClickable(true);
+        header.setFocusable(true);
+        header.setContentDescription("Toggle " + label);
+        header.setOnClickListener(v -> toggleCollapsible(holder));
+        card.addView(header);
+        card.addView(content);
+        if (expanded) {
+            expandedHomeCard = holder;
+        } else {
+            content.setVisibility(View.GONE);
+        }
+    }
+
+    private void toggleCollapsible(Collapsible target) {
+        if (expandedHomeCard == target) {
+            target.content.setVisibility(View.GONE);
+            target.chevron.setText("▸");
+            expandedHomeCard = null;
+            return;
+        }
+        if (expandedHomeCard != null) {
+            expandedHomeCard.content.setVisibility(View.GONE);
+            expandedHomeCard.chevron.setText("▸");
+        }
+        target.content.setVisibility(View.VISIBLE);
+        target.chevron.setText("▾");
+        expandedHomeCard = target;
     }
 
     /** Reject taps delivered through an overlay (tapjacking), as in LocalKey. */
@@ -3288,6 +3344,18 @@ public final class MainActivity extends Activity {
         ReadinessRow(TextView state, Button action) {
             this.state = state;
             this.action = action;
+        }
+    }
+
+    private static final class Collapsible {
+        final LinearLayout card;
+        final LinearLayout content;
+        final TextView chevron;
+
+        Collapsible(LinearLayout card, LinearLayout content, TextView chevron) {
+            this.card = card;
+            this.content = content;
+            this.chevron = chevron;
         }
     }
 
