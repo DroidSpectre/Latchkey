@@ -103,6 +103,7 @@ public final class MainActivity extends Activity {
     private String layoutMode = LAYOUT_TABS;
     private int primaryMode;
     private int secondaryMode;
+    private int styleMode;
     private TextView pageLabel;
     private final Accordion homeAccordion = new Accordion();
     private final Accordion settingsAccordion = new Accordion();
@@ -206,6 +207,7 @@ public final class MainActivity extends Activity {
         layoutMode = LAYOUT_DRAWER.equals(saved) ? LAYOUT_DRAWER : LAYOUT_TABS;
         primaryMode = ThemePalette.currentPrimary(this);
         secondaryMode = ThemePalette.currentSecondary(this);
+        styleMode = ThemePalette.currentStyle(this);
         cameraAsked = getSharedPreferences(UI_PREFS, MODE_PRIVATE)
                 .getBoolean(PREF_CAMERA_ASKED, false);
         if (savedInstanceState != null) {
@@ -623,8 +625,6 @@ public final class MainActivity extends Activity {
 
     private View buildHomePage() {
         Page page = newPage("Home", Ui.TEAL, homeAccordion);
-        page.body.addView(Ui.pill(this, getString(R.string.pill),
-                Ui.withAlpha(Ui.TEAL, 32), Ui.TEAL, 12));
         LinearLayout server = statusCard();
         makeCollapsible(server, "Start server", true);
         page.body.addView(Ui.section(this, "Start server"), topParams(10));
@@ -709,7 +709,15 @@ public final class MainActivity extends Activity {
     private Page newPage(String eyebrow, int accent, Accordion accordion) {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        if (styleMode == ThemePalette.STYLE_SOFT) {
+            int shade = Ui.mix(Ui.BG, Ui.TEAL, 0.06f);
+            root.setBackground(Ui.gradient(this, shade, Ui.BG, 0, 0));
+        } else if (styleMode == ThemePalette.STYLE_RETRO) {
+            root.setBackground(Ui.gradient(this, Color.rgb(20, 20, 20),
+                    Color.rgb(8, 8, 8), 0, 0));
+        } else {
+            root.setBackgroundColor(Ui.BG);
+        }
         root.setClipToPadding(false);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1238,6 +1246,10 @@ public final class MainActivity extends Activity {
         card.addView(colorSwatches(false, secondaryMode));
         card.addView(Ui.text(this, ThemePalette.label(secondaryMode) + " secondary",
                 10.5f, Ui.MUTED, Ui.sans()), topParams(6));
+        card.addView(Ui.section(this, "Style"), topParams(12));
+        card.addView(styleChoice(ThemePalette.STYLE_CLASSIC));
+        card.addView(styleChoice(ThemePalette.STYLE_SOFT));
+        card.addView(styleChoice(ThemePalette.STYLE_RETRO));
         return card;
     }
 
@@ -1273,6 +1285,38 @@ public final class MainActivity extends Activity {
         ThemePalette.apply(this, primaryMode, secondaryMode);
         EventLog.info("ui", "theme", (primary ? "primary" : "secondary")
                 + " color changed to " + ThemePalette.label(index));
+        recreate();
+    }
+
+    private View styleChoice(final int style) {
+        boolean selected = style == styleMode;
+        LinearLayout row = row();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Ui.dp(this, 46));
+        row.setPadding(Ui.dp(this, 12), Ui.dp(this, 9), Ui.dp(this, 12), Ui.dp(this, 9));
+        row.setBackground(selected
+                ? Ui.card(this, Ui.withAlpha(Ui.TEAL, 20), Ui.withAlpha(Ui.TEAL, 72), 14)
+                : Ui.card(this, Ui.CARD_DEEP, Ui.BORDER, 14));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setContentDescription(ThemePalette.styleLabel(style)
+                + (selected ? ", selected" : ""));
+        row.addView(Ui.text(this, ThemePalette.styleLabel(style), 13.5f, Ui.TEXT, Ui.sansMedium()),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (selected) {
+            row.addView(Ui.icon(this, R.drawable.ic_check, Ui.TEAL, 18),
+                    new LinearLayout.LayoutParams(Ui.dp(this, 18), Ui.dp(this, 18)));
+        }
+        row.setOnClickListener(v -> chooseStyle(style));
+        row.setLayoutParams(topParams(7));
+        return row;
+    }
+
+    private void chooseStyle(int style) {
+        if (style == styleMode) return;
+        styleMode = style;
+        ThemePalette.apply(this, primaryMode, secondaryMode, styleMode);
+        EventLog.info("ui", "theme", "style changed to " + ThemePalette.styleLabel(style));
         recreate();
     }
 
@@ -1315,14 +1359,18 @@ public final class MainActivity extends Activity {
 
     private LinearLayout footer() {
         LinearLayout footer = row();
-        footer.setGravity(Gravity.TOP);
+        footer.setGravity(Gravity.CENTER);
         footer.addView(Ui.icon(this, R.drawable.ic_shield, Ui.FAINT, 14),
                 new LinearLayout.LayoutParams(Ui.dp(this, 14), Ui.dp(this, 14)));
         TextView note = Ui.text(this, "Loopback only · AES-256-GCM · pairing links are single-use\n"
                 + "Android/data and Android/obb may remain restricted.", 10.5f, Ui.FAINT, Ui.sans());
+        note.setGravity(Gravity.CENTER);
         note.setLineSpacing(Ui.dp(this, 3), 1f);
-        note.setPadding(Ui.dp(this, 8), 0, 0, 0);
-        footer.addView(note, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        note.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+        footer.addView(note, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        footer.addView(Ui.icon(this, R.drawable.ic_shield, Ui.FAINT, 14),
+                new LinearLayout.LayoutParams(Ui.dp(this, 14), Ui.dp(this, 14)));
         return footer;
     }
 

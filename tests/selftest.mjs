@@ -244,6 +244,20 @@ const vcardSource = activitySource.split('private LinearLayout vcard(')[1]
   .split('private LinearLayout row()')[0];
 assert.match(vcardSource, /Ui\.mix\(/, 'cards are not tinted with a mixed secondary color');
 assert.match(vcardSource, /Ui\.VIOLET/, 'card background does not use the secondary color');
+const footerSource = activitySource.split('private LinearLayout footer()')[1]
+  .split('private LinearLayout vcard(')[0];
+assert.ok(!homePageSource.includes('Ui.pill(this, getString(R.string.pill)'),
+  'Home page still has the thick top pill');
+assert.match(footerSource, /footer\.setGravity\(Gravity\.CENTER\)/,
+  'security footer is not centered');
+assert.ok((footerSource.match(/R\.drawable\.ic_shield/g) || []).length >= 2,
+  'security footer is not bracketed by shield icons');
+assert.match(themePaletteSource, /static int currentStyle\(/, 'page style is not persisted');
+assert.match(themePaletteSource,
+  /static void apply\(Context context, int primary, int secondary, int style\)/,
+  'theme palette does not apply a page style');
+assert.match(activitySource, /private int styleMode/, 'style choice is not stored');
+assert.match(newPageSource, /ThemePalette\.STYLE_SOFT/, 'page background ignores style');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);
