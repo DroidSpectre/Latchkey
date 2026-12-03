@@ -25,7 +25,7 @@
     <string name="clear_log_title">Clear activity log?</string>
     <string name="clear_log_message">This deletes the stored activity log and cannot be undone.</string>
     <string name="pair_title">Pair an assistant</string>
-    <string name="pair_hint">Creates a 2-minute, single-use link and copies it. No key to paste.</string>
+    <string name="pair_hint">Pair an on-device AI assistant such as AnyClaw or OpenCode. Creates a 2-minute, single-use link and copies it to the clipboard. No key to paste.</string>
     <string name="pair_copied">Link copied · valid for 2 minutes</string>
     <string name="pair_btn">Pair assistant</string>
     <string name="revoke_btn">Revoke</string>
