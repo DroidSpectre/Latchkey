@@ -1,0 +1,200 @@
+{
+  "app": "latchkey",
+  "version": "2.6.2",
+  "versionCode": 49,
+  "loopback": "first free loopback port from 39401, 39402, 39408, 39409, 39410",
+  "website": "/",
+  "formats": {
+    "html": "/",
+    "markdown": "/?format=md",
+    "json": "/?format=json"
+  },
+  "health": "/health",
+  "toolbox": {
+    "url": "/toolbox.zip",
+    "filename": "toolbox.zip",
+    "root": "latchkey-toolbox/",
+    "size": 41628,
+    "sha256": "138e48509967cb90023d9a3bc92f72d896a8cdc1b29c8fcb9f84c30a0b581731"
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/",
+      "description": "Human HTML guide; use ?format=md or ?format=json for agents"
+    },
+    {
+      "method": "GET",
+      "path": "/toolbox.zip",
+      "description": "Single archive: client, AGENT.md, BUILD.md, micro-powers, checksums"
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "description": "Plaintext JSON status and discovery fields"
+    },
+    {
+      "method": "POST",
+      "path": "/pair",
+      "description": "Plaintext pairing token exchange"
+    },
+    {
+      "method": "POST",
+      "path": "/rpc",
+      "description": "Encrypted file and control operations"
+    }
+  ],
+  "docs": [
+    {
+      "title": "Agent guide",
+      "path": "AGENT.md",
+      "description": "Discovery, pairing, commands, transports, limits"
+    },
+    {
+      "title": "Build guide",
+      "path": "BUILD.md",
+      "description": "Complete no-Gradle Android build, use, porting, verification"
+    },
+    {
+      "title": "Toolbox README",
+      "path": "README.md",
+      "description": "Archive contents and quick start"
+    },
+    {
+      "title": "Micro-powers core",
+      "path": "micro-powers/SKILL.md",
+      "description": "Compact single-agent workflow toolkit distilled from Superpowers. Use for multi-step feature, bug, review, or delivery work. Core covers router, brainstorm, plan, execute, verify; load add-on modules for debugging, TDD, review, delivery, or skill authoring. No subagents."
+    },
+    {
+      "title": "micro-debug",
+      "path": "micro-powers/modules/micro-debug/SKILL.md",
+      "description": "Systematic single-agent debugging. Use for any bug, failing test, build failure, or unexpected behavior before proposing a fix. Root cause first, then one minimal fix, then proof."
+    },
+    {
+      "title": "micro-tdd",
+      "path": "micro-powers/modules/micro-tdd/SKILL.md",
+      "description": "Test-driven development for a single agent. Use before implementing any feature, bug fix, refactor, or behavior change. Failing test first, minimal code, refactor only while green."
+    },
+    {
+      "title": "micro-review",
+      "path": "micro-powers/modules/micro-review/SKILL.md",
+      "description": "Single-agent code review and review reception. Use before declaring a task complete, before merging, or when receiving review feedback. No subagents: review your own diff and verify feedback before implementing it."
+    },
+    {
+      "title": "micro-deliver",
+      "path": "micro-powers/modules/micro-deliver/SKILL.md",
+      "description": "Finish and deliver a single-agent change. Use when implementation is complete, tests pass, and you need to decide how to integrate, publish, or hand off the work."
+    },
+    {
+      "title": "micro-skill",
+      "path": "micro-powers/modules/micro-skill/SKILL.md",
+      "description": "Optional guide for writing or editing an agent skill. Use when creating reusable process documentation, not for normal feature work. Single agent: test the skill manually with pressure prompts; do not require subagents."
+    }
+  ],
+  "microPowers": {
+    "name": "micro-powers",
+    "version": 2,
+    "noSubagents": true,
+    "core": {
+      "name": "micro-powers",
+      "description": "Compact single-agent workflow toolkit distilled from Superpowers. Use for multi-step feature, bug, review, or delivery work. Core covers router, brainstorm, plan, execute, verify; load add-on modules for debugging, TDD, review, delivery, or skill authoring. No subagents.",
+      "install": "micro-powers/SKILL.md",
+      "tokens": 1978
+    },
+    "modules": [
+      {
+        "name": "micro-debug",
+        "description": "Systematic single-agent debugging. Use for any bug, failing test, build failure, or unexpected behavior before proposing a fix. Root cause first, then one minimal fix, then proof.",
+        "install": "micro-powers/modules/micro-debug/SKILL.md",
+        "tokens": 735
+      },
+      {
+        "name": "micro-tdd",
+        "description": "Test-driven development for a single agent. Use before implementing any feature, bug fix, refactor, or behavior change. Failing test first, minimal code, refactor only while green.",
+        "install": "micro-powers/modules/micro-tdd/SKILL.md",
+        "tokens": 568
+      },
+      {
+        "name": "micro-review",
+        "description": "Single-agent code review and review reception. Use before declaring a task complete, before merging, or when receiving review feedback. No subagents: review your own diff and verify feedback before implementing it.",
+        "install": "micro-powers/modules/micro-review/SKILL.md",
+        "tokens": 656
+      },
+      {
+        "name": "micro-deliver",
+        "description": "Finish and deliver a single-agent change. Use when implementation is complete, tests pass, and you need to decide how to integrate, publish, or hand off the work.",
+        "install": "micro-powers/modules/micro-deliver/SKILL.md",
+        "tokens": 500
+      },
+      {
+        "name": "micro-skill",
+        "description": "Optional guide for writing or editing an agent skill. Use when creating reusable process documentation, not for normal feature work. Single agent: test the skill manually with pressure prompts; do not require subagents.",
+        "install": "micro-powers/modules/micro-skill/SKILL.md",
+        "tokens": 602
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "AGENT.md",
+      "size": 7311,
+      "sha256": "7cc38c024588daa53e25a3cf8737df0befc1e5c77f999b420ff1cb8a7fe641ca"
+    },
+    {
+      "path": "BUILD.md",
+      "size": 25032,
+      "sha256": "d7d10f32adaceebddc6ac09bd8c51fd54aa3734c1e57a45a25c505edd8e9328c"
+    },
+    {
+      "path": "README.md",
+      "size": 1154,
+      "sha256": "c298b2d0dd245012cf6f41165d4b8e99d84b369f3d4a08ef22abb8ac9c7a0e0f"
+    },
+    {
+      "path": "SHA256SUMS",
+      "size": 1025,
+      "sha256": "c27b2b9f5da06c495076c6d52ddffb237316418073885b68294a3857ddda89db"
+    },
+    {
+      "path": "client/latchkey.mjs",
+      "size": 61842,
+      "sha256": "a26e323396a6678ec8c7b20a41b7c0c2906139bafa9f23a15af4479950fb0352"
+    },
+    {
+      "path": "micro-powers.json",
+      "size": 2186,
+      "sha256": "482c137c2d0acfe78f88bef6cc1b43a29ae9924737fc4e21414d50cd61716f1a"
+    },
+    {
+      "path": "micro-powers/SKILL.md",
+      "size": 7911,
+      "sha256": "af21fe1414d9e2f304ffa30cbcec7196262e622b50ae4f6d8fe6a3004a027e5e"
+    },
+    {
+      "path": "micro-powers/modules/micro-debug/SKILL.md",
+      "size": 2938,
+      "sha256": "085aef3685841994bba77c5ce819278bebca0175a4050390dc70286de712b847"
+    },
+    {
+      "path": "micro-powers/modules/micro-deliver/SKILL.md",
+      "size": 1998,
+      "sha256": "1e45883227f13730b7741d995c57ea13a67944ccdf7f6bc9f531539728c42f62"
+    },
+    {
+      "path": "micro-powers/modules/micro-review/SKILL.md",
+      "size": 2623,
+      "sha256": "bf8737936add3d43818ec53046617abcb678c9355124c6c10f74e85eecd492d4"
+    },
+    {
+      "path": "micro-powers/modules/micro-skill/SKILL.md",
+      "size": 2405,
+      "sha256": "8b0c2dd4c90c5f611f0cbd6a083963913f8e03a7f18802e1bcbb2ed59f0dab20"
+    },
+    {
+      "path": "micro-powers/modules/micro-tdd/SKILL.md",
+      "size": 2269,
+      "sha256": "1f2e7998c3ba4a79929eec2bb21b1d598d213463f35e6f35b00d34d07ecb6972"
+    }
+  ],
+  "note": "Discovery metadata and public assets only; contains no token, key, credential, or user file."
+}
