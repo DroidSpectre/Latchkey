@@ -709,20 +709,8 @@ public final class MainActivity extends Activity {
         btSummary.setPadding(0, Ui.dp(this, 5), 0, 0);
         card.addView(btSummary);
 
-        btToggle = new android.widget.Switch(this);
-        btToggle.setText("Bluetooth sharing");
-        btToggle.setTextColor(Ui.TEXT);
-        btToggle.setTextSize(14f);
-        btToggle.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 2));
-        btToggle.setOnCheckedChangeListener((button, checked) -> {
-            if (syncingSwitches) return;
-            toggleBluetooth(checked);
-        });
-        card.addView(btToggle, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48)));
-
         TextView note = Ui.text(this,
-                "Bluetooth is used only when both phones have sharing on and were paired over Bluetooth. Nothing connects automatically.",
+                "Only paired phones with sharing on can connect. Nothing connects automatically.",
                 10.5f, Ui.FAINT, Ui.sans());
         note.setLineSpacing(Ui.dp(this, 2), 1f);
         note.setPadding(0, Ui.dp(this, 12), 0, 0);
@@ -1024,13 +1012,24 @@ public final class MainActivity extends Activity {
                 Ui.withAlpha(Ui.VIOLET, 16), Ui.withAlpha(Ui.VIOLET, 62)));
         card.addView(titleRow);
         TextView description = Ui.text(this,
-                "Pairing works both ways: one phone makes itself discoverable while the other scans. "
-                        + "Make yourself discoverable to receive a scan, or scan to find a discoverable phone. "
-                        + "For file access in both directions, repeat the swap so each phone pairs to the other.",
+                "Turn sharing on, then make this phone discoverable to receive a scan or scan to find another phone. "
+                        + "For file access both ways, pair from both phones.",
                 12f, Ui.MUTED, Ui.sans());
         description.setLineSpacing(0f, 1.12f);
         description.setPadding(0, Ui.dp(this, 5), 0, 0);
         card.addView(description);
+
+        btToggle = new android.widget.Switch(this);
+        btToggle.setText("Bluetooth server");
+        btToggle.setTextColor(Ui.TEXT);
+        btToggle.setTextSize(14f);
+        btToggle.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 2));
+        btToggle.setOnCheckedChangeListener((button, checked) -> {
+            if (syncingSwitches) return;
+            toggleBluetooth(checked);
+        });
+        card.addView(btToggle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48)));
 
         LinearLayout actions = row();
         actions.setLayoutParams(topParams(12));
