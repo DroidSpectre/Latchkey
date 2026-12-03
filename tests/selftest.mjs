@@ -170,6 +170,39 @@ assert.doesNotMatch(securityPageSource, /readinessCard\(\)/,
   'Security page still owns the Permissions card');
 assert.doesNotMatch(activitySource, /buildBluetoothPage\(\)|buildLanPage\(\)/,
   'empty Bluetooth/LAN pages were not removed');
+const auditPageSource = activitySource.split('private View buildAuditPage()')[1]
+  .split('private Page newPage(')[0];
+const newPageSource = activitySource.split('private Page newPage(')[1]
+  .split('private LinearLayout ')[0];
+assert.doesNotMatch(newPageSource, /new ScrollView\(this\)/,
+  'pages still use a page-level ScrollView');
+for (const call of [
+  'makeCollapsible(settingsAccordion, access, "Access & permissions", true)',
+  'makeCollapsible(settingsAccordion, network, "Network information", false)',
+  'makeCollapsible(settingsAccordion, layout, "Navigation layout", false)',
+  'makeCollapsible(settingsAccordion, theme, "Themes / styles", false)',
+]) {
+  assert.ok(settingsPageSource.includes(call), 'Settings is missing: ' + call);
+}
+for (const call of [
+  'makeCollapsible(securityAccordion, clients, "Paired clients", true)',
+  'makeCollapsible(securityAccordion, key, "Legacy access key", false)',
+  'makeCollapsible(securityAccordion, bt, "Bluetooth peers", false)',
+  'makeCollapsible(securityAccordion, lan, "LAN pairs", false)',
+]) {
+  assert.ok(securityPageSource.includes(call), 'Security is missing: ' + call);
+}
+for (const call of [
+  'makeCollapsible(auditAccordion, log, "Activity log", false)',
+  'makeCollapsible(auditAccordion, events, "Recent events", true)',
+  'makeCollapsible(auditAccordion, about, "About LatchKey", false)',
+]) {
+  assert.ok(auditPageSource.includes(call), 'Audit is missing: ' + call);
+}
+assert.match(activitySource, /auditScroll = new ScrollView\(this\)/,
+  'Audit log has no dedicated ScrollView');
+assert.match(activitySource, /auditScroll\.fullScroll\(View\.FOCUS_DOWN\)/,
+  'Audit log does not anchor to the newest entry');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);
