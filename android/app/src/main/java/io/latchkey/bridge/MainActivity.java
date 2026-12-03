@@ -839,10 +839,7 @@ public final class MainActivity extends Activity {
         card.addView(description);
 
         LinearLayout actions = row();
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
-                0, Ui.dp(this, 44), 1f);
-        actionParams.topMargin = Ui.dp(this, 12);
-        actions.setLayoutParams(actionParams);
+        actions.setLayoutParams(topParams(12));
         btDiscoverable = Ui.button(this, "Make discoverable", Ui.KIND_SECONDARY, Ui.TEAL, true);
         btDiscoverable.setContentDescription("Make this phone discoverable for 120 seconds");
         btDiscoverable.setOnClickListener(v -> requestDiscoverable());
@@ -1036,10 +1033,7 @@ public final class MainActivity extends Activity {
         card.addView(description);
 
         LinearLayout actions = row();
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
-                0, Ui.dp(this, 44), 1f);
-        actionParams.topMargin = Ui.dp(this, 12);
-        actions.setLayoutParams(actionParams);
+        actions.setLayoutParams(topParams(12));
         homeBtDiscoverable = Ui.button(this, "Make discoverable",
                 Ui.KIND_SECONDARY, Ui.VIOLET, true);
         homeBtDiscoverable.setContentDescription("Make this phone discoverable for 120 seconds");
