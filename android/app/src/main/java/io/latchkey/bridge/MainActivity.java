@@ -140,7 +140,9 @@ public final class MainActivity extends Activity {
     private Button lanShowBtn;
     private Button lanRevokeAllBtn;
     private LinearLayout lanPeersContainer;
+    private LinearLayout lanSecurityPeersContainer;
     private String lastLanPeerSignature = "";
+    private String lastLanSecuritySignature = "";
     private LinearLayout lanInterfaceContainer;
     private TextView lanInterfaceStatus;
     private String lastLanInterfaceSignature = "";
@@ -638,6 +640,8 @@ public final class MainActivity extends Activity {
         page.body.addView(keyCard(), topParams(14));
         page.body.addView(Ui.section(this, "Bluetooth peers"), topParams(14));
         page.body.addView(bluetoothPeersCard(), topParams(4));
+        page.body.addView(Ui.section(this, "LAN peers"), topParams(14));
+        page.body.addView(lanPairsCard(), topParams(4));
         page.body.addView(footer(), topParams(26));
         return page.scroll;
     }
@@ -744,6 +748,72 @@ public final class MainActivity extends Activity {
         btPeersContainer.setOrientation(LinearLayout.VERTICAL);
         card.addView(btPeersContainer);
         return card;
+    }
+
+    private LinearLayout lanPairsCard() {
+        LinearLayout card = vcard(18, 17, Ui.card(this, Ui.CARD, Ui.BORDER, 20));
+        LinearLayout titleRow = row();
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(Ui.text(this, "LAN pairs", 18f, Ui.TEXT, Ui.sansBold()),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(Ui.pill(this, "TLS", Ui.TEAL,
+                Ui.withAlpha(Ui.TEAL, 16), Ui.withAlpha(Ui.TEAL, 62)));
+        card.addView(titleRow);
+        TextView description = Ui.text(this,
+                "Paired LAN peers can read and write files over TLS until revoked. "
+                        + "Inbound peers linked to this phone; outbound peers this phone linked to.",
+                12f, Ui.MUTED, Ui.sans());
+        description.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 7));
+        card.addView(description);
+        lanSecurityPeersContainer = new LinearLayout(this);
+        lanSecurityPeersContainer.setOrientation(LinearLayout.VERTICAL);
+        card.addView(lanSecurityPeersContainer);
+        return card;
+    }
+
+    private void rebuildLanSecurityPeers(List<LanStore.Peer> peers) {
+        if (lanSecurityPeersContainer == null) return;
+        lanSecurityPeersContainer.removeAllViews();
+        if (peers.isEmpty()) {
+            lanSecurityPeersContainer.addView(Ui.text(this, "No LAN pairs", 11f,
+                    Ui.FAINT, Ui.sans()));
+            return;
+        }
+        for (int i = 0; i < peers.size(); i++) {
+            final LanStore.Peer peer = peers.get(i);
+            if (i > 0) lanSecurityPeersContainer.addView(Ui.divider(this));
+            LinearLayout row = row();
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+            row.addView(Ui.iconBox(this, R.drawable.ic_link, Ui.TEAL, 30, 15),
+                    new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+            LinearLayout copy = new LinearLayout(this);
+            copy.setOrientation(LinearLayout.VERTICAL);
+            copy.setPadding(Ui.dp(this, 9), 0, Ui.dp(this, 6), 0);
+            copy.addView(Ui.text(this, peer.name, 13f, Ui.TEXT, Ui.sansMedium()));
+            String direction = LanStore.DIR_IN.equals(peer.dir)
+                    ? "Inbound · paired to this phone" : "Outbound · linked from this phone";
+            copy.addView(Ui.text(this, direction, 10f, Ui.MUTED, Ui.sans()));
+            final TextView state = Ui.text(this,
+                    PeerStatus.label(PeerStatus.effective("lan", peer.id, peer.lastSeen)),
+                    10f, PeerStatus.color(PeerStatus.effective("lan", peer.id, peer.lastSeen)),
+                    Ui.sans());
+            copy.addView(state);
+            PeerStatus.probeAsync(this, "lan", peer.id, new PeerStatus.Callback() {
+                public void onResult(String status) {
+                    state.setText(PeerStatus.label(status));
+                    state.setTextColor(PeerStatus.color(status));
+                }
+            });
+            row.addView(copy, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            Button revoke = Ui.button(this, "Revoke", Ui.KIND_DANGER, Ui.RED, true);
+            revoke.setContentDescription("Revoke LAN peer " + peer.name);
+            revoke.setOnClickListener(v -> revokeLanPeer(peer));
+            row.addView(revoke, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 38)));
+            lanSecurityPeersContainer.addView(row);
+        }
     }
 
     private LinearLayout bluetoothNearbyCard() {
@@ -1403,6 +1473,15 @@ public final class MainActivity extends Activity {
         if (!signature.toString().equals(lastLanPeerSignature)) {
             lastLanPeerSignature = signature.toString();
             rebuildLanPeers(peers);
+        }
+        StringBuilder securitySignature = new StringBuilder();
+        for (LanStore.Peer peer : peers) {
+            securitySignature.append(peer.id).append('|').append(peer.dir)
+                    .append('|').append(peer.name).append('\n');
+        }
+        if (!securitySignature.toString().equals(lastLanSecuritySignature)) {
+            lastLanSecuritySignature = securitySignature.toString();
+            rebuildLanSecurityPeers(peers);
         }
         updateLanInterfaceViews();
     }

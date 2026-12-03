@@ -220,3 +220,13 @@ length and inbound peer-id bugs; the earlier 21 artifacts were withheld.
    the old record is replaced and the cap is enforced.
 6. Test hotspot mode and a network with client isolation, and record results in
    `PLAN.md`/`SECURITY_REPORT.md`.
+
+## 2.6.x UI note
+
+- The Security page lists all credential-bearing relationships: paired clients
+  (agent pairings), the legacy access key, Bluetooth peers (RFCOMM pairings),
+  and LAN peers (TLS pairings). These are separate stores, not duplicates.
+- LAN pairs were historically visible in the Home pairing card and the client
+  `peers` command, but not alongside the other credential lists; from 2.6.2+49
+  they are also listed in Security with online/offline/unknown status and a
+  revoke action.
