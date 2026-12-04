@@ -228,8 +228,14 @@ assert.match(tabItemSource, /text\.setGravity\(Gravity\.CENTER\)/,
   'tab labels are not centered under their icons');
 assert.match(activitySource, /private void updateAccordionHints\(/,
   'hidden-card indicators are missing');
-assert.ok(activitySource.includes('pageLabel.setText("\\u2022 " + PAGE_TITLES[activePage] + " \\u2022 " + hidden + " Cards")'),
-  'title bar does not show hidden card count');
+const updatePageLabelSource = activitySource.split('private void updatePageLabel()')[1]
+  .split('private void toggleCollapsible(')[0];
+assert.match(updatePageLabelSource, /File explorer/,
+  'Files page title is not used in the app bar');
+assert.match(updatePageLabelSource, /activePage == PAGE_FILES/,
+  'app bar does not special-case the Files page');
+assert.ok(updatePageLabelSource.includes('hidden'),
+  'other pages lost their hidden card count');
 assert.match(auditViewSource, /text\.equals\(lastAuditText\)/,
   'audit log refreshes and scrolls on every tick');
 const themePaletteSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
@@ -295,20 +301,24 @@ const iconButtonSource = filesPageSource.split('private Button iconButton(')[1]
 assert.match(buildViewSource,
   /pane\.addView\(tools, new LinearLayout\.LayoutParams\(\s*LinearLayout\.LayoutParams\.MATCH_PARENT,\s*LinearLayout\.LayoutParams\.WRAP_CONTENT\s*\)\)/,
   'tool row does not fill the pane width');
-assert.match(iconButtonSource, /0, Ui\.dp\(activity, 36\), 1f\)/,
-  'tool buttons are not weighted');
+assert.match(iconButtonSource, /0, Ui\.dp\(activity, 40\), 1f\)/,
+  'tool buttons are not weighted with the new height');
 assert.doesNotMatch(iconButtonSource, /Ui\.dp\(activity, 44\), Ui\.dp\(activity, 38\)/,
   'tool buttons still use fixed dimensions');
-assert.match(iconButtonSource, /setTextSize\(15f\)/,
-  'tool buttons do not use the adaptive text size');
+assert.match(iconButtonSource, /setTextSize\(14f\)/,
+  'tool buttons do not use the spaced text size');
+assert.match(iconButtonSource, /Ui\.dp\(activity, 4\)\, 0, Ui\.dp\(activity, 4\)\, 0\)/,
+  'tool buttons do not have horizontal breathing room');
+assert.match(buildViewSource, /tools\.setPadding\(0, Ui\.dp\(activity, 2\), 0, Ui\.dp\(activity, 4\)\)/,
+  'tool row does not have vertical spacing');
 const loadLocationsSource = filesPageSource.split('private void loadLocations()')[1]
   .split('private void addPeerLocation(')[0];
-assert.match(filesPageSource, /private int railWidthDp = 78;/,
-  'adaptive rail width field is missing');
-assert.match(buildViewSource, /widthDp \* 0\.24f/,
-  'rail width is not adaptive');
-assert.match(railSource, /railWidthDp \/ 4/,
-  'rail icons are not adaptive');
+assert.match(filesPageSource, /private int railWidthDp = 72;/,
+  'narrow adaptive rail width field is missing');
+assert.match(buildViewSource, /Math\.max\(66f, Math\.min\(88f, widthDp \* 0\.20f\)\)/,
+  'rail width is not narrowed');
+assert.match(railSource, /Math\.max\(24, Math\.min\(30, railWidthDp \/ 3\)\)/,
+  'rail icons are not enlarged');
 assert.match(railSource, /11f, Ui\.TEXT, Ui\.sansMedium\(\)/,
   'rail labels do not use the adaptive size');
 const locationOrder = ['"main"', '"downloads"', '"images"', '"trash"', '"sdcard"',
@@ -329,8 +339,25 @@ assert.ok(filesPageSource.includes('listEntries(source, fromDir, true)'),
   'copyTree drops hidden files');
 assert.match(filesPageSource, /private void toggleHidden\(\)/,
   'hidden-files toggle is missing');
-assert.match(buildViewSource, /hiddenButton = actionButton\(/,
-  'hidden-files button is not in the explorer options row');
+assert.doesNotMatch(buildViewSource, /Ui\.text\(activity, "File explorer", 18f/,
+  'File Explorer subheading was not removed');
+assert.ok(buildViewSource.includes('"Locations + paired devices are on the left"'),
+  'one-line explorer description was removed');
+assert.match(buildViewSource, /R\.drawable\.ic_settings/,
+  'rail has no Settings button');
+assert.match(buildViewSource,
+  /railColumn\.addView\(railScroll, new LinearLayout\.LayoutParams\(\s*LinearLayout\.LayoutParams\.MATCH_PARENT,\s*0,\s*1f\s*\)\)/,
+  'rail locations do not leave room for a bottom-anchored Settings button');
+assert.match(filesPageSource, /private void showRailSettings\(\)/,
+  'rail Settings dialog is missing');
+const railSettingsSource = filesPageSource.split('private void showRailSettings()')[1]
+  .split('private void showSortDialog()')[0];
+assert.match(railSettingsSource, /toggleHidden\(\)/,
+  'rail Settings cannot toggle hidden files');
+assert.match(railSettingsSource, /toggleViewMode\(\)/,
+  'rail Settings cannot switch List/Grid');
+assert.doesNotMatch(buildViewSource, /hiddenButton = actionButton\(/,
+  'hidden-files button is still in the pane');
 assert.ok(filesPageSource.includes('files_sort_mode'),
   'sort preference key is missing');
 for (const label of ['"No Sort"', '"Name ▲"', '"Name ▼"', '"Size ▲"', '"Size ▼"',
@@ -351,8 +378,10 @@ assert.match(filesPageSource, /private void sortEntries\(List<Entry> rows\)/,
   'sort comparator is missing');
 assert.match(filesPageSource, /sortEntries\(out\)/,
   'sort comparator is not applied to listings');
-assert.match(buildViewSource, /sortButton = actionButton\(/,
-  'sort button is not in the explorer options row');
+assert.match(buildViewSource, /sortButton = iconButton\("⇅", "Sort files"/,
+  'sort button is not an icon-only nav button');
+assert.doesNotMatch(buildViewSource, /"SORT ⇅"/,
+  'sort button still has a text label');
 assert.ok(filesPageSource.includes('files_view_mode'),
   'view-mode preference key is missing');
 assert.match(filesPageSource, /new GridView\(activity\)/,
@@ -367,8 +396,10 @@ const finishRefreshSource = filesPageSource.split('private void finishRefresh(')
   .split('private List<Entry> listEntries(')[0];
 assert.match(finishRefreshSource, /updateViewVisibility\(\)/,
   'refresh does not apply the view mode');
-assert.match(buildViewSource, /viewButton = actionButton\(/,
-  'view-mode button is not in the explorer options row');
+assert.doesNotMatch(buildViewSource, /viewButton = actionButton\(/,
+  'view-mode button is still in the pane');
+assert.doesNotMatch(buildViewSource, /LinearLayout options = new LinearLayout\(activity\)/,
+  'obsolete explorer options row was not removed');
 const javaRoot = path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge');
 const thumbnailPath = path.join(javaRoot, 'ThumbnailCache.java');
@@ -391,6 +422,15 @@ assert.match(filesPageSource, /tileAdapter\.setSelected\(/,
   'grid selection is not pushed to tiles');
 assert.doesNotMatch(thumbnailSource, /remote\(/,
   'thumbnail cache must never call the RPC bridge');
+const detailsSource = filesPageSource.split('private void showDetails()')[1]
+  .split('private void runTransfer(')[0];
+assert.match(detailsSource, /findEntry\(selected\)/,
+  'Details does not resolve the selected entry');
+assert.match(detailsSource, /folderSummary\(/,
+  'Details has no folder summary');
+for (const field of ['Modified:', 'Hidden:', 'Readable:', 'Writable:']) {
+  assert.ok(detailsSource.includes(field), 'Details is missing ' + field);
+}
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);
