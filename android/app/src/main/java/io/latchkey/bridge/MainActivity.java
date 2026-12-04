@@ -699,9 +699,12 @@ public final class MainActivity extends Activity {
         makeCollapsible(settingsAccordion, layout, "Navigation layout", false);
         page.body.addView(Ui.section(this, "Settings & style"), topParams(14));
         page.body.addView(layout, topParams(4));
-        LinearLayout theme = themeCard();
-        makeCollapsible(settingsAccordion, theme, "Themes / styles", false);
-        page.body.addView(theme, topParams(14));
+        LinearLayout colors = themeCard();
+        makeCollapsible(settingsAccordion, colors, "Colors", false);
+        page.body.addView(colors, topParams(14));
+        LinearLayout styles = stylesCard();
+        makeCollapsible(settingsAccordion, styles, "Styles", false);
+        page.body.addView(styles, topParams(14));
         page.body.addView(footer(), topParams(26));
         return page.root;
     }
@@ -1246,7 +1249,23 @@ public final class MainActivity extends Activity {
         card.addView(colorSwatches(false, secondaryMode));
         card.addView(Ui.text(this, ThemePalette.label(secondaryMode) + " secondary",
                 10.5f, Ui.MUTED, Ui.sans()), topParams(6));
-        card.addView(Ui.section(this, "Style"), topParams(12));
+        return card;
+    }
+
+    private LinearLayout stylesCard() {
+        LinearLayout card = vcard(18, 17, Ui.card(this, Ui.CARD, Ui.BORDER, 20));
+        LinearLayout titleRow = row();
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(Ui.text(this, "Styles", 18f, Ui.TEXT, Ui.sansBold()),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(Ui.pill(this, "PAGE LOOK", Ui.TEAL,
+                Ui.withAlpha(Ui.TEAL, 18), Ui.withAlpha(Ui.TEAL, 58)));
+        card.addView(titleRow);
+        TextView description = Ui.text(this,
+                "Choose the page background style. Soft tints with your primary color.",
+                12.5f, Ui.MUTED, Ui.sans());
+        description.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 10));
+        card.addView(description);
         card.addView(styleChoice(ThemePalette.STYLE_CLASSIC));
         card.addView(styleChoice(ThemePalette.STYLE_SOFT));
         card.addView(styleChoice(ThemePalette.STYLE_RETRO));
