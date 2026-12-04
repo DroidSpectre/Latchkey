@@ -426,11 +426,16 @@ const detailsSource = filesPageSource.split('private void showDetails()')[1]
   .split('private void runTransfer(')[0];
 assert.match(detailsSource, /findEntry\(selected\)/,
   'Details does not resolve the selected entry');
-assert.match(detailsSource, /folderSummary\(/,
-  'Details has no folder summary');
-for (const field of ['Modified:', 'Hidden:', 'Readable:', 'Writable:']) {
+assert.match(detailsSource, /folderStats\(/,
+  'Details has no folder size/contents summary');
+for (const field of ['Type:', 'Size:', 'Contents:', 'Folders:', 'Files:',
+  'Modified:', 'Path:', 'Permissions:']) {
   assert.ok(detailsSource.includes(field), 'Details is missing ' + field);
 }
+assert.match(detailsSource, /MMM d, yyyy, h:mm a/,
+  'Details does not use the readable modified date');
+assert.match(detailsSource, /Read Write/,
+  'Details does not show combined permissions');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);
