@@ -1207,11 +1207,11 @@ final class FilesPage {
         return null;
     }
 
-    private String folderSummary(String path) {
-        if (path.length() == 0 || isRemote(current)) return "not available";
+    private FolderStats folderStats(String path) {
+        if (path.length() == 0 || isRemote(current)) return null;
         File directory = new File(path);
         File[] children = directory.listFiles();
-        if (children == null) return "unreadable";
+        if (children == null) return null;
         int folders = 0;
         int files = 0;
         long bytes = 0L;
@@ -1224,8 +1224,7 @@ final class FilesPage {
                 bytes += child.length();
             }
         }
-        return (folders + files) + " items · " + folders + " folders · "
-                + files + " files · " + formatSize(bytes);
+        return new FolderStats(folders, files, bytes);
     }
 
     private void showDetails() {
@@ -1247,27 +1246,45 @@ final class FilesPage {
                         + "\nClipboard: " + clipboardPath;
             } else {
                 boolean folder = "dir".equals(entry.type);
-                String kind = folder ? "Folder"
+                String type = folder ? "Folder"
                         : ("file".equals(entry.type) ? "File" : "Other");
                 String modified = entry.mtime > 0L
-                        ? android.text.format.DateFormat.format("yyyy-MM-dd HH:mm",
+                        ? android.text.format.DateFormat.format("MMM d, yyyy, h:mm a",
                                 new java.util.Date(entry.mtime)).toString()
                         : "-";
-                text = "Name: " + entry.name
-                        + "\nKind: " + kind
-                        + "\nPath: " + entry.path
-                        + "\nModified: " + modified
-                        + (folder ? "\nContents: " + folderSummary(entry.path)
-                                : "\nSize: " + formatSize(entry.size))
-                        + "\nHidden: " + (entry.hidden ? "yes" : "no");
-                if (!entry.remote && entry.path.length() > 0) {
-                    File file = new File(entry.path);
-                    text += "\nReadable: " + (file.canRead() ? "yes" : "no")
-                            + "\nWritable: " + (file.canWrite() ? "yes" : "no");
+                String size;
+                String contents = null;
+                if (folder) {
+                    FolderStats stats = folderStats(entry.path);
+                    if (stats == null) {
+                        size = "not available";
+                        contents = "not available";
+                    } else {
+                        size = formatSize(stats.bytes) + " (" + stats.bytes + " bytes)";
+                        contents = "Folders: " + stats.folders + ", Files: " + stats.files;
+                    }
+                } else {
+                    size = formatSize(entry.size) + " (" + entry.size + " bytes)";
                 }
-                text += "\nLocation: " + location
-                        + "\nHere: " + here
-                        + "\nClipboard: " + clipboardPath;
+                String permissions;
+                if (entry.remote) {
+                    permissions = "Remote";
+                } else if (entry.path.length() == 0) {
+                    permissions = "-";
+                } else {
+                    File file = new File(entry.path);
+                    permissions = file.canRead()
+                            ? (file.canWrite() ? "Read Write" : "Read only")
+                            : "No access";
+                }
+                text = "Name: " + entry.name
+                        + "\nType: " + type
+                        + "\nSize: " + size
+                        + (contents == null ? "" : "\nContents: " + contents)
+                        + "\nModified: " + modified
+                        + "\nPath: " + entry.path
+                        + "\nPermissions: " + permissions
+                        + "\nHidden: " + (entry.hidden ? "yes" : "no");
             }
         }
         new AlertDialog.Builder(activity)
@@ -1418,6 +1435,18 @@ final class FilesPage {
             this.mtime = mtime;
             this.hidden = hidden;
             this.remote = remote;
+        }
+    }
+
+    private static final class FolderStats {
+        final int folders;
+        final int files;
+        final long bytes;
+
+        FolderStats(int folders, int files, long bytes) {
+            this.folders = folders;
+            this.files = files;
+            this.bytes = bytes;
         }
     }
 
