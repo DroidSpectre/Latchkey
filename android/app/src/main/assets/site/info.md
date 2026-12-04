@@ -1,4 +1,4 @@
-# LatchKey 2.8.3+64
+# LatchKey 2.8.4+65
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,15 +17,15 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (40.7 KiB, SHA-256 `914a97c45e9651f851fdc8e1f8135431d35eefd72f46b37cb731da651baa6896`).
+Download `/toolbox.zip` (40.7 KiB, SHA-256 `4a656cd5f7b1558c7a4ca6f79d0a63b978f7a36fb405a4de76095c6cc35039b5`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 7.1 KiB | `7cc38c024588daa5…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.1 KiB | `db09d0b1278b7419…` |
-| `SHA256SUMS` | 1.0 KiB | `33e9658a94bd6722…` |
+| `README.md` | 1.1 KiB | `5f0a0a1b4025e4ae…` |
+| `SHA256SUMS` | 1.0 KiB | `ca11d69bb9bdd858…` |
 | `client/latchkey.mjs` | 60.4 KiB | `a26e323396a6678e…` |
 | `micro-powers.json` | 2.1 KiB | `482c137c2d0acfe7…` |
 | `micro-powers/SKILL.md` | 7.7 KiB | `af21fe1414d9e2f3…` |
