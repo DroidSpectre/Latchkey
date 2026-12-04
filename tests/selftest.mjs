@@ -266,6 +266,131 @@ assert.match(activitySource, /private LinearLayout stylesCard\(\)/,
   'Styles card method is missing');
 assert.ok(settingsPageSource.includes('makeCollapsible(settingsAccordion, styles, "Styles", false)'),
   'Styles card is not on the Settings page');
+const filesPageSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'FilesPage.java'), 'utf8');
+const pasteSource = filesPageSource.split('private void pasteClipboard()')[1]
+  .split('private String uniqueName(')[0];
+assert.doesNotMatch(pasteSource, /setMessage\([\s\S]*setItems\(/,
+  'paste conflict still combines a message with an item list');
+assert.match(pasteSource, /setCustomTitle\(dialogTitle\("Name already exists", message\)\)/,
+  'paste conflict does not use a custom title');
+assert.ok(pasteSource.includes('"Rename", "Replace", "Skip", "Cancel"'),
+  'paste conflict lost a choice');
+assert.match(filesPageSource, /private TextView dialogTitle\(/,
+  'dialogTitle helper is missing');
+const railSource = filesPageSource.split('private void renderRail()')[1]
+  .split('private String path()')[0];
+const locationSource = filesPageSource.split('private static final class Location {')[1]
+  .split('private static final class Clipboard {')[0];
+assert.ok(railSource.includes('location.copy()'),
+  'rail click does not copy the location');
+assert.ok(railSource.includes('location.defaultPath'),
+  'rail click does not reset to the default path');
+assert.match(locationSource, /Location copy\(\)/,
+  'Location.copy() is missing');
+const buildViewSource = filesPageSource.split('private View buildView()')[1]
+  .split('private Button iconButton(')[0];
+const iconButtonSource = filesPageSource.split('private Button iconButton(')[1]
+  .split('private Button actionButton(')[0];
+assert.match(buildViewSource,
+  /pane\.addView\(tools, new LinearLayout\.LayoutParams\(\s*LinearLayout\.LayoutParams\.MATCH_PARENT,\s*LinearLayout\.LayoutParams\.WRAP_CONTENT\s*\)\)/,
+  'tool row does not fill the pane width');
+assert.match(iconButtonSource, /0, Ui\.dp\(activity, 36\), 1f\)/,
+  'tool buttons are not weighted');
+assert.doesNotMatch(iconButtonSource, /Ui\.dp\(activity, 44\), Ui\.dp\(activity, 38\)/,
+  'tool buttons still use fixed dimensions');
+assert.match(iconButtonSource, /setTextSize\(15f\)/,
+  'tool buttons do not use the adaptive text size');
+const loadLocationsSource = filesPageSource.split('private void loadLocations()')[1]
+  .split('private void addPeerLocation(')[0];
+assert.match(filesPageSource, /private int railWidthDp = 78;/,
+  'adaptive rail width field is missing');
+assert.match(buildViewSource, /widthDp \* 0\.24f/,
+  'rail width is not adaptive');
+assert.match(railSource, /railWidthDp \/ 4/,
+  'rail icons are not adaptive');
+assert.match(railSource, /11f, Ui\.TEXT, Ui\.sansMedium\(\)/,
+  'rail labels do not use the adaptive size');
+const locationOrder = ['"main"', '"downloads"', '"images"', '"trash"', '"sdcard"',
+  'LanProxy.handle', 'BtProxy.handle'].map(function (needle) {
+  return loadLocationsSource.indexOf(needle);
+});
+assert.ok(locationOrder.every(function (value, index) {
+  return value >= 0 && (index === 0 || value > locationOrder[index - 1]);
+}), 'local locations and peers are not in the required rail order');
+assert.ok(filesPageSource.includes('files_show_hidden'),
+  'hidden-files preference key is missing');
+assert.match(filesPageSource,
+  /listEntries\(Location location, String directoryPath,\s*boolean includeHidden\)/,
+  'listEntries does not accept an includeHidden flag');
+assert.match(filesPageSource, /!includeHidden &&/,
+  'dotfiles are not filtered when hidden is off');
+assert.ok(filesPageSource.includes('listEntries(source, fromDir, true)'),
+  'copyTree drops hidden files');
+assert.match(filesPageSource, /private void toggleHidden\(\)/,
+  'hidden-files toggle is missing');
+assert.match(buildViewSource, /hiddenButton = actionButton\(/,
+  'hidden-files button is not in the explorer options row');
+assert.ok(filesPageSource.includes('files_sort_mode'),
+  'sort preference key is missing');
+for (const label of ['"No Sort"', '"Name ▲"', '"Name ▼"', '"Size ▲"', '"Size ▼"',
+  '"Date ▲"', '"Date ▼"', '"Type ▲"', '"Type ▼"']) {
+  assert.ok(filesPageSource.includes(label), 'sort dialog is missing ' + label);
+}
+for (const value of ['"none"', '"name_asc"', '"name_desc"', '"size_asc"', '"size_desc"',
+  '"date_asc"', '"date_desc"', '"type_asc"', '"type_desc"']) {
+  assert.ok(filesPageSource.includes(value), 'sort mode is missing ' + value);
+}
+const sortDialogSource = filesPageSource.split('private void showSortDialog()')[1]
+  .split('private void sortEntries(')[0];
+assert.match(sortDialogSource, /setSingleChoiceItems\(/,
+  'sort dialog does not use single-choice items');
+assert.doesNotMatch(sortDialogSource, /setMessage\(/,
+  'sort dialog still uses a message with items');
+assert.match(filesPageSource, /private void sortEntries\(List<Entry> rows\)/,
+  'sort comparator is missing');
+assert.match(filesPageSource, /sortEntries\(out\)/,
+  'sort comparator is not applied to listings');
+assert.match(buildViewSource, /sortButton = actionButton\(/,
+  'sort button is not in the explorer options row');
+assert.ok(filesPageSource.includes('files_view_mode'),
+  'view-mode preference key is missing');
+assert.match(filesPageSource, /new GridView\(activity\)/,
+  'grid view is not created');
+assert.match(filesPageSource, /GridView\.AUTO_FIT/,
+  'grid columns are not adaptive');
+assert.match(filesPageSource, /itemClick = new AdapterView\.OnItemClickListener\(/,
+  'list and grid do not share one click listener');
+assert.match(filesPageSource, /private void updateViewVisibility\(\)/,
+  'view visibility swap is missing');
+const finishRefreshSource = filesPageSource.split('private void finishRefresh(')[1]
+  .split('private List<Entry> listEntries(')[0];
+assert.match(finishRefreshSource, /updateViewVisibility\(\)/,
+  'refresh does not apply the view mode');
+assert.match(buildViewSource, /viewButton = actionButton\(/,
+  'view-mode button is not in the explorer options row');
+const javaRoot = path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge');
+const thumbnailPath = path.join(javaRoot, 'ThumbnailCache.java');
+const tilePath = path.join(javaRoot, 'TileAdapter.java');
+assert.ok(fs.existsSync(thumbnailPath), 'ThumbnailCache.java is missing');
+assert.ok(fs.existsSync(tilePath), 'TileAdapter.java is missing');
+const thumbnailSource = fs.readFileSync(thumbnailPath, 'utf8');
+const tileSource = fs.readFileSync(tilePath, 'utf8');
+assert.match(thumbnailSource, /MAX_ENTRIES = 64/, 'thumbnail LRU size is wrong');
+assert.match(thumbnailSource, /latchkey-thumbnails/, 'thumbnail worker is missing');
+assert.match(thumbnailSource, /BitmapFactory/, 'thumbnail decoder is missing');
+assert.match(thumbnailSource, /runOnUiThread\(/, 'thumbnail results do not post to the UI');
+assert.match(tileSource, /selectedIds/, 'tile selection state is missing');
+assert.match(tileSource, /!entry\.remote/, 'tiles do not guard remote paths');
+assert.match(filesPageSource, /new ThumbnailCache\(activity\)/,
+  'thumbnail cache is not constructed');
+assert.match(filesPageSource, /new TileAdapter\(/,
+  'grid does not use the tile adapter');
+assert.match(filesPageSource, /tileAdapter\.setSelected\(/,
+  'grid selection is not pushed to tiles');
+assert.doesNotMatch(thumbnailSource, /remote\(/,
+  'thumbnail cache must never call the RPC bridge');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);

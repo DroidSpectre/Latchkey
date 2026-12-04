@@ -1,7 +1,9 @@
 # LatchKey FileExplorer — Sojourner patch spec
 
 Date: 2026-12-02
-Status: proposed, not implemented
+Status: P1-P5 implemented in v2.8.3+64; P6-P9 added by the approved follow-up design
+Follow-up: `docs/superpowers/specs/2026-12-04-latchkey-sojourner-explorer-catch-up-design.md`
+Line numbers below are historical; use the named methods as anchors in the current source.
 
 ## Intent
 
@@ -25,7 +27,8 @@ Port only the targeted fixes. Do not turn LatchKey's FileExplorer into Sojourner
 ## Non-goals / anti-goals
 
 - No Sojourner Trash index, Restore, Delete forever, or Empty Trash port.
-- No hidden-file toggle, themes, Grid view, sort control, or in-app activity log.
+- Original scope excluded hidden-file toggle, themes, Grid view and sort control;
+  hidden files, Sort and Grid/thumbnails were later added by the approved follow-up design.
 - No multi-select or archive support in the FileExplorer.
 - No changes to `FileApi`'s `/storage` root, RPC operations, or pairing flows.
 - No LAN/BT feature work; LatchKey keeps those locations.
@@ -34,15 +37,15 @@ Port only the targeted fixes. Do not turn LatchKey's FileExplorer into Sojourner
 
 ## Constraints
 
-- LatchKey is at `versionCode=46`, `versionName=2.5.7`; use a new version, e.g.
-  `2.6.0+47`, for any build. Never overwrite an existing release directory or
+- LatchKey was at `versionCode=46`, `versionName=2.5.7` when this spec was written;
+  this port ships as `2.8.3+64`. Never overwrite an existing release directory or
   source archive. Commit the work before building.
 - Java 7-style source, no lambdas, no AndroidX, no native libraries.
-- LatchKey uses fixed teal constants in `Ui.java`; do not import Sojourner's
-  `ThemePalette`/`Ui.ACCENT` scheme.
-- LatchKey has five top tools (Home, Back, Up, Forward, Refresh), not Sojourner's
-  six; there is no Settings rail item in LatchKey.
-- LatchKey has no git repository; keep a written ledger or spec record.
+- LatchKey now has mutable theme colors in `Ui.java`; use `Ui.TEAL`, not Sojourner's
+  `Ui.ACCENT`.
+- LatchKey has five primary tools (Home, Back, Up, Forward, Refresh) plus a compact
+  options row; there is no Settings rail item in LatchKey.
+- LatchKey has a git repository; commit before every build.
 
 ## Approaches considered
 
@@ -169,3 +172,14 @@ change is needed here.
   derivation in LatchKey; prefer inline because LatchKey has no data-layer
   abstraction for one location.
 - Final version name (`2.6.0+47` recommended given two bug fixes plus UX work).
+
+## Port status, 2026-12-04
+
+- P1 conflict dialog — done.
+- P2 rail home reset — done.
+- P3 adaptive primary tool row — done.
+- P4 adaptive rail width and local order — done.
+- P5 removable discovery — already present from an earlier release.
+- P6 hidden files, P7 nine-mode Sort, P8 List/Grid, P9 thumbnails — added by the
+  approved follow-up design, which supersedes this document's original scope and
+  version recommendation. Build target is `2.8.3+64`.

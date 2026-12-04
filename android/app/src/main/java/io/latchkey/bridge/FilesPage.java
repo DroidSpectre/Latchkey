@@ -10,6 +10,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -27,6 +28,7 @@ import java.io.File;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +37,14 @@ import java.util.UUID;
 
 final class FilesPage {
     private static final int CHUNK = 256 * 1024;
+    private static final String[] SORT_LABELS = {
+            "No Sort", "Name ▲", "Name ▼", "Size ▲", "Size ▼",
+            "Date ▲", "Date ▼", "Type ▲", "Type ▼"
+    };
+    private static final String[] SORT_VALUES = {
+            "none", "name_asc", "name_desc", "size_asc", "size_desc",
+            "date_asc", "date_desc", "type_asc", "type_desc"
+    };
 
     private final Activity activity;
     private final List<Location> locations = new ArrayList<Location>();
@@ -44,12 +54,23 @@ final class FilesPage {
     private final List<Entry> entries = new ArrayList<Entry>();
 
     private LinearLayout rail;
+    private int railWidthDp = 78;
     private LinearLayout breadcrumbs;
     private TextView pathText;
     private TextView statusText;
     private TextView clipboardText;
     private ListView list;
+    private GridView grid;
+    private TileAdapter tileAdapter;
+    private ThumbnailCache thumbnails;
     private EntryAdapter adapter;
+    private AdapterView.OnItemClickListener itemClick;
+    private Button viewButton;
+    private String viewMode;
+    private Button hiddenButton;
+    private boolean showHidden;
+    private Button sortButton;
+    private String sortMode;
     private Button homeButton;
     private Button backButton;
     private Button upButton;
@@ -68,6 +89,21 @@ final class FilesPage {
 
     private FilesPage(Activity activity) {
         this.activity = activity;
+        this.showHidden = activity.getSharedPreferences("latchkey_ui", 0)
+                .getBoolean("files_show_hidden", false);
+        String savedSort = activity.getSharedPreferences("latchkey_ui", 0)
+                .getString("files_sort_mode", "name_asc");
+        this.sortMode = "name_asc";
+        for (int i = 0; i < SORT_VALUES.length; i++) {
+            if (SORT_VALUES[i].equals(savedSort)) {
+                this.sortMode = SORT_VALUES[i];
+                break;
+            }
+        }
+        String savedView = activity.getSharedPreferences("latchkey_ui", 0)
+                .getString("files_view_mode", "list");
+        this.viewMode = "grid".equals(savedView) ? "grid" : "list";
+        this.thumbnails = new ThumbnailCache(activity);
     }
 
     static View build(Activity activity) {
@@ -97,7 +133,11 @@ final class FilesPage {
         railScroll.addView(rail, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        int railWidth = Ui.dp(activity, 78);
+        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        float density = metrics.density <= 0f ? 1f : metrics.density;
+        float widthDp = metrics.widthPixels / density;
+        railWidthDp = (int) Math.max(78f, Math.min(104f, widthDp * 0.24f));
+        int railWidth = Ui.dp(activity, railWidthDp);
         root.addView(railScroll, new LinearLayout.LayoutParams(railWidth,
                 LinearLayout.LayoutParams.MATCH_PARENT));
         renderRail();
@@ -142,7 +182,33 @@ final class FilesPage {
         tools.addView(upButton);
         tools.addView(forwardButton);
         tools.addView(refreshButton);
-        pane.addView(tools);
+        pane.addView(tools, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout options = new LinearLayout(activity);
+        options.setOrientation(LinearLayout.HORIZONTAL);
+        options.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        hiddenButton = actionButton("HIDDEN OFF", Ui.KIND_SECONDARY,
+                new View.OnClickListener() {
+                    public void onClick(View view) { toggleHidden(); }
+                }, "Toggle hidden files");
+        options.addView(hiddenButton);
+        sortButton = actionButton("SORT ⇅", Ui.KIND_SECONDARY,
+                new View.OnClickListener() {
+                    public void onClick(View view) { showSortDialog(); }
+                }, "Sort files");
+        options.addView(sortButton);
+        viewButton = actionButton("LIST", Ui.KIND_SECONDARY,
+                new View.OnClickListener() {
+                    public void onClick(View view) { toggleViewMode(); }
+                }, "Switch between list and grid view");
+        options.addView(viewButton);
+        pane.addView(options, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        updateHiddenButton();
+        updateViewButton();
 
         HorizontalScrollView crumbScroll = new HorizontalScrollView(activity);
         crumbScroll.setHorizontalScrollBarEnabled(false);
@@ -166,7 +232,7 @@ final class FilesPage {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         adapter = new EntryAdapter(entries);
         list.setAdapter(adapter);
-        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+        itemClick = new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 Entry entry = entries.get(position);
                 long now = System.currentTimeMillis();
@@ -181,11 +247,28 @@ final class FilesPage {
                 }
                 selected = entry.path;
                 selectedType = entry.type;
-                adapter.notifyDataSetChanged();
+                notifyEntries();
                 setStatus("Selected: " + entry.name);
             }
-        });
+        };
+        list.setFilterTouchesWhenObscured(true);
+        list.setOnItemClickListener(itemClick);
         pane.addView(list);
+
+        grid = new GridView(activity);
+        grid.setNumColumns(GridView.AUTO_FIT);
+        grid.setColumnWidth(Ui.dp(activity, 110));
+        grid.setVerticalSpacing(Ui.dp(activity, 8));
+        grid.setHorizontalSpacing(Ui.dp(activity, 8));
+        grid.setBackgroundColor(Ui.CARD);
+        grid.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        tileAdapter = new TileAdapter(activity, entries, thumbnails);
+        grid.setAdapter(tileAdapter);
+        grid.setFilterTouchesWhenObscured(true);
+        grid.setOnItemClickListener(itemClick);
+        pane.addView(grid);
+        updateViewVisibility();
 
         clipboardText = Ui.text(activity, "Clipboard: empty", 10.5f, Ui.MUTED, Ui.sans());
         clipboardText.setPadding(0, Ui.dp(activity, 6), 0, Ui.dp(activity, 6));
@@ -226,15 +309,143 @@ final class FilesPage {
         return root;
     }
 
+    private void updateHiddenButton() {
+        if (hiddenButton == null) return;
+        Ui.styleButton(activity, hiddenButton, showHidden ? "HIDDEN ON" : "HIDDEN OFF",
+                showHidden ? Ui.KIND_PRIMARY : Ui.KIND_SECONDARY, Ui.TEAL, true);
+        hiddenButton.setContentDescription(showHidden
+                ? "Hidden files shown; tap to hide dotfiles"
+                : "Hidden files off; tap to show dotfiles");
+    }
+
+    private void toggleHidden() {
+        showHidden = !showHidden;
+        activity.getSharedPreferences("latchkey_ui", 0).edit()
+                .putBoolean("files_show_hidden", showHidden).apply();
+        EventLog.info("ui", "files", "hidden " + (showHidden ? "on" : "off"));
+        updateHiddenButton();
+        refresh();
+    }
+
+    private void showSortDialog() {
+        int checked = 0;
+        for (int i = 0; i < SORT_VALUES.length; i++) {
+            if (SORT_VALUES[i].equals(sortMode)) {
+                checked = i;
+                break;
+            }
+        }
+        TextView title = Ui.text(activity, "Sort by", 16f, Ui.TEXT, Ui.sansMedium());
+        int side = Ui.dp(activity, 24);
+        title.setPadding(side, Ui.dp(activity, 18), side, Ui.dp(activity, 8));
+        final AlertDialog[] holder = new AlertDialog[1];
+        holder[0] = new AlertDialog.Builder(activity)
+                .setCustomTitle(title)
+                .setSingleChoiceItems(SORT_LABELS, checked,
+                        new android.content.DialogInterface.OnClickListener() {
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                sortMode = SORT_VALUES[which];
+                                activity.getSharedPreferences("latchkey_ui", 0).edit()
+                                        .putString("files_sort_mode", sortMode).apply();
+                                EventLog.info("ui", "files", "sort " + sortMode);
+                                refresh();
+                                holder[0].dismiss();
+                            }
+                        })
+                .setNegativeButton("Cancel", null)
+                .create();
+        holder[0].show();
+    }
+
+    private void sortEntries(List<Entry> rows) {
+        if ("none".equals(sortMode)) return;
+        final String mode = sortMode == null ? "name_asc" : sortMode;
+        final boolean descending = mode.endsWith("_desc");
+        Collections.sort(rows, new Comparator<Entry>() {
+            public int compare(Entry a, Entry b) {
+                boolean aDir = "dir".equals(a.type);
+                boolean bDir = "dir".equals(b.type);
+                if (aDir != bDir) return aDir ? -1 : 1;
+                int result = 0;
+                if (mode.startsWith("name")) {
+                    result = a.name.compareToIgnoreCase(b.name);
+                } else if (mode.startsWith("size")) {
+                    result = a.size < b.size ? -1 : (a.size == b.size ? 0 : 1);
+                } else if (mode.startsWith("date")) {
+                    result = a.mtime < b.mtime ? -1 : (a.mtime == b.mtime ? 0 : 1);
+                } else if (mode.startsWith("type")) {
+                    result = typeRank(a.type) - typeRank(b.type);
+                    if (result == 0) {
+                        result = extensionOf(a.name).compareTo(extensionOf(b.name));
+                    }
+                }
+                if (result == 0) result = a.name.compareToIgnoreCase(b.name);
+                return descending ? -result : result;
+            }
+        });
+    }
+
+    private int typeRank(String type) {
+        if ("dir".equals(type)) return 0;
+        if ("link".equals(type)) return 1;
+        if ("file".equals(type)) return 2;
+        return 3;
+    }
+
+    private String extensionOf(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
+    }
+
+    private void notifyEntries() {
+        adapter.notifyDataSetChanged();
+        if (tileAdapter != null) {
+            tileAdapter.setSelected(selected);
+            List<String> selectedIds = new ArrayList<String>();
+            if (selected != null) selectedIds.add(selected);
+            tileAdapter.setSelectedIds(selectedIds);
+        }
+    }
+
+    private void updateViewVisibility() {
+        if (list == null || grid == null) return;
+        boolean gridMode = "grid".equals(viewMode);
+        list.setVisibility(gridMode ? View.GONE : View.VISIBLE);
+        grid.setVisibility(gridMode ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateViewButton() {
+        if (viewButton == null) return;
+        boolean gridMode = "grid".equals(viewMode);
+        Ui.styleButton(activity, viewButton, gridMode ? "GRID" : "LIST",
+                gridMode ? Ui.KIND_PRIMARY : Ui.KIND_SECONDARY, Ui.TEAL, true);
+        viewButton.setContentDescription(gridMode
+                ? "Grid view active; tap for list view"
+                : "List view active; tap for grid view");
+    }
+
+    private void toggleViewMode() {
+        viewMode = "grid".equals(viewMode) ? "list" : "grid";
+        activity.getSharedPreferences("latchkey_ui", 0).edit()
+                .putString("files_view_mode", viewMode).apply();
+        EventLog.info("ui", "files", "view " + viewMode);
+        updateViewButton();
+        updateViewVisibility();
+        notifyEntries();
+    }
+
     private Button iconButton(String glyph, String description, View.OnClickListener listener) {
         Button button = Ui.button(activity, glyph, Ui.KIND_SECONDARY, Ui.TEAL, true);
-        button.setTextSize(16f);
+        button.setTextSize(15f);
         button.setSingleLine(true);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(Ui.dp(activity, 2), 0, Ui.dp(activity, 2), 0);
         button.setContentDescription(description);
         button.setOnClickListener(listener);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                Ui.dp(activity, 44), Ui.dp(activity, 38));
-        params.rightMargin = Ui.dp(activity, 4);
+                0, Ui.dp(activity, 36), 1f);
+        params.rightMargin = Ui.dp(activity, 2);
         button.setLayoutParams(params);
         return button;
     }
@@ -255,11 +466,6 @@ final class FilesPage {
 
     private void loadLocations() {
         locations.clear();
-        String removable = removableStorage();
-        if (removable != null) {
-            locations.add(new Location("sdcard", "", "SDCARD", removable,
-                    R.drawable.ic_folder));
-        }
         locations.add(new Location("main", "", "MainStorage",
                 Environment.getExternalStorageDirectory().getAbsolutePath(), R.drawable.ic_home));
         locations.add(new Location("downloads", "", "Downloads",
@@ -268,6 +474,11 @@ final class FilesPage {
                 R.drawable.ic_camera));
         locations.add(new Location("trash", "", "Recycle Bin", trashPath(),
                 android.R.drawable.ic_menu_delete));
+        String removable = removableStorage();
+        if (removable != null) {
+            locations.add(new Location("sdcard", "", "SDCARD", removable,
+                    R.drawable.ic_folder));
+        }
         try {
             JSONObject lan = LanProxy.handle(activity, "lan-list", Json.obj());
             JSONArray rows = lan.optJSONArray("peers");
@@ -349,8 +560,9 @@ final class FilesPage {
             if (current != null && location.key().equals(current.key())) {
                 item.setBackground(Ui.card(activity, Ui.CARD_DEEP, Ui.TEAL, 10));
             }
-            ImageView icon = Ui.icon(activity, location.icon, Ui.TEAL, 20);
-            TextView label = Ui.text(activity, location.label, 10f, Ui.TEXT, Ui.sansMedium());
+            int iconSize = Math.max(20, Math.min(28, railWidthDp / 4));
+            ImageView icon = Ui.icon(activity, location.icon, Ui.TEAL, iconSize);
+            TextView label = Ui.text(activity, location.label, 11f, Ui.TEXT, Ui.sansMedium());
             label.setMaxLines(2);
             label.setGravity(android.view.Gravity.CENTER);
             item.addView(icon);
@@ -367,7 +579,8 @@ final class FilesPage {
                         openPeer(location);
                         return;
                     }
-                    current = location;
+                    current = location.copy();
+                    current.path = location.defaultPath;
                     selected = null;
                     selectedType = null;
                     renderRail();
@@ -478,7 +691,7 @@ final class FilesPage {
     private void refresh() {
         if (current == null) {
             entries.clear();
-            adapter.notifyDataSetChanged();
+            notifyEntries();
             return;
         }
         selected = null;
@@ -495,7 +708,7 @@ final class FilesPage {
             updateClipboardText();
             return;
         }
-        entries.addAll(listEntries(current, current.path));
+        entries.addAll(listEntries(current, current.path, showHidden));
         finishRefresh(current, current.path);
     }
 
@@ -525,11 +738,12 @@ final class FilesPage {
     }
 
     private void refreshRemote(final Location target, final String path) {
-        entries.add(new Entry("Connecting to " + target.label + "…", "", "other", 0, 0));
-        adapter.notifyDataSetChanged();
+        entries.add(new Entry("Connecting to " + target.label + "…", "", "other", 0, 0,
+                false, false));
+        notifyEntries();
         new Thread(new Runnable() {
             public void run() {
-                final List<Entry> rows = listEntries(target, path);
+                final List<Entry> rows = listEntries(target, path, showHidden);
                 activity.runOnUiThread(new Runnable() {
                     public void run() {
                         if (current != target) return;
@@ -543,15 +757,17 @@ final class FilesPage {
     }
 
     private void finishRefresh(Location target, String path) {
-        adapter.notifyDataSetChanged();
+        notifyEntries();
         pathText.setText(target.label + "  ·  " + path);
         renderBreadcrumbs();
         renderRail();
         refreshNavButtons();
+        updateViewVisibility();
         updateClipboardText();
     }
 
-    private List<Entry> listEntries(Location location, String directoryPath) {
+    private List<Entry> listEntries(Location location, String directoryPath,
+                                    boolean includeHidden) {
         List<Entry> out = new ArrayList<Entry>();
         if (location == null) return out;
         if (isRemote(location)) {
@@ -560,34 +776,43 @@ final class FilesPage {
                 JSONArray rows = response.optJSONArray("entries");
                 for (int i = 0; rows != null && i < rows.length(); i++) {
                     JSONObject row = rows.getJSONObject(i);
+                    boolean hidden = row.optBoolean("hidden", false);
+                    if (!includeHidden && hidden) continue;
                     out.add(new Entry(row.optString("name"), row.optString("path"),
                             row.optString("type", "file"), row.optLong("size"),
-                            row.optLong("mtime")));
+                            row.optLong("mtime"), hidden, isRemote(location)));
                 }
             } catch (Exception failure) {
-                out.add(new Entry("Error: " + failure.getMessage(), "", "other", 0, 0));
+                out.add(new Entry("Error: " + failure.getMessage(), "", "other", 0, 0,
+                        false, false));
             }
+            sortEntries(out);
             return out;
         }
         File directory = new File(directoryPath);
         File[] children = directory.listFiles();
         if (children == null) {
             out.add(new Entry("Cannot list this folder; check All-files access",
-                    "", "other", 0, 0));
+                    "", "other", 0, 0, false, false));
             return out;
         }
-        Arrays.sort(children, new Comparator<File>() {
-            public int compare(File a, File b) {
-                if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
-                return a.getName().compareToIgnoreCase(b.getName());
-            }
-        });
+        if (!"none".equals(sortMode)) {
+            Arrays.sort(children, new Comparator<File>() {
+                public int compare(File a, File b) {
+                    if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
+                    return a.getName().compareToIgnoreCase(b.getName());
+                }
+            });
+        }
         for (int i = 0; i < children.length; i++) {
             File child = children[i];
+            boolean hidden = child.getName().startsWith(".");
+            if (!includeHidden && hidden) continue;
             String type = child.isDirectory() ? "dir" : (child.isFile() ? "file" : "other");
             out.add(new Entry(child.getName(), child.getAbsolutePath(),
-                    type, child.length(), child.lastModified()));
+                    type, child.length(), child.lastModified(), hidden, false));
         }
+        sortEntries(out);
         return out;
     }
 
@@ -695,6 +920,14 @@ final class FilesPage {
         setStatus("Copied " + clipboard.name + " to clipboard");
     }
 
+    private TextView dialogTitle(String title, String detail) {
+        TextView view = Ui.text(activity, title + "\n\n" + detail,
+                15f, Ui.TEXT, Ui.sansMedium());
+        int side = Ui.dp(activity, 24);
+        view.setPadding(side, Ui.dp(activity, 20), side, Ui.dp(activity, 8));
+        return view;
+    }
+
     private void pasteClipboard() {
         if (clipboard == null) {
             Toast.makeText(activity, "Clipboard is empty", Toast.LENGTH_SHORT).show();
@@ -715,9 +948,8 @@ final class FilesPage {
                         + "Rename creates a new folder. Replace merges and overwrites matching files."
                 : "A file named " + clipboard.name + " already exists here.\n\n"
                         + "Rename creates a copy under a new name. Replace overwrites it.";
-        new AlertDialog.Builder(activity).setTitle("Name already exists")
-                .setMessage(message)
-                .setCancelable(false)
+        new AlertDialog.Builder(activity)
+                .setCustomTitle(dialogTitle("Name already exists", message))
                 .setItems(new CharSequence[] { "Rename", "Replace", "Skip", "Cancel" },
                         new android.content.DialogInterface.OnClickListener() {
                             public void onClick(android.content.DialogInterface dialog, int which) {
@@ -783,7 +1015,7 @@ final class FilesPage {
     private void copyTree(Location source, String fromDir, Location target, String toDir)
             throws Exception {
         ensureDirectory(target, toDir);
-        List<Entry> children = listEntries(source, fromDir);
+        List<Entry> children = listEntries(source, fromDir, true);
         for (int i = 0; i < children.size(); i++) {
             Entry child = children.get(i);
             if (child.path.length() == 0 || "other".equals(child.type)) continue;
@@ -1022,7 +1254,7 @@ final class FilesPage {
         return dir + "/" + name;
     }
 
-    private static String formatSize(long size) {
+    static String formatSize(long size) {
         if (size < 1024L) return size + " B";
         if (size < 1024L * 1024L) return (size / 1024L) + " KiB";
         return (size / (1024L * 1024L)) + " MiB";
@@ -1068,19 +1300,25 @@ final class FilesPage {
         }
     }
 
-    private static final class Entry {
+    static final class Entry {
         final String name;
         final String path;
         final String type;
         final long size;
         final long mtime;
+        final boolean hidden;
+        final boolean remote;
+        String meta;
 
-        Entry(String name, String path, String type, long size, long mtime) {
+        Entry(String name, String path, String type, long size, long mtime,
+              boolean hidden, boolean remote) {
             this.name = name;
             this.path = path;
             this.type = type;
             this.size = size;
             this.mtime = mtime;
+            this.hidden = hidden;
+            this.remote = remote;
         }
     }
 
@@ -1104,6 +1342,13 @@ final class FilesPage {
 
         String key() {
             return type + ":" + id;
+        }
+
+        Location copy() {
+            Location out = new Location(type, id, label, defaultPath, icon);
+            out.path = path;
+            out.status = status;
+            return out;
         }
     }
 
