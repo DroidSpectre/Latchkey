@@ -180,7 +180,7 @@ for (const call of [
   'makeCollapsible(settingsAccordion, access, "Access & permissions", true)',
   'makeCollapsible(settingsAccordion, network, "Network information", false)',
   'makeCollapsible(settingsAccordion, layout, "Navigation layout", false)',
-  'makeCollapsible(settingsAccordion, theme, "Themes / styles", false)',
+  'makeCollapsible(settingsAccordion, colors, "Colors", false)',
 ]) {
   assert.ok(settingsPageSource.includes(call), 'Settings is missing: ' + call);
 }
@@ -258,6 +258,14 @@ assert.match(themePaletteSource,
   'theme palette does not apply a page style');
 assert.match(activitySource, /private int styleMode/, 'style choice is not stored');
 assert.match(newPageSource, /ThemePalette\.STYLE_SOFT/, 'page background ignores style');
+const themeCardSource = activitySource.split('private LinearLayout themeCard()')[1]
+  .split('private LinearLayout stylesCard()')[0];
+assert.doesNotMatch(themeCardSource, /styleChoice\(/,
+  'Styles are still combined into the Themes card');
+assert.match(activitySource, /private LinearLayout stylesCard\(\)/,
+  'Styles card method is missing');
+assert.ok(settingsPageSource.includes('makeCollapsible(settingsAccordion, styles, "Styles", false)'),
+  'Styles card is not on the Settings page');
 console.log('discovery site + toolbox sync ok');
 
 assert.equal(key.length, 32);
