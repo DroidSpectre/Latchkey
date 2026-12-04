@@ -54,7 +54,7 @@ final class FilesPage {
     private final List<Entry> entries = new ArrayList<Entry>();
 
     private LinearLayout rail;
-    private int railWidthDp = 78;
+    private int railWidthDp = 72;
     private LinearLayout breadcrumbs;
     private TextView pathText;
     private TextView statusText;
@@ -124,21 +124,46 @@ final class FilesPage {
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setBackgroundColor(Ui.BG);
 
+        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        float density = metrics.density <= 0f ? 1f : metrics.density;
+        float widthDp = metrics.widthPixels / density;
+        railWidthDp = (int) Math.max(66f, Math.min(88f, widthDp * 0.20f));
+        int railWidth = Ui.dp(activity, railWidthDp);
+        int iconSize = Math.max(24, Math.min(30, railWidthDp / 3));
+
+        LinearLayout railColumn = new LinearLayout(activity);
+        railColumn.setOrientation(LinearLayout.VERTICAL);
+        railColumn.setBackgroundColor(Ui.CARD);
         ScrollView railScroll = new ScrollView(activity);
         railScroll.setHorizontalScrollBarEnabled(false);
         railScroll.setVerticalScrollBarEnabled(false);
-        railScroll.setBackground(Ui.card(activity, Ui.CARD, Ui.BORDER, 0));
         rail = new LinearLayout(activity);
         rail.setOrientation(LinearLayout.VERTICAL);
         railScroll.addView(rail, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
-        float density = metrics.density <= 0f ? 1f : metrics.density;
-        float widthDp = metrics.widthPixels / density;
-        railWidthDp = (int) Math.max(78f, Math.min(104f, widthDp * 0.24f));
-        int railWidth = Ui.dp(activity, railWidthDp);
-        root.addView(railScroll, new LinearLayout.LayoutParams(railWidth,
+        railColumn.addView(railScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        railColumn.addView(Ui.divider(activity));
+
+        LinearLayout railSettings = new LinearLayout(activity);
+        railSettings.setOrientation(LinearLayout.VERTICAL);
+        railSettings.setGravity(android.view.Gravity.CENTER);
+        int railPad = Ui.dp(activity, 8);
+        railSettings.setPadding(railPad, railPad, railPad, railPad);
+        railSettings.setContentDescription("Explorer settings");
+        railSettings.addView(Ui.icon(activity, R.drawable.ic_settings, Ui.TEAL, iconSize));
+        TextView settingsLabel = Ui.text(activity, "Settings", 11f, Ui.TEXT, Ui.sansMedium());
+        settingsLabel.setGravity(android.view.Gravity.CENTER);
+        railSettings.addView(settingsLabel);
+        railSettings.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) { showRailSettings(); }
+        });
+        railSettings.setFilterTouchesWhenObscured(true);
+        railColumn.addView(railSettings, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(railColumn, new LinearLayout.LayoutParams(railWidth,
                 LinearLayout.LayoutParams.MATCH_PARENT));
         renderRail();
 
@@ -149,8 +174,6 @@ final class FilesPage {
         root.addView(pane, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f));
 
-        TextView title = Ui.text(activity, "File explorer", 18f, Ui.TEXT, Ui.sansBold());
-        pane.addView(title);
         TextView hint = Ui.text(activity,
                 "Locations + paired devices are on the left",
                 10f, Ui.MUTED, Ui.sans());
@@ -162,6 +185,7 @@ final class FilesPage {
         LinearLayout tools = new LinearLayout(activity);
         tools.setOrientation(LinearLayout.HORIZONTAL);
         tools.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        tools.setPadding(0, Ui.dp(activity, 2), 0, Ui.dp(activity, 4));
         homeButton = iconButton("⌂", "Home", new View.OnClickListener() {
             public void onClick(View view) { home(); }
         });
@@ -177,38 +201,18 @@ final class FilesPage {
         refreshButton = iconButton("⟳", "Refresh", new View.OnClickListener() {
             public void onClick(View view) { refresh(); }
         });
+        sortButton = iconButton("⇅", "Sort files", new View.OnClickListener() {
+            public void onClick(View view) { showSortDialog(); }
+        });
         tools.addView(homeButton);
         tools.addView(backButton);
         tools.addView(upButton);
         tools.addView(forwardButton);
         tools.addView(refreshButton);
+        tools.addView(sortButton);
         pane.addView(tools, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout options = new LinearLayout(activity);
-        options.setOrientation(LinearLayout.HORIZONTAL);
-        options.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        hiddenButton = actionButton("HIDDEN OFF", Ui.KIND_SECONDARY,
-                new View.OnClickListener() {
-                    public void onClick(View view) { toggleHidden(); }
-                }, "Toggle hidden files");
-        options.addView(hiddenButton);
-        sortButton = actionButton("SORT ⇅", Ui.KIND_SECONDARY,
-                new View.OnClickListener() {
-                    public void onClick(View view) { showSortDialog(); }
-                }, "Sort files");
-        options.addView(sortButton);
-        viewButton = actionButton("LIST", Ui.KIND_SECONDARY,
-                new View.OnClickListener() {
-                    public void onClick(View view) { toggleViewMode(); }
-                }, "Switch between list and grid view");
-        options.addView(viewButton);
-        pane.addView(options, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        updateHiddenButton();
-        updateViewButton();
 
         HorizontalScrollView crumbScroll = new HorizontalScrollView(activity);
         crumbScroll.setHorizontalScrollBarEnabled(false);
@@ -327,6 +331,34 @@ final class FilesPage {
         refresh();
     }
 
+    private void showRailSettings() {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(activity, 20);
+        box.setPadding(pad, pad, pad, pad);
+        hiddenButton = Ui.button(activity, "", Ui.KIND_SECONDARY, Ui.TEAL, false);
+        viewButton = Ui.button(activity, "", Ui.KIND_SECONDARY, Ui.TEAL, false);
+        hiddenButton.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) { toggleHidden(); }
+        });
+        viewButton.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) { toggleViewMode(); }
+        });
+        box.addView(hiddenButton, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(activity, 46)));
+        LinearLayout.LayoutParams viewParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(activity, 46));
+        viewParams.topMargin = Ui.dp(activity, 8);
+        box.addView(viewButton, viewParams);
+        updateHiddenButton();
+        updateViewButton();
+        new AlertDialog.Builder(activity)
+                .setCustomTitle(dialogTitle("Explorer settings", "Hidden files and view style"))
+                .setView(box)
+                .setNegativeButton("Done", null)
+                .show();
+    }
+
     private void showSortDialog() {
         int checked = 0;
         for (int i = 0; i < SORT_VALUES.length; i++) {
@@ -417,7 +449,7 @@ final class FilesPage {
     private void updateViewButton() {
         if (viewButton == null) return;
         boolean gridMode = "grid".equals(viewMode);
-        Ui.styleButton(activity, viewButton, gridMode ? "GRID" : "LIST",
+        Ui.styleButton(activity, viewButton, gridMode ? "VIEW: GRID" : "VIEW: LIST",
                 gridMode ? Ui.KIND_PRIMARY : Ui.KIND_SECONDARY, Ui.TEAL, true);
         viewButton.setContentDescription(gridMode
                 ? "Grid view active; tap for list view"
@@ -436,16 +468,16 @@ final class FilesPage {
 
     private Button iconButton(String glyph, String description, View.OnClickListener listener) {
         Button button = Ui.button(activity, glyph, Ui.KIND_SECONDARY, Ui.TEAL, true);
-        button.setTextSize(15f);
+        button.setTextSize(14f);
         button.setSingleLine(true);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setPadding(Ui.dp(activity, 2), 0, Ui.dp(activity, 2), 0);
+        button.setPadding(Ui.dp(activity, 4), 0, Ui.dp(activity, 4), 0);
         button.setContentDescription(description);
         button.setOnClickListener(listener);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, Ui.dp(activity, 36), 1f);
-        params.rightMargin = Ui.dp(activity, 2);
+                0, Ui.dp(activity, 40), 1f);
+        params.rightMargin = Ui.dp(activity, 4);
         button.setLayoutParams(params);
         return button;
     }
@@ -560,7 +592,7 @@ final class FilesPage {
             if (current != null && location.key().equals(current.key())) {
                 item.setBackground(Ui.card(activity, Ui.CARD_DEEP, Ui.TEAL, 10));
             }
-            int iconSize = Math.max(20, Math.min(28, railWidthDp / 4));
+            int iconSize = Math.max(24, Math.min(30, railWidthDp / 3));
             ImageView icon = Ui.icon(activity, location.icon, Ui.TEAL, iconSize);
             TextView label = Ui.text(activity, location.label, 11f, Ui.TEXT, Ui.sansMedium());
             label.setMaxLines(2);
@@ -1167,14 +1199,81 @@ final class FilesPage {
                 .setNegativeButton("Cancel", null).show();
     }
 
+    private Entry findEntry(String path) {
+        for (int i = 0; i < entries.size(); i++) {
+            Entry entry = entries.get(i);
+            if (entry.path.equals(path)) return entry;
+        }
+        return null;
+    }
+
+    private String folderSummary(String path) {
+        if (path.length() == 0 || isRemote(current)) return "not available";
+        File directory = new File(path);
+        File[] children = directory.listFiles();
+        if (children == null) return "unreadable";
+        int folders = 0;
+        int files = 0;
+        long bytes = 0L;
+        for (int i = 0; i < children.length; i++) {
+            File child = children[i];
+            if (child.isDirectory()) {
+                folders++;
+            } else if (child.isFile()) {
+                files++;
+                bytes += child.length();
+            }
+        }
+        return (folders + files) + " items · " + folders + " folders · "
+                + files + " files · " + formatSize(bytes);
+    }
+
     private void showDetails() {
-        String text = "Location: " + (current == null ? "none" : current.label)
-                + "\nPath: " + (current == null ? "-" : current.path)
-                + "\nSelected: " + (selected == null ? "none" : selected)
-                + "\nType: " + (selectedType == null ? "none" : selectedType)
-                + "\nClipboard: " + (clipboard == null ? "empty" : clipboard.path);
-        new AlertDialog.Builder(activity).setTitle("Details").setMessage(text)
-                .setPositiveButton("Close", null).show();
+        String location = current == null ? "none" : current.label;
+        String here = current == null ? "-" : current.path;
+        String clipboardPath = clipboard == null ? "empty" : clipboard.path;
+        String text;
+        if (selected == null) {
+            text = "No item selected"
+                    + "\nLocation: " + location
+                    + "\nPath: " + here
+                    + "\nClipboard: " + clipboardPath;
+        } else {
+            Entry entry = findEntry(selected);
+            if (entry == null) {
+                text = "Selected: " + selected
+                        + "\nDetails are unavailable for this item"
+                        + "\nLocation: " + location
+                        + "\nClipboard: " + clipboardPath;
+            } else {
+                boolean folder = "dir".equals(entry.type);
+                String kind = folder ? "Folder"
+                        : ("file".equals(entry.type) ? "File" : "Other");
+                String modified = entry.mtime > 0L
+                        ? android.text.format.DateFormat.format("yyyy-MM-dd HH:mm",
+                                new java.util.Date(entry.mtime)).toString()
+                        : "-";
+                text = "Name: " + entry.name
+                        + "\nKind: " + kind
+                        + "\nPath: " + entry.path
+                        + "\nModified: " + modified
+                        + (folder ? "\nContents: " + folderSummary(entry.path)
+                                : "\nSize: " + formatSize(entry.size))
+                        + "\nHidden: " + (entry.hidden ? "yes" : "no");
+                if (!entry.remote && entry.path.length() > 0) {
+                    File file = new File(entry.path);
+                    text += "\nReadable: " + (file.canRead() ? "yes" : "no")
+                            + "\nWritable: " + (file.canWrite() ? "yes" : "no");
+                }
+                text += "\nLocation: " + location
+                        + "\nHere: " + here
+                        + "\nClipboard: " + clipboardPath;
+            }
+        }
+        new AlertDialog.Builder(activity)
+                .setCustomTitle(dialogTitle("Details", text))
+                .setPositiveButton("Close", null)
+                .show();
     }
 
     private void runTransfer(String title, Runnable work) {

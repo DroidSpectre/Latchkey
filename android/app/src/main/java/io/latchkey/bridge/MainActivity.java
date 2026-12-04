@@ -1473,7 +1473,11 @@ public final class MainActivity extends Activity {
         if (pageLabel == null) return;
         Accordion group = currentAccordion();
         int hidden = group == null ? 0 : group.cards.size() - (group.expanded == null ? 0 : 1);
-        pageLabel.setText("\u2022 " + PAGE_TITLES[activePage] + " \u2022 " + hidden + " Cards");
+        if (activePage == PAGE_FILES) {
+            pageLabel.setText("\u2022 File explorer \u2022");
+        } else {
+            pageLabel.setText("\u2022 " + PAGE_TITLES[activePage] + " \u2022 " + hidden + " Cards");
+        }
         pageLabel.setTextColor(activePage == PAGE_SECURITY ? Ui.RED : Ui.TEAL);
     }
 
