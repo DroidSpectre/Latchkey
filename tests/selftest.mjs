@@ -15,6 +15,7 @@ import {
   decodeKey,
   decryptPayload,
   encryptPayload,
+  findSignedRelease,
   getOrCreatePersistentClientId,
   loadCredentials,
   normalizeClipboardText,
@@ -148,6 +149,15 @@ assert.ok(clientSource.includes('commandDoctor'), 'doctor handler is missing');
 assert.ok(clientSource.includes('credentials.json'), 'doctor does not check credentials');
 assert.ok(clientSource.includes('logs-verify'), 'doctor does not verify the log chain');
 assert.match(clientSource, /^\s+doctor\s+/m, 'doctor is not listed in --help');
+const releasesTestDir = fs.mkdtempSync(path.join(os.tmpdir(), 'latchkey-releases-test-'));
+for (const tag of ['v2.9.2+69', 'v2.11.1+72']) {
+  const releaseDir = path.join(releasesTestDir, tag);
+  fs.mkdirSync(releaseDir);
+  fs.writeFileSync(path.join(releaseDir, 'RELEASE.sig'), 'signature\n');
+}
+assert.equal(path.basename(findSignedRelease(releasesTestDir)), 'v2.11.1+72',
+  'doctor must choose the highest versionCode, not lexicographic order');
+fs.rmSync(releasesTestDir, { recursive: true, force: true });
 const sbomPath = path.join(root, 'docs', 'sbom.json');
 assert.ok(fs.existsSync(sbomPath), 'SBOM is missing');
 const sbomText = fs.readFileSync(sbomPath, 'utf8');

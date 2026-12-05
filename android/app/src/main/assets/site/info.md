@@ -17,7 +17,7 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (46.0 KiB, SHA-256 `e2a63b6a10a646b78f096255d21dd3050dffff2fa3725b9c3a871c9133df1fab`).
+Download `/toolbox.zip` (46.0 KiB, SHA-256 `bbf820c9649c047695efb5c1c86a325c6e16315cd0ebe49b550992dc327b7f89`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
@@ -25,8 +25,8 @@ It extracts to `latchkey-toolbox/`.
 | `AGENT.md` | 7.1 KiB | `7cc38c024588daa5…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
 | `README.md` | 1.1 KiB | `e74ebb70b8fa7e54…` |
-| `SHA256SUMS` | 1.3 KiB | `b4830c07d4cbd6bd…` |
-| `client/latchkey.mjs` | 65.1 KiB | `3c2a919d475803c8…` |
+| `SHA256SUMS` | 1.3 KiB | `75d35fce00c988c0…` |
+| `client/latchkey.mjs` | 65.3 KiB | `f8e73cce5813f794…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |
 | `docs/MCP.md` | 1.3 KiB | `ad00ae1a61b881d1…` |
 | `docs/release-public-key.pem` | 113 B | `508600266bbde61d…` |
