@@ -830,6 +830,31 @@ function chunkSizeFrom(args) {
   return Math.min(MAX_CHUNK, Math.max(64 * 1024, Math.floor(value)));
 }
 
+async function commandMcpServe(ctx, args) {
+  let allowTools = 'read-only';
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--tools' && args[i + 1]) {
+      allowTools = args[++i];
+    } else if (args[i] === '--tools=all') {
+      allowTools = 'all';
+    } else if (args[i] === '--tools=read-only') {
+      allowTools = 'read-only';
+    } else {
+      throw new Error('usage: latchkey mcp-serve [--tools read-only|all]');
+    }
+  }
+  if (allowTools !== 'read-only' && allowTools !== 'all') {
+    throw new Error('--tools must be read-only or all');
+  }
+  const adapter = await import('./mcp-adapter.mjs');
+  await adapter.startMcpAdapter({
+    stdin: process.stdin,
+    stdout: process.stdout,
+    ctx: ctx,
+    allowTools: allowTools,
+  });
+}
+
 async function commandDoctor(ctx, args) {
   if (args.length > 0) throw new Error('doctor takes no arguments');
   const checks = [];
@@ -1549,6 +1574,7 @@ Pairing:
 
 Commands:
   doctor                            full local health and integrity check
+  mcp-serve [--tools all]           MCP stdio adapter (default read-only)
   health                            plaintext reachability check (no key needed)
   ping                              authenticated round-trip
   info                              app, device, storage, roots, counters
@@ -1825,6 +1851,7 @@ async function main() {
 
   switch (command) {
     case 'doctor': await commandDoctor(ctx, rest); break;
+    case 'mcp-serve': await commandMcpServe(ctx, rest); break;
     case 'health': await commandHealth(ctx, rest); break;
     case 'ping': await commandPing(ctx, rest); break;
     case 'info': await commandInfo(ctx, rest); break;

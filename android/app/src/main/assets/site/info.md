@@ -17,7 +17,7 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (43.3 KiB, SHA-256 `adba82a7afa5b7913ade081030a6f0e9dd51ac2f543dc4f89eb20514e374a4b7`).
+Download `/toolbox.zip` (46.0 KiB, SHA-256 `da28ba632ae7536f7a8775219e5c9a369350d3b0b1d8d8eb55a4bba1b8bb7c43`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
@@ -25,8 +25,10 @@ It extracts to `latchkey-toolbox/`.
 | `AGENT.md` | 7.1 KiB | `7cc38c024588daa5…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
 | `README.md` | 1.1 KiB | `3679e8d3c8bcc3c0…` |
-| `SHA256SUMS` | 1.2 KiB | `0236562b0f531d81…` |
-| `client/latchkey.mjs` | 64.2 KiB | `6c2682e677b55ba8…` |
+| `SHA256SUMS` | 1.3 KiB | `cc819be16f1ac635…` |
+| `client/latchkey.mjs` | 65.1 KiB | `3c2a919d475803c8…` |
+| `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |
+| `docs/MCP.md` | 1.3 KiB | `ad00ae1a61b881d1…` |
 | `docs/release-public-key.pem` | 113 B | `508600266bbde61d…` |
 | `micro-powers.json` | 2.1 KiB | `482c137c2d0acfe7…` |
 | `micro-powers/SKILL.md` | 7.7 KiB | `af21fe1414d9e2f3…` |

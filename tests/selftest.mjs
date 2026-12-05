@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +25,7 @@ import {
 } from '../client/latchkey.mjs';
 import { signRelease } from '../scripts/sign-release.mjs';
 import { verifyRelease } from '../scripts/verify-release.mjs';
+import { startMcpAdapter } from '../client/mcp-adapter.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -70,6 +72,8 @@ const expectedEntries = [
   'latchkey-toolbox/README.md',
   'latchkey-toolbox/SHA256SUMS',
   'latchkey-toolbox/client/latchkey.mjs',
+  'latchkey-toolbox/client/mcp-adapter.mjs',
+  'latchkey-toolbox/docs/MCP.md',
   'latchkey-toolbox/docs/release-public-key.pem',
   'latchkey-toolbox/micro-powers.json',
   'latchkey-toolbox/micro-powers/SKILL.md',
@@ -155,6 +159,50 @@ const rpcServerSource = fs.readFileSync(path.join(root, 'android', 'app', 'src',
 assert.match(rpcServerSource, /MAX_REQUEST/, 'request body cap guard is missing');
 assert.match(rpcServerSource, /16384L/, 'pair body cap guard is missing');
 assert.match(rpcServerSource, /Content-Length/, 'Content-Length guard is missing');
+assert.ok(clientSource.includes("case 'mcp-serve'"), 'MCP adapter is missing');
+const mcpAdapterSource = fs.readFileSync(path.join(root, 'client', 'mcp-adapter.mjs'), 'utf8');
+assert.ok(mcpAdapterSource.includes('tools/list'), 'MCP tools/list is missing');
+assert.ok(mcpAdapterSource.includes('tools/call'), 'MCP tools/call is missing');
+assert.ok(mcpAdapterSource.includes('latchkey_list'), 'MCP tool list is missing');
+assert.ok(fs.existsSync(path.join(root, 'docs', 'MCP.md')), 'docs/MCP.md is missing');
+
+const mcpInput = new PassThrough();
+const mcpOutput = new PassThrough();
+let mcpBuffer = '';
+const mcpResponses = [];
+mcpOutput.on('data', function (chunk) {
+  mcpBuffer += chunk.toString();
+  let index;
+  while ((index = mcpBuffer.indexOf('\n')) >= 0) {
+    const line = mcpBuffer.slice(0, index).trim();
+    mcpBuffer = mcpBuffer.slice(index + 1);
+    if (line) mcpResponses.push(JSON.parse(line));
+  }
+});
+const mcpDone = startMcpAdapter({
+  stdin: mcpInput,
+  stdout: mcpOutput,
+  ctx: { host: '127.0.0.1', port: 1 },
+  allowTools: 'read-only',
+});
+mcpInput.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) + '\n');
+mcpInput.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }) + '\n');
+mcpInput.write(JSON.stringify({
+  jsonrpc: '2.0', id: 3, method: 'tools/call',
+  params: { name: 'latchkey_write', arguments: { path: '/tmp/x', content: 'x' } },
+}) + '\n');
+await new Promise(function (resolve) { setTimeout(resolve, 50); });
+mcpInput.end();
+await mcpDone;
+assert.ok(mcpResponses.some(function (response) { return response.id === 1 && response.result; }),
+  'MCP initialize did not respond');
+const listed = mcpResponses.find(function (response) { return response.id === 2; });
+assert.ok(listed && listed.result.tools.some(function (tool) {
+  return tool.name === 'latchkey_list';
+}), 'MCP tools/list did not expose latchkey_list');
+const denied = mcpResponses.find(function (response) { return response.id === 3; });
+assert.ok(denied && denied.error && /not allowed/i.test(denied.error.message),
+  'MCP read-only mode allowed latchkey_write');
 const activitySource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'MainActivity.java'), 'utf8');
 assert.doesNotMatch(activitySource,

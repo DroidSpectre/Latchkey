@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 44358,
-    "sha256": "adba82a7afa5b7913ade081030a6f0e9dd51ac2f543dc4f89eb20514e374a4b7"
+    "size": 47099,
+    "sha256": "da28ba632ae7536f7a8775219e5c9a369350d3b0b1d8d8eb55a4bba1b8bb7c43"
   },
   "endpoints": [
     {
@@ -152,13 +152,23 @@
     },
     {
       "path": "SHA256SUMS",
-      "size": 1212,
-      "sha256": "0236562b0f531d81c1c6303d51b2661e01399c23474d2b575e7e71882b583257"
+      "size": 1379,
+      "sha256": "cc819be16f1ac63551e71e580ddb3b4032745731b6aa59e0165532e870474943"
     },
     {
       "path": "client/latchkey.mjs",
-      "size": 65743,
-      "sha256": "6c2682e677b55ba84777008b7824563cdac8a0e1337be9d7e9ddfced9ea76095"
+      "size": 66640,
+      "sha256": "3c2a919d475803c8170a926ce5e00be2fe9a074f69c4fcd56345ef2b374ab6e8"
+    },
+    {
+      "path": "client/mcp-adapter.mjs",
+      "size": 4794,
+      "sha256": "498e1c9151a2a487340d01adbba337222131894d838e009ac5aede9ce29bf6d9"
+    },
+    {
+      "path": "docs/MCP.md",
+      "size": 1375,
+      "sha256": "ad00ae1a61b881d146896a7368f6b47b846918b27121ad2568ef9c315e4946b4"
     },
     {
       "path": "docs/release-public-key.pem",

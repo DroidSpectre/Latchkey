@@ -148,6 +148,10 @@ node client/latchkey.mjs --bt-peer <id> ping
 
 Global options: `--key`, `--key-file`, `--url`, `--credentials`, `--peer`, `--bt-peer`, and `--json`.
 
+### MCP adapter
+
+`node client/latchkey.mjs mcp-serve` exposes a read-only MCP tool surface over stdio. `mcp-serve --tools all` also exposes write/delete tools, subject to the paired client's server-side policy. It uses the same credentials and RPC layer as the CLI; see `docs/MCP.md`.
+
 ## App pages
 
 | Page | Purpose |
