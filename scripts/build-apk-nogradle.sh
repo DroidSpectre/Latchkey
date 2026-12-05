@@ -22,6 +22,8 @@ KS_ALIAS="latchkey"
 [ -f "$ANDROID_JAR" ] || { echo "android.jar missing: $ANDROID_JAR" >&2; exit 1; }
 [ -f "$ZXING_JAR" ] || { echo "zxing jar missing: $ZXING_JAR" >&2; exit 1; }
 
+node "$ROOT/scripts/build-sbom.mjs" "$ROOT"
+
 CODE="$(grep '^versionCode=' "$ROOT/next-version.properties" | cut -d= -f2)"
 NAME="$(grep '^versionName=' "$ROOT/next-version.properties" | cut -d= -f2)"
 MF_CODE="$(grep -o 'android:versionCode="[0-9]*"' "$APP/AndroidManifest.xml" | head -n 1 | cut -d'"' -f2)"

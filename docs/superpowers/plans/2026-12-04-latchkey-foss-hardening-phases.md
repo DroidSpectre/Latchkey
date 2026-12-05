@@ -330,7 +330,7 @@ git commit -m "feat: latchkey doctor"
 
 - [ ] **Step 1: Write the failing tests**
 
-In `tests/selftest.mjs`, assert `docs/sbom.json` exists, contains entries for `android.jar`, `core-3.5.3.jar`, `aapt2`, `r8.jar`, Node, and contains `MAX_BODY`, `MAX_PAIR_BODY`, and `Content-Length` guards in `RpcServer.java`.
+In `tests/selftest.mjs`, assert `docs/sbom.json` exists, contains entries for `android.jar`, `core-3.5.3.jar`, `aapt2`, `r8.jar`, Node, and contains `MAX_REQUEST`, `16384L`, and `Content-Length` guards in `RpcServer.java`.
 
 - [ ] **Step 2: Run the test to verify it fails**
 
