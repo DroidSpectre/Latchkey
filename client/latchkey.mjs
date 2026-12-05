@@ -323,6 +323,23 @@ export function parseServerUrl(text) {
   return { host: '127.0.0.1', port };
 }
 
+export function findSignedRelease(dir) {
+  if (!dir || !fs.existsSync(dir)) return '';
+  let best = '';
+  let bestCode = -1;
+  for (const name of fs.readdirSync(dir)) {
+    const match = /^(.+)\+(\d+)$/.exec(name);
+    if (!match) continue;
+    const code = Number(match[2]);
+    const candidate = path.join(dir, name);
+    if (code > bestCode && fs.existsSync(path.join(candidate, 'RELEASE.sig'))) {
+      bestCode = code;
+      best = candidate;
+    }
+  }
+  return best;
+}
+
 export function credentialsPath() {
   if (process.env.LATCHKEY_CREDENTIALS) {
     return path.resolve(process.env.LATCHKEY_CREDENTIALS);
@@ -905,14 +922,7 @@ async function commandDoctor(ctx, args) {
     record('peers', 'WARN', safe(error && error.message));
   }
   try {
-    const releases = '/sdcard/Download/Latchkey/releases';
-    let chosen = '';
-    if (fs.existsSync(releases)) {
-      const dirs = fs.readdirSync(releases).filter(function (name) {
-        return fs.existsSync(path.join(releases, name, 'RELEASE.sig'));
-      }).sort().reverse();
-      if (dirs.length > 0) chosen = path.join(releases, dirs[0]);
-    }
+    const chosen = findSignedRelease('/sdcard/Download/Latchkey/releases');
     if (!chosen) {
       record('release signature', 'WARN', 'no signed release directory found');
     } else {
