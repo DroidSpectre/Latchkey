@@ -90,6 +90,9 @@ latchkey://pair?scope=loopback&v=1&id=<hostId>&name=<device>&host=127.0.0.1
 - Request bodies are capped at 16 KiB.
 - The link itself is a bearer secret until it is consumed or expires. The app
   copies it to the clipboard as a sensitive clip; it is never logged.
+- Pairing has an explicit open/closed state in `latchkey-pairing`/`pairing_enabled`.
+  When closed, `POST /pair` returns HTTP 403 with `PAIR_CLOSED`, and any active
+  link is invalidated.
 
 Success returns:
 
