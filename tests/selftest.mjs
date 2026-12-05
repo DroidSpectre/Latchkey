@@ -22,6 +22,8 @@ import {
   parseServerUrl,
   rpcCall,
 } from '../client/latchkey.mjs';
+import { signRelease } from '../scripts/sign-release.mjs';
+import { verifyRelease } from '../scripts/verify-release.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -822,6 +824,32 @@ try {
 } finally {
   server.close();
 }
+
+const releaseTestDir = fs.mkdtempSync(path.join(os.tmpdir(), 'latchkey-release-test-'));
+const signingKeyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'latchkey-signing-test-'));
+for (const name of ['payload.txt', 'toolbox.zip']) {
+  fs.writeFileSync(path.join(releaseTestDir, name), name + '\n');
+}
+const releaseSums = ['payload.txt', 'toolbox.zip'].map(function (name) {
+  return crypto.createHash('sha256')
+    .update(fs.readFileSync(path.join(releaseTestDir, name)))
+    .digest('hex') + '  ' + name;
+}).join('\n') + '\n';
+fs.writeFileSync(path.join(releaseTestDir, 'SHA256SUMS'), releaseSums);
+const keyPair = crypto.generateKeyPairSync('ed25519');
+const privateKeyPath = path.join(signingKeyDir, 'test-signing.key');
+fs.writeFileSync(privateKeyPath,
+  keyPair.privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
+const publicKeyPem = keyPair.publicKey.export({ type: 'spki', format: 'pem' });
+assert.equal(signRelease(releaseTestDir, privateKeyPath).ok, true);
+assert.equal(verifyRelease(releaseTestDir, publicKeyPem).ok, true);
+fs.writeFileSync(path.join(releaseTestDir, 'payload.txt'), 'tampered\n');
+const badRelease = verifyRelease(releaseTestDir, publicKeyPem);
+assert.equal(badRelease.ok, false);
+assert.match(badRelease.error, /payload\.txt/);
+fs.rmSync(releaseTestDir, { recursive: true, force: true });
+fs.rmSync(signingKeyDir, { recursive: true, force: true });
+console.log('signed release verification ok');
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('selftest ok');

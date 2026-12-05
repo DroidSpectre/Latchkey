@@ -158,6 +158,7 @@ secure RFCOMM and Latchkey-to-Latchkey pairing.
 If the phone reboots, open Latchkey and start the server again.
 EOF
   (cd "$RELEASE" && sha256sum "$(basename "$APK")" "$(basename "$SOURCE")" > SHA256SUMS)
+  node "$ROOT/scripts/sign-release.mjs" "$RELEASE"
   # Keep a copy at the top level for easy tapping/sharing.
   cp "$APK" "$DEST/"
   cp "$SOURCE" "$DEST/"

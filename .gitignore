@@ -7,3 +7,4 @@ buildkey.json
 credentials.json
 pairing.json
 *.log
+*signing*.key
