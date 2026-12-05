@@ -995,6 +995,14 @@ assert.match(badRelease.error, /payload\.txt/);
 fs.rmSync(releaseTestDir, { recursive: true, force: true });
 fs.rmSync(signingKeyDir, { recursive: true, force: true });
 console.log('signed release verification ok');
+const diagnosticReportSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'DiagnosticReport.java'), 'utf8');
+assert.match(diagnosticReportSource, /static String redact\(/,
+  'diagnostic redaction is missing');
+assert.match(diagnosticReportSource, /String toMarkdown\(\)/,
+  'diagnostic Markdown renderer is missing');
+assert.match(diagnosticReportSource, /JSONObject summary\(\)/,
+  'diagnostic summary is missing');
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('selftest ok');
