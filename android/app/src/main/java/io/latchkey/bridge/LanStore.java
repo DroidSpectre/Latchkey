@@ -87,7 +87,7 @@ final class LanStore {
         if ("delete".equals(op)) {
             return (caps & CAP_DELETE) != 0;
         }
-        if ("logs".equals(op) || "logs-clear".equals(op)) {
+        if ("logs".equals(op) || "logs-clear".equals(op) || "logs-verify".equals(op)) {
             return (caps & CAP_LOGS) != 0;
         }
         return false;

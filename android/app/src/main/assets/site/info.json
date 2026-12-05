@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 41750,
-    "sha256": "9409d9bb708b7c659201ef553765ade7b34486aedbbd02bf2a29e823a42b1df4"
+    "size": 44359,
+    "sha256": "36c1bb29182dcfeb9d236423bcc65bc899f47961875b4e2f3f58135f2a2a8af4"
   },
   "endpoints": [
     {
@@ -152,13 +152,18 @@
     },
     {
       "path": "SHA256SUMS",
-      "size": 1025,
-      "sha256": "66727200846a7fe2debc424c81f1daa1088d46ed5056ba2e74db090c669d3c5d"
+      "size": 1212,
+      "sha256": "39f9da7643bc29920fa12fdb287852fe38fe85edf93ea99e6a330232c36cd4d9"
     },
     {
       "path": "client/latchkey.mjs",
-      "size": 62333,
-      "sha256": "37bbb1578d6ddcb4bc01455ecd80666b9886f82715f0b299e5e80b9b871d2663"
+      "size": 65743,
+      "sha256": "6c2682e677b55ba84777008b7824563cdac8a0e1337be9d7e9ddfced9ea76095"
+    },
+    {
+      "path": "docs/release-public-key.pem",
+      "size": 113,
+      "sha256": "508600266bbde61df7ba809a56235becc8ec3b5e39c243bd083f1faba53ba22c"
     },
     {
       "path": "micro-powers.json",
@@ -194,6 +199,11 @@
       "path": "micro-powers/modules/micro-tdd/SKILL.md",
       "size": 2269,
       "sha256": "1f2e7998c3ba4a79929eec2bb21b1d598d213463f35e6f35b00d34d07ecb6972"
+    },
+    {
+      "path": "scripts/verify-release.mjs",
+      "size": 3492,
+      "sha256": "ffdb87f1af3806a25c8064d5335f8bfa4dd03b5ae2ddc4160eaea65dc101fb14"
     }
   ],
   "note": "Discovery metadata and public assets only; contains no token, key, credential, or user file."
