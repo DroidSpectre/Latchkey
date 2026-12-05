@@ -17,9 +17,9 @@ It is also a usable on-device file explorer for browsing local storage, removabl
 
 ## Status
 
-- Version: **2.9.0** (`versionCode=67`)
-- APK: `/sdcard/Download/Latchkey/releases/v2.9.0+67/Latchkey-v2.9.0+67.apk`
-- Source archive: `/sdcard/Download/Latchkey/releases/v2.9.0+67/Latchkey-v2.9.0+67-source.tar.gz`
+- Version: **2.9.1** (`versionCode=68`)
+- APK: `/sdcard/Download/Latchkey/releases/v2.9.1+68/Latchkey-v2.9.1+68.apk`
+- Source archive: `/sdcard/Download/Latchkey/releases/v2.9.1+68/Latchkey-v2.9.1+68-source.tar.gz`
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519.
 - Target device in this setup: Samsung `SM-S166V`, Android 16 / SDK 36.
 
@@ -50,7 +50,7 @@ Requests and responses use AES-256-GCM with a 12-byte nonce and 16-byte tag. Rep
 3. The client runs `pair --clipboard`, exchanging the one-time token for a per-client key.
 4. The key is stored in Android Keystore and independently in `~/.config/latchkey/credentials.json` (mode 0600).
 
-The link is valid for 120 seconds, single-use, never logged, and carries the app certificate fingerprint. Five bad attempts lock pairing for 60 seconds. Each client has a policy — `Full`, `Read only`, `No delete`, or `No proxy` — editable on the Security page; existing clients remain `Full`. Clients can be revoked individually or all at once; the CLI reuses a stable client identity so re-pairing rotates a key instead of creating duplicates.
+The link is valid for 120 seconds, single-use, never logged, and carries the app certificate fingerprint. Five bad attempts lock pairing for 60 seconds. Pairing can be explicitly opened or closed from the Home page; closing it invalidates any active link and makes `POST /pair` return `PAIR_CLOSED`. Each client has a policy — `Full`, `Read only`, `No delete`, or `No proxy` — editable on the Security page; existing clients remain `Full`. Clients can be revoked individually or all at once; the CLI reuses a stable client identity so re-pairing rotates a key instead of creating duplicates.
 
 Release directories include `RELEASE.sig`, an Ed25519 signature over the canonical `SHA256SUMS` manifest. Verify with `node scripts/verify-release.mjs /sdcard/Download/Latchkey/releases/<tag>`.
 
