@@ -144,6 +144,17 @@ assert.ok(clientSource.includes('commandDoctor'), 'doctor handler is missing');
 assert.ok(clientSource.includes('credentials.json'), 'doctor does not check credentials');
 assert.ok(clientSource.includes('logs-verify'), 'doctor does not verify the log chain');
 assert.match(clientSource, /^\s+doctor\s+/m, 'doctor is not listed in --help');
+const sbomPath = path.join(root, 'docs', 'sbom.json');
+assert.ok(fs.existsSync(sbomPath), 'SBOM is missing');
+const sbomText = fs.readFileSync(sbomPath, 'utf8');
+for (const tool of ['android.jar', 'core-3.5.3.jar', 'aapt2', 'r8.jar', 'node']) {
+  assert.ok(sbomText.includes(tool), 'SBOM is missing ' + tool);
+}
+const rpcServerSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'RpcServer.java'), 'utf8');
+assert.match(rpcServerSource, /MAX_REQUEST/, 'request body cap guard is missing');
+assert.match(rpcServerSource, /16384L/, 'pair body cap guard is missing');
+assert.match(rpcServerSource, /Content-Length/, 'Content-Length guard is missing');
 const activitySource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'MainActivity.java'), 'utf8');
 assert.doesNotMatch(activitySource,
