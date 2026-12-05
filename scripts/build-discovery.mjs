@@ -131,6 +131,8 @@ function stage(rel, content) {
 stage('AGENT.md', read(path.join(agentDir, 'AGENT.md')));
 stage('BUILD.md', read(path.join(docsDir, 'BUILD_PIPELINE.md')));
 stage('client/latchkey.mjs', read(path.join(root, 'client', 'latchkey.mjs')));
+stage('client/mcp-adapter.mjs', read(path.join(root, 'client', 'mcp-adapter.mjs')));
+stage('docs/MCP.md', read(path.join(root, 'docs', 'MCP.md')));
 stage('scripts/verify-release.mjs', read(path.join(root, 'scripts', 'verify-release.mjs')));
 stage('docs/release-public-key.pem', read(path.join(root, 'docs', 'release-public-key.pem')));
 stage('micro-powers/SKILL.md', core.text);
