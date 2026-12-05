@@ -388,6 +388,14 @@ No parameters. Response: `ok`, `entries`, `firstBad` (zero-based index or -1),
 and `lastHash`. The server recomputes the hash chain from all log files oldest
 first; a tampered or truncated entry sets `ok` to false. CLI: `logs --verify`.
 
+## Peer capabilities
+
+LAN and Bluetooth peers carry a capability bitmask: `READ=1`, `WRITE=2`,
+`DELETE=4`, `LOGS=8`, `PROXY=16`, `ALL=31`. Legacy records with `caps=15` migrate
+to `ALL`. `RpcHandler` checks the mask for LAN/BT requests before dispatch and
+returns `FORBIDDEN` for an operation outside the mask. The peer cards cycle
+`All → Read only → Read + write → All`.
+
 ## Proxy operations and Bluetooth framing
 
 These operations are accepted only on the loopback transport and only for the

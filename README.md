@@ -17,9 +17,9 @@ It is also a usable on-device file explorer for browsing local storage, removabl
 
 ## Status
 
-- Version: **2.9.2** (`versionCode=69`)
-- APK: `/sdcard/Download/Latchkey/releases/v2.9.2+69/Latchkey-v2.9.2+69.apk`
-- Source archive: `/sdcard/Download/Latchkey/releases/v2.9.2+69/Latchkey-v2.9.2+69-source.tar.gz`
+- Version: **2.10.0** (`versionCode=70`)
+- APK: `/sdcard/Download/Latchkey/releases/v2.10.0+70/Latchkey-v2.10.0+70.apk`
+- Source archive: `/sdcard/Download/Latchkey/releases/v2.10.0+70/Latchkey-v2.10.0+70-source.tar.gz`
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519.
 - Target device in this setup: Samsung `SM-S166V`, Android 16 / SDK 36.
 
@@ -72,7 +72,7 @@ The **Files** page is a single-pane explorer:
 
 - **LAN:** opt-in TLS 1.2+ listener on `39403–39407`, QR or six-digit pairing, pinned certificate, ECDH P-256 + HKDF-SHA256 per-peer keys. Route with `--peer <id>`.
 - **Bluetooth:** secure RFCOMM pairing, address-bound per-client keys, notification/dialog approval, and outbound peer RPC. Route with `--bt-peer <id>`.
-- Both transports are loopback-only from the agent's perspective; proxy recursion is blocked. LAN peers have full file access by design, and this is warned about in the UI.
+- Both transports are loopback-only from the agent's perspective; proxy recursion is blocked. Each peer has capabilities (`All`, `Read only`, `Read + write`) shown in its card; existing peers migrate to `All` so behavior does not change.
 
 ### Agent bootstrap
 
