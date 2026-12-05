@@ -884,6 +884,20 @@ assert.ok(assistantCardSource.includes('Pairing closed'), 'assistant card has no
 assert.ok(assistantCardSource.includes('Cancel link'), 'assistant card has no Cancel link');
 assert.match(assistantCardSource, /status\(/, 'assistant card does not read pairing status');
 
+const peerCapsSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'PeerCaps.java'), 'utf8');
+const lanPairsCardSource = activitySource.split('private void rebuildLanSecurityPeers(')[1]
+  .split('private LinearLayout statusCard()')[0];
+const bluetoothPeersCardSource = activitySource.split('private View btPeerRow(')[1]
+  .split('private void confirmForgetBtPeer(')[0];
+assert.match(peerCapsSource, /CAP_PROXY\s*=\s*16/, 'peer proxy capability is missing');
+assert.match(peerCapsSource, /ALL\s*=\s*31/, 'full peer capabilities are wrong');
+assert.match(rpcHandlerSource, /PeerCaps\.allows/,
+  'RPC dispatch does not enforce peer capabilities');
+assert.ok(lanPairsCardSource.includes('PeerCaps.label'), 'LAN card has no capability label');
+assert.ok(bluetoothPeersCardSource.includes('PeerCaps.label'),
+  'Bluetooth card has no capability label');
+
 const eventLogSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'EventLog.java'), 'utf8');
 assert.match(eventLogSource, /entry\.put\("prev"/, 'log entries have no previous hash');
@@ -892,9 +906,8 @@ assert.match(eventLogSource, /static JSONObject verifyChain\(File base\)/,
   'log-chain verifier is missing');
 assert.match(rpcHandlerSource, /"logs-verify"\.equals\(op\)/,
   'logs-verify RPC op is missing');
-assert.match(fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
-  'java', 'io', 'latchkey', 'bridge', 'LanStore.java'), 'utf8'),
-  /"logs-verify"\.equals\(op\)/, 'logs-verify is not allowed by the capability check');
+assert.match(peerCapsSource, /"logs-verify"\.equals\(op\)/,
+  'logs-verify is not allowed by the capability check');
 assert.ok(fs.readFileSync(cli, 'utf8').includes('logs-verify'),
   'logs --verify does not call the RPC op');
 console.log('tamper-evident log source checks ok');

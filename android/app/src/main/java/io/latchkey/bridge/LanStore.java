@@ -31,11 +31,12 @@ final class LanStore {
     static final String DIR_IN = "in";
     static final String DIR_OUT = "out";
 
-    static final int CAP_READ = 1;
-    static final int CAP_WRITE = 2;
-    static final int CAP_DELETE = 4;
-    static final int CAP_LOGS = 8;
-    static final int CAP_ALL = CAP_READ | CAP_WRITE | CAP_DELETE | CAP_LOGS;
+    static final int CAP_READ = PeerCaps.CAP_READ;
+    static final int CAP_WRITE = PeerCaps.CAP_WRITE;
+    static final int CAP_DELETE = PeerCaps.CAP_DELETE;
+    static final int CAP_LOGS = PeerCaps.CAP_LOGS;
+    static final int CAP_PROXY = PeerCaps.CAP_PROXY;
+    static final int CAP_ALL = PeerCaps.ALL;
 
     static final class Peer {
         final String id;
@@ -72,25 +73,7 @@ final class LanStore {
     }
 
     static boolean allows(int caps, String op) {
-        if (op == null) {
-            return false;
-        }
-        if ("ping".equals(op) || "info".equals(op) || "list".equals(op)
-                || "stat".equals(op) || "read".equals(op) || "search".equals(op)
-                || "hash".equals(op)) {
-            return (caps & CAP_READ) != 0;
-        }
-        if ("write".equals(op) || "mkdir".equals(op) || "move".equals(op)
-                || "copy".equals(op)) {
-            return (caps & CAP_WRITE) != 0;
-        }
-        if ("delete".equals(op)) {
-            return (caps & CAP_DELETE) != 0;
-        }
-        if ("logs".equals(op) || "logs-clear".equals(op) || "logs-verify".equals(op)) {
-            return (caps & CAP_LOGS) != 0;
-        }
-        return false;
+        return PeerCaps.allows(caps, op);
     }
 
     static List<Peer> list(Context context) {
@@ -270,6 +253,31 @@ final class LanStore {
         return peer(record);
     }
 
+    static boolean setCaps(Context context, String peerId, String dir, int caps) {
+        int chosen = caps == 15 ? CAP_ALL : caps;
+        JSONArray peers = read(context);
+        for (int i = 0; i < peers.length(); i++) {
+            JSONObject record = peers.optJSONObject(i);
+            if (record == null || !peerId.equals(record.optString("id", ""))
+                    || !dir.equals(record.optString("dir", ""))) continue;
+            try {
+                record.put("caps", chosen);
+                peers.put(i, record);
+            } catch (Exception failure) {
+                return false;
+            }
+            try {
+                commit(context, peers);
+            } catch (LanException failure) {
+                return false;
+            }
+            EventLog.info("lan", "caps",
+                    "LAN peer " + peerId + " capabilities: " + PeerCaps.label(chosen));
+            return true;
+        }
+        return false;
+    }
+
     static boolean revoke(Context context, String peerId, String dir) {
         JSONArray peers = read(context);
         JSONArray next = new JSONArray();
@@ -380,10 +388,12 @@ final class LanStore {
                     || !(DIR_IN.equals(dir) || DIR_OUT.equals(dir))) {
                 return null;
             }
+            int storedCaps = record.optInt("caps", CAP_ALL);
+            if (storedCaps == 15) storedCaps = CAP_ALL;
             return new Peer(id, cid, record.optString("name", "Android device"),
                     dir, record.optString("ip", ""), record.optInt("port", 0),
                     record.optLong("created", 0L), record.optLong("lastSeen", 0L),
-                    record.optInt("caps", CAP_ALL), record.optString("fp", ""));
+                    storedCaps, record.optString("fp", ""));
         } catch (Exception failure) {
             return null;
         }

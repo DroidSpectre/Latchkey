@@ -178,7 +178,7 @@ final class RpcHandler {
                     || "bt-rpc".equals(op) || "bt-revoke".equals(op))) {
                 response = BtProxy.handle(context, op, request);
             } else {
-                if (!LanStore.allows(caps, op)) {
+                if (!PeerCaps.allows(caps, op)) {
                     throw new RpcError("FORBIDDEN", "operation not permitted for this peer");
                 }
                 if ("logs-clear".equals(op)) {
