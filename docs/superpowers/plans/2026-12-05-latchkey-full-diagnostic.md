@@ -108,7 +108,7 @@ git commit -m "feat: diagnostic report model"
 
 - [ ] **Step 1: Write the failing test**
 
-In `tests/selftest.mjs`, read `Diagnostics.java` and assert it contains every check id above, plus `DiagnosticReport(` and `redact(`.
+In `tests/selftest.mjs`, read `Diagnostics.java` and assert it contains every check id above and `DiagnosticReport(`. Assert `DiagnosticReport.java` contains `static String redact(`; redaction is owned by the report model, not duplicated in the engine.
 
 - [ ] **Step 2: Run the test to verify it fails**
 
