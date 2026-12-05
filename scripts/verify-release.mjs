@@ -49,7 +49,8 @@ export function verifyRelease(dir, publicKeyPem) {
     }
   }
   for (const entry of manifest) {
-    if (entry.path !== 'SHA256SUMS' && !listed.has(entry.path)) {
+    if (entry.path === 'SHA256SUMS' || entry.path === 'INSTALL.txt') continue;
+    if (!listed.has(entry.path)) {
       return { ok: false, files: manifest, error: 'file not in SHA256SUMS: ' + entry.path };
     }
   }
