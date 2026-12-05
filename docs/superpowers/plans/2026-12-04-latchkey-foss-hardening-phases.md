@@ -35,7 +35,7 @@
 
 ## Phase A — Trust hardening (target `2.9.0+67`)
 
-### Task A1: Signed release manifest and verifier
+### Task 1: Signed release manifest and verifier (Phase A)
 
 **Files:**
 - Create: `scripts/sign-release.mjs`
@@ -83,7 +83,7 @@ git add scripts/sign-release.mjs scripts/verify-release.mjs scripts/build-apk-no
 git commit -m "feat: signed release manifests and verifier"
 ```
 
-### Task A2: Tamper-evident activity log
+### Task 2: Tamper-evident activity log (Phase A)
 
 **Files:**
 - Modify: `android/app/src/main/java/io/latchkey/bridge/EventLog.java`
@@ -130,7 +130,7 @@ git add android/app/src/main/java/io/latchkey/bridge/EventLog.java android/app/s
 git commit -m "feat: tamper-evident activity log"
 ```
 
-### Task A3: Per-client policy profiles
+### Task 3: Per-client policy profiles (Phase A)
 
 **Files:**
 - Modify: `android/app/src/main/java/io/latchkey/bridge/PairStore.java`
@@ -188,7 +188,7 @@ git add android/app/src/main/java/io/latchkey/bridge/PairStore.java android/app/
 git commit -m "feat: per-client policy profiles"
 ```
 
-### Task A4: Phase A release gate
+### Task 4: Phase A release gate
 
 **Files:**
 - Modify: `next-version.properties`, `AndroidManifest.xml`, `ServerRuntime.java`, `README.md`, `docs/PROTOCOL.md`
@@ -226,7 +226,7 @@ git commit -m "chore: refresh discovery assets for v2.9.0"
 
 ## Phase B — Pairing lifecycle (target `2.9.1+68`)
 
-### Task B1: Pairing lock and lifecycle UI
+### Task 5: Pairing lock and lifecycle UI (Phase B)
 
 **Files:**
 - Modify: `android/app/src/main/java/io/latchkey/bridge/PairingManager.java`
@@ -271,7 +271,7 @@ git add android/app/src/main/java/io/latchkey/bridge/PairingManager.java android
 git commit -m "feat: pairing lifecycle controls"
 ```
 
-### Task B2: Phase B release gate
+### Task 6: Phase B release gate
 
 - [ ] **Step 1: Bump to `2.9.1+68`, update README/PROTOCOL, commit before build.**
 - [ ] **Step 2: Build and verify** with `node tests/selftest.mjs`, release verifier, checksums, badging.
@@ -281,7 +281,7 @@ git commit -m "feat: pairing lifecycle controls"
 
 ## Phase C — Doctor and assurance (target `2.9.2+69`)
 
-### Task C1: `latchkey doctor` command
+### Task 7: `latchkey doctor` command (Phase C)
 
 **Files:**
 - Modify: `client/latchkey.mjs`
@@ -316,7 +316,7 @@ git add client/latchkey.mjs tests/selftest.mjs
 git commit -m "feat: latchkey doctor"
 ```
 
-### Task C2: Assurance tests and SBOM
+### Task 8: Assurance tests and SBOM (Phase C)
 
 **Files:**
 - Create: `scripts/build-sbom.mjs`
@@ -353,7 +353,7 @@ git add scripts/build-sbom.mjs docs/sbom.json scripts/build-apk-nogradle.sh test
 git commit -m "test: assurance checks and SBOM"
 ```
 
-### Task C3: Phase C release gate
+### Task 9: Phase C release gate
 
 - [ ] **Step 1: Bump to `2.9.2+69`, update README, commit before build.**
 - [ ] **Step 2: Build and verify** with selftest, release verifier, checksums, badging, and `doctor`.
@@ -363,7 +363,7 @@ git commit -m "test: assurance checks and SBOM"
 
 ## Phase D — Peer access controls (target `2.10.0+70`)
 
-### Task D1: Shared peer capabilities
+### Task 10: Shared peer capabilities (Phase D)
 
 **Files:**
 - Create: `android/app/src/main/java/io/latchkey/bridge/PeerCaps.java`
@@ -413,7 +413,7 @@ git add android/app/src/main/java/io/latchkey/bridge/PeerCaps.java android/app/s
 git commit -m "feat: per-peer capability controls"
 ```
 
-### Task D2: Phase D release gate
+### Task 11: Phase D release gate
 
 - [ ] **Step 1: Bump to `2.10.0+70`, update README/PROTOCOL, commit before build.**
 - [ ] **Step 2: Build and verify** with selftest, release verifier, checksums, badging, and two-device LAN/BT smoke list.
@@ -423,7 +423,7 @@ git commit -m "feat: per-peer capability controls"
 
 ## Phase E — MCP adapter (target `2.11.0+71`)
 
-### Task E1: MCP stdio adapter
+### Task 12: MCP stdio adapter (Phase E)
 
 **Files:**
 - Create: `client/mcp-adapter.mjs`
@@ -464,7 +464,7 @@ git add client/mcp-adapter.mjs client/latchkey.mjs docs/MCP.md README.md tests/s
 git commit -m "feat: optional MCP adapter"
 ```
 
-### Task E2: Phase E release gate
+### Task 13: Phase E release gate
 
 - [ ] **Step 1: Bump to `2.11.0+71`, finalize MCP docs, commit before build.**
 - [ ] **Step 2: Build and verify** with selftest, release verifier, checksums, badging, doctor, and MCP smoke test.
