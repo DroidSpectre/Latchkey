@@ -31,6 +31,8 @@ final class PairingManager {
     private static final long TOKEN_TTL_MS = 120000L;
     private static final long LOCKOUT_MS = 60000L;
     private static final int MAX_FAILURES = 5;
+    private static final String PREFS = "latchkey-pairing";
+    private static final String PREF_ENABLED = "pairing_enabled";
     private static final String PAIR_AAD_PREFIX = "LATCHKEY/PAIR/1|";
     static final String ACTION_PAIR = "io.latchkey.bridge.action.PAIR";
 
@@ -42,8 +44,47 @@ final class PairingManager {
     private PairingManager() {
     }
 
+    static boolean isEnabled(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean(PREF_ENABLED, true);
+    }
+
+    static void setEnabled(Context context, boolean enabled) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(PREF_ENABLED, enabled).commit();
+        if (!enabled) invalidate();
+        EventLog.info("pair", "lifecycle", enabled ? "pairing opened" : "pairing closed");
+        LatchkeyService.refreshNotification(context);
+    }
+
+    static JSONObject status(Context context) {
+        long now = System.currentTimeMillis();
+        JSONObject out = new JSONObject();
+        synchronized (LOCK) {
+            boolean active = tokenHash != null && now <= expiresAt;
+            try {
+                out.put("enabled", isEnabled(context));
+                out.put("active", active);
+                out.put("expiresAt", expiresAt);
+                out.put("remaining", active ? expiresAt - now : 0L);
+                out.put("failures", failures);
+                out.put("lockoutUntil", lockoutUntil);
+            } catch (Exception ignored) {
+            }
+        }
+        return out;
+    }
+
+    static void cancelLink() {
+        synchronized (LOCK) {
+            invalidate();
+        }
+        EventLog.info("pair", "lifecycle", "pairing link cancelled");
+    }
+
     static String createLink(Context context, String appFingerprint, int port)
             throws Exception {
+        if (!isEnabled(context)) throw new Exception("pairing is closed");
         synchronized (LOCK) {
             byte[] tokenBytes = Crypto.randomKey();
             String token;
@@ -103,6 +144,9 @@ final class PairingManager {
     }
 
     static PairResponse pair(Context context, String body, String remote) {
+        if (!isEnabled(context)) {
+            return error(403, "PAIR_CLOSED", "pairing is closed", remote);
+        }
         long now = System.currentTimeMillis();
         String token;
         String clientId;
