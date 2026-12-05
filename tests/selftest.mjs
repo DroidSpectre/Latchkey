@@ -1027,6 +1027,15 @@ assert.match(diagnosticsSource, /DiagnosticReport\(/,
   'in-app diagnostic engine is missing');
 assert.match(diagnosticReportSource, /static String redact\(/,
   'diagnostic details have no redaction implementation');
+assert.ok(activitySource.includes('runFullDiagnostic'), 'Audit diagnostic control is missing');
+assert.ok(activitySource.includes('writeDiagnosticReport'),
+  'Audit diagnostic export is missing');
+assert.ok(activitySource.includes('diagnosticStatusPill'),
+  'Audit diagnostic indicator is missing');
+assert.ok(activitySource.includes('"Full diagnostic"'),
+  'Audit diagnostic card is missing');
+assert.ok(activitySource.includes('"/sdcard/Download/Latchkey/diagnostics/"'),
+  'Audit diagnostic report path is missing');
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('selftest ok');

@@ -22,6 +22,8 @@
     <string name="btn_view_log">View log</string>
     <string name="btn_export_log">Export log</string>
     <string name="btn_clear_log">Clear log</string>
+    <string name="btn_run_diagnostic">Run diagnostic</string>
+    <string name="diagnostic_not_run">YELLOW / NOT RUN</string>
     <string name="clear_log_title">Clear activity log?</string>
     <string name="clear_log_message">This deletes the stored activity log and cannot be undone.</string>
     <string name="pair_title">Pair an assistant</string>
