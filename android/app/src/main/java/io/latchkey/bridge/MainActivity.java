@@ -55,6 +55,9 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -185,6 +188,11 @@ public final class MainActivity extends Activity {
     private TextView auditSummary;
     private TextView auditText;
     private ScrollView auditScroll;
+    private Button diagnosticBtn;
+    private TextView diagnosticStatusPill;
+    private TextView diagnosticSummary;
+    private TextView diagnosticLastRun;
+    private String lastDiagnosticPath;
     private String lastAuditText;
 
     private String key = "";
@@ -680,6 +688,10 @@ public final class MainActivity extends Activity {
         LinearLayout events = auditViewerCard();
         makeCollapsible(auditAccordion, events, "Recent events", true);
         page.body.addView(events, topParams(14));
+        LinearLayout diagnostic = diagnosticCard();
+        makeCollapsible(auditAccordion, diagnostic, "Full diagnostic", false);
+        page.body.addView(Ui.section(this, "Diagnostics"), topParams(14));
+        page.body.addView(diagnostic, topParams(4));
         LinearLayout about = aboutCard();
         makeCollapsible(auditAccordion, about, "About LatchKey", false);
         page.body.addView(Ui.section(this, "About"), topParams(14));
@@ -1170,6 +1182,34 @@ public final class MainActivity extends Activity {
         clear.setOnClickListener(v -> clearLog());
         actions.addView(clear, new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1f));
         card.addView(actions);
+        return card;
+    }
+
+    private LinearLayout diagnosticCard() {
+        LinearLayout card = vcard(18, 17, Ui.card(this, Ui.CARD, Ui.BORDER, 20));
+        LinearLayout titleRow = row();
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(Ui.text(this, "Full diagnostic", 18f, Ui.TEXT, Ui.sansBold()),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        diagnosticStatusPill = Ui.pill(this, getString(R.string.diagnostic_not_run),
+                Ui.AMBER, Ui.withAlpha(Ui.AMBER, 18), Ui.withAlpha(Ui.AMBER, 62));
+        titleRow.addView(diagnosticStatusPill);
+        card.addView(titleRow);
+        diagnosticSummary = Ui.text(this, "No diagnostic has been run yet.", 12f,
+                Ui.MUTED, Ui.sans());
+        diagnosticSummary.setPadding(0, Ui.dp(this, 5), 0, 0);
+        card.addView(diagnosticSummary);
+        diagnosticLastRun = Ui.text(this, "Reports: /sdcard/Download/Latchkey/diagnostics/",
+                10.5f, Ui.FAINT, Ui.mono());
+        diagnosticLastRun.setPadding(0, Ui.dp(this, 7), 0, 0);
+        card.addView(diagnosticLastRun);
+        diagnosticBtn = Ui.button(this, getString(R.string.btn_run_diagnostic),
+                Ui.KIND_PRIMARY, Ui.TEAL, true);
+        diagnosticBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) { runFullDiagnostic(); }
+        });
+        card.addView(diagnosticBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 46), 0f));
         return card;
     }
 
@@ -3216,6 +3256,83 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("Close", null)
                 .show();
         EventLog.info("log", "view", "recent activity log viewed");
+    }
+
+    private void runFullDiagnostic() {
+        if (diagnosticBtn == null) return;
+        diagnosticBtn.setEnabled(false);
+        diagnosticSummary.setText("Running diagnostic\u2026");
+        final String tag = "v" + ServerRuntime.VERSION;
+        new Thread(new Runnable() {
+            public void run() {
+                final DiagnosticReport report = Diagnostics.run(MainActivity.this, tag);
+                writeDiagnosticReport(report);
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        String status = report.status();
+                        int color = "RED".equals(status) ? Ui.RED
+                                : ("GREEN".equals(status) ? Ui.GREEN : Ui.AMBER);
+                        Ui.setPill(diagnosticStatusPill, diagnosticStatusLabel(status),
+                                color, Ui.withAlpha(color, 18), Ui.withAlpha(color, 62));
+                        JSONObject counts = report.summary();
+                        diagnosticSummary.setText(counts.optInt("PASS") + " pass  \u00b7  "
+                                + counts.optInt("WARN") + " warn  \u00b7  "
+                                + counts.optInt("FAIL") + " fail  \u00b7  "
+                                + counts.optInt("AGENT-ONLY") + " agent-only");
+                        diagnosticLastRun.setText("Last: " + lastDiagnosticPath);
+                        diagnosticBtn.setEnabled(true);
+                        Toast.makeText(MainActivity.this,
+                                "Diagnostic " + status + " \u2022 " + lastDiagnosticPath,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }, "latchkey-diagnostic").start();
+    }
+
+    private String diagnosticStatusLabel(String status) {
+        if ("RED".equals(status)) return "RED / FAIL";
+        if ("GREEN".equals(status)) return "GREEN / PASS";
+        return "YELLOW / REVIEW";
+    }
+
+    private void writeDiagnosticReport(DiagnosticReport report) {
+        File directory = new File("/sdcard/Download/Latchkey/diagnostics/");
+        if (!directory.exists() && !directory.mkdirs()) {
+            lastDiagnosticPath = "could not create diagnostics directory";
+            return;
+        }
+        String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
+        String base = "diagnostic-v" + ServerRuntime.VERSION + "-" + stamp;
+        File json = new File(directory, base + ".json");
+        File markdown = new File(directory, base + ".md");
+        try {
+            OutputStreamWriter out = new OutputStreamWriter(
+                    new FileOutputStream(json), StandardCharsets.UTF_8);
+            try {
+                out.write(report.toJson().toString(2));
+            } finally {
+                out.close();
+            }
+            OutputStreamWriter text = new OutputStreamWriter(
+                    new FileOutputStream(markdown), StandardCharsets.UTF_8);
+            try {
+                text.write(report.toMarkdown());
+            } finally {
+                text.close();
+            }
+            for (File file : new File[]{json, markdown}) {
+                file.setReadable(false, false);
+                file.setWritable(false, false);
+                file.setReadable(true, true);
+                file.setWritable(true, true);
+            }
+            lastDiagnosticPath = json.getAbsolutePath();
+            EventLog.info("diagnostic", "run", report.status() + " report exported",
+                    Json.put(Json.obj(), "path", lastDiagnosticPath));
+        } catch (Exception failure) {
+            lastDiagnosticPath = "report export failed: " + failure.getMessage();
+        }
     }
 
     private void exportLog() {
