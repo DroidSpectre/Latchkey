@@ -141,6 +141,9 @@ public final class MainActivity extends Activity {
     // LAN
     private TextView pairHint;
     private Button pairBtn;
+    private TextView pairingStateText;
+    private Button pairingToggleBtn;
+    private Button cancelLinkBtn;
     private TextView lanStatusText;
     private TextView lanPeersText;
     private Button lanToggleBtn;
@@ -955,11 +958,36 @@ public final class MainActivity extends Activity {
         clientsText = Ui.text(this, getString(R.string.clients_none), 12f, Ui.VIOLET, Ui.sansMedium());
         clientsText.setPadding(0, Ui.dp(this, 12), 0, 0);
         card.addView(clientsText);
+        JSONObject initialPairingState = PairingManager.status(this);
+        pairingStateText = Ui.text(this, initialPairingState.optBoolean("enabled", true)
+                ? "Pairing open" : "Pairing closed", 11.5f, Ui.MUTED, Ui.sansMedium());
+        pairingStateText.setPadding(0, Ui.dp(this, 8), 0, 0);
+        card.addView(pairingStateText);
+        pairingToggleBtn = Ui.button(this, "Open pairing", Ui.KIND_SECONDARY, Ui.VIOLET, true);
+        pairingToggleBtn.setOnClickListener(v -> {
+            PairingManager.setEnabled(this, !PairingManager.isEnabled(this));
+            updatePairingState();
+        });
+        LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 40));
+        toggleParams.topMargin = Ui.dp(this, 8);
+        card.addView(pairingToggleBtn, toggleParams);
+        cancelLinkBtn = Ui.button(this, "Cancel link", Ui.KIND_MUTED, Ui.RED, true);
+        cancelLinkBtn.setOnClickListener(v -> {
+            PairingManager.cancelLink();
+            updatePairingState();
+            Toast.makeText(this, "Pairing link cancelled", Toast.LENGTH_SHORT).show();
+        });
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 40));
+        cancelParams.topMargin = Ui.dp(this, 6);
+        card.addView(cancelLinkBtn, cancelParams);
         pairBtn = Ui.button(this, getString(R.string.pair_btn), Ui.KIND_PRIMARY, Ui.VIOLET, true);
         pairBtn.setOnClickListener(v -> pairAssistant());
         LinearLayout.LayoutParams pairParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48));
         pairParams.topMargin = Ui.dp(this, 14);
         card.addView(pairBtn, pairParams);
+        updatePairingState();
         return card;
     }
 
@@ -2033,6 +2061,7 @@ public final class MainActivity extends Activity {
 
     private void refresh() {
         if (statusText == null) return;
+        updatePairingState();
         boolean running = ServerRuntime.running;
         boolean error = !running && ServerRuntime.lastError != null;
         int dot;
@@ -3029,6 +3058,24 @@ public final class MainActivity extends Activity {
         syncingSwitches = true;
         view.setChecked(checked);
         syncingSwitches = false;
+    }
+
+    private void updatePairingState() {
+        if (pairingStateText == null) return;
+        JSONObject state = PairingManager.status(this);
+        boolean enabled = state.optBoolean("enabled", true);
+        boolean active = state.optBoolean("active", false);
+        long remaining = state.optLong("remaining", 0L);
+        int failures = state.optInt("failures", 0);
+        String text = enabled ? "Pairing open" : "Pairing closed";
+        if (active) text += "  \u00b7  " + (remaining / 1000L) + "s left";
+        if (failures > 0) text += "  \u00b7  " + failures + " failed";
+        pairingStateText.setText(text);
+        Ui.styleButton(this, pairingToggleBtn, enabled ? "Close pairing" : "Open pairing",
+                enabled ? Ui.KIND_DANGER : Ui.KIND_SECONDARY,
+                enabled ? Ui.RED : Ui.VIOLET, true);
+        cancelLinkBtn.setEnabled(active);
+        pairBtn.setEnabled(enabled);
     }
 
     private void pairAssistant() {

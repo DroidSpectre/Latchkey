@@ -849,6 +849,23 @@ assert.match(rpcHandlerSource, /Policy\.allows/,
 assert.ok(clientsCardSource.includes('Policy'), 'clients card has no policy control');
 assert.ok(clientsCardSource.includes('Revoke'), 'clients card has no per-client Revoke');
 
+assert.match(pairingManagerSource, /static boolean isEnabled\(/,
+  'pairing lifecycle is missing');
+assert.match(pairingManagerSource, /static void setEnabled\(/,
+  'pairing lock control is missing');
+assert.match(pairingManagerSource, /static JSONObject status\(/,
+  'pairing status is missing');
+assert.match(pairingManagerSource, /static void cancelLink\(/,
+  'pairing cancel is missing');
+assert.match(pairingManagerSource, /PAIR_CLOSED/,
+  'closed pairing has no error code');
+const assistantCardSource = activitySource.split('private LinearLayout assistantCard()')[1]
+  .split('private LinearLayout btPairCard()')[0];
+assert.ok(assistantCardSource.includes('Pairing open'), 'assistant card has no open state');
+assert.ok(assistantCardSource.includes('Pairing closed'), 'assistant card has no closed state');
+assert.ok(assistantCardSource.includes('Cancel link'), 'assistant card has no Cancel link');
+assert.match(assistantCardSource, /status\(/, 'assistant card does not read pairing status');
+
 const eventLogSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'EventLog.java'), 'utf8');
 assert.match(eventLogSource, /entry\.put\("prev"/, 'log entries have no previous hash');
