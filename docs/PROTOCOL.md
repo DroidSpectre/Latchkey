@@ -55,6 +55,11 @@ continues to use `LATCHKEY/1` and needs no header.
 Client ids are chosen by the client (16 random bytes, lowercase hex). They are
 identifiers, not secrets.
 
+Each paired record carries a policy: `full` (default for legacy records),
+`read-only`, `no-delete`, or `no-proxy`. The server enforces the policy after
+decryption and before dispatch; a denied op returns `FORBIDDEN`. The pairing
+request may include `client.policy`; absent or unknown values map to `full`.
+
 ## Pairing
 
 `POST /pair` is a plaintext JSON exchange available only on the loopback
@@ -367,10 +372,18 @@ participating in the log), and the current log file inventory.
 Each entry carries its event time (`t`), `level`, `category` (`cat`), event
 name (`event`), free text message (`msg`), and up to `data` metadata only.
 Entries written by 1.0.5+ also carry the app version tag (`v`, for example
-`1.0.5+11`). No file contents or keys are logged. Each app process start
-records an `app/session` entry with versionName, versionCode, package, device
-model/manufacturer, Android release, and SDK; the first start after an update
-also records an `app/update` entry with the from/to versions.
+`1.0.5+11`). Entries written by 2.9.0+ also carry `prev` (previous chain hash)
+and `h` (SHA-256 of the canonical entry plus `prev`). No file contents or keys
+are logged. Each app process start records an `app/session` entry with
+versionName, versionCode, package, device model/manufacturer, Android release,
+and SDK; the first start after an update also records an `app/update` entry
+with the from/to versions.
+
+### `logs-verify`
+
+No parameters. Response: `ok`, `entries`, `firstBad` (zero-based index or -1),
+and `lastHash`. The server recomputes the hash chain from all log files oldest
+first; a tampered or truncated entry sets `ok` to false. CLI: `logs --verify`.
 
 ## Proxy operations and Bluetooth framing
 
