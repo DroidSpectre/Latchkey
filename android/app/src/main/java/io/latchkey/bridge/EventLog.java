@@ -15,6 +15,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -53,6 +54,7 @@ final class EventLog {
     private static File current;
     private static boolean initialized;
     private static boolean sessionLogged;
+    private static String lastHash;
     private static volatile String versionTag;
 
     private EventLog() {
@@ -75,6 +77,7 @@ final class EventLog {
             }
             initialized = true;
             loadRing();
+            lastHash = loadLastHash();
         }
     }
 
@@ -216,6 +219,14 @@ final class EventLog {
         }
 
         synchronized (LOCK) {
+            try {
+                String previous = lastHash == null ? "" : lastHash;
+                entry.put("prev", previous);
+                entry.put("h", hash(entry, previous));
+                lastHash = entry.optString("h");
+            } catch (Exception failure) {
+                return;
+            }
             addToRing(entry);
             if (!initialized || dir == null || current == null) {
                 Log.i(TAG, entry.toString());
@@ -240,6 +251,111 @@ final class EventLog {
         while (RING.size() > RING_SIZE) {
             RING.removeFirst();
         }
+    }
+
+    private static String canonical(JSONObject entry, String previous) {
+        JSONObject data = entry.optJSONObject("data");
+        return entry.optLong("t") + "|" + entry.optString("level") + "|"
+                + entry.optString("cat") + "|" + entry.optString("event") + "|"
+                + entry.optString("msg") + "|" + entry.optString("v") + "|"
+                + (data == null ? "" : data.toString()) + "|" + previous;
+    }
+
+    private static String hash(JSONObject entry, String previous) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(canonical(entry, previous).getBytes(StandardCharsets.UTF_8));
+        return hex(digest);
+    }
+
+    private static String hex(byte[] bytes) {
+        StringBuilder out = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) {
+            String part = Integer.toHexString(value & 0xff);
+            if (part.length() == 1) out.append('0');
+            out.append(part);
+        }
+        return out.toString();
+    }
+
+    private static String loadLastHash() {
+        if (dir == null) return null;
+        List<File> files = filesOldestFirst(dir);
+        for (int i = files.size() - 1; i >= 0; i--) {
+            BufferedReader reader = null;
+            try {
+                reader = new BufferedReader(new InputStreamReader(
+                        new FileInputStream(files.get(i)), StandardCharsets.UTF_8));
+                String line;
+                String found = null;
+                while ((line = reader.readLine()) != null) {
+                    if (line.length() == 0) continue;
+                    JSONObject entry = new JSONObject(line);
+                    if (entry.optString("h", "").length() > 0) found = entry.optString("h");
+                }
+                if (found != null) return found;
+            } catch (Exception ignored) {
+            } finally {
+                if (reader != null) {
+                    try { reader.close(); } catch (Exception ignored) { }
+                }
+            }
+        }
+        return null;
+    }
+
+    static JSONObject verifyChain(File base) {
+        JSONObject out = new JSONObject();
+        String previous = "";
+        int entries = 0;
+        int firstBad = -1;
+        String last = "";
+        List<File> files = filesOldestFirst(base == null ? dir : base);
+        for (File file : files) {
+            BufferedReader reader = null;
+            try {
+                reader = new BufferedReader(new InputStreamReader(
+                        new FileInputStream(file), StandardCharsets.UTF_8));
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (line.length() == 0) continue;
+                    JSONObject entry = new JSONObject(line);
+                    String declared = entry.optString("prev", "");
+                    String expected;
+                    try {
+                        expected = hash(entry, declared);
+                    } catch (Exception failure) {
+                        firstBad = entries;
+                        break;
+                    }
+                    if (!declared.equals(previous) || !expected.equals(entry.optString("h", ""))) {
+                        firstBad = entries;
+                        break;
+                    }
+                    previous = expected;
+                    last = expected;
+                    entries++;
+                }
+            } catch (Exception failure) {
+                firstBad = entries;
+            } finally {
+                if (reader != null) {
+                    try { reader.close(); } catch (Exception ignored) { }
+                }
+            }
+            if (firstBad >= 0) break;
+        }
+        try {
+            out.put("ok", firstBad < 0);
+            out.put("entries", entries);
+            out.put("firstBad", firstBad);
+            out.put("lastHash", last);
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    static JSONObject rpcVerify(JSONObject request) {
+        return verifyChain(dir);
     }
 
     private static void loadRing() {
@@ -492,6 +608,7 @@ final class EventLog {
                 }
             }
             RING.clear();
+            lastHash = null;
             JSONObject result = new JSONObject();
             try {
                 result.put("files", count);
@@ -504,18 +621,23 @@ final class EventLog {
     }
 
     private static List<File> filesOldestFirst() {
+        return filesOldestFirst(dir);
+    }
+
+    private static List<File> filesOldestFirst(File base) {
         List<File> files = new ArrayList<File>();
-        if (dir == null) {
+        if (base == null) {
             return files;
         }
         for (int i = MAX_ROTATED; i >= 1; i--) {
-            File file = new File(dir, CURRENT_NAME + "." + i);
+            File file = new File(base, CURRENT_NAME + "." + i);
             if (file.exists()) {
                 files.add(file);
             }
         }
-        if (current != null && current.exists()) {
-            files.add(current);
+        File active = new File(base, CURRENT_NAME);
+        if (active.exists()) {
+            files.add(active);
         }
         return files;
     }

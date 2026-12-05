@@ -179,6 +179,8 @@ final class RpcHandler {
                     response = EventLog.clear();
                 } else if ("logs".equals(op)) {
                     response = EventLog.rpc(request);
+                } else if ("logs-verify".equals(op)) {
+                    response = EventLog.rpcVerify(request);
                 } else {
                     response = api.handle(request);
                 }
