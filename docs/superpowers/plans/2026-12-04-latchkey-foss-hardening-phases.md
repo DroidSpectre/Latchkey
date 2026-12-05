@@ -107,7 +107,7 @@ In `tests/LogChainTest.java`, call `EventLog.initAt(temp)`, log three events, as
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `javac -source 8 -target 8 -cp /opt/android-sdk/platforms/android-35/android.jar -d /tmp/lk-logtest tests/LogChainTest.java $(find android/app/src/main/java -name '*.java')`
+Run: `javac -source 8 -target 8 -Xlint:-options -cp /opt/android-sdk/platforms/android-35/android.jar:/root/BuildKey/toolkit/lib/json.jar:libs/core-3.5.3.jar -d /tmp/lk-logtest tests/LogChainTest.java $(find android/app/src/main/java build/nogradle/gen -name '*.java')`
 Expected: FAIL because `verifyChain` is missing.
 
 - [ ] **Step 3: Implement the hash chain**
@@ -120,7 +120,7 @@ Add `prev` and `h` to each entry inside `log()`. Canonical hash input is `t|leve
 
 - [ ] **Step 5: Run tests**
 
-Run: `node tests/selftest.mjs`; then compile as in Step 2 and run `java -cp /tmp/lk-logtest LogChainTest`.
+Run: `node tests/selftest.mjs`; then compile as in Step 2 and run `java -cp /tmp/lk-logtest:/root/BuildKey/toolkit/lib/json.jar:/opt/android-sdk/platforms/android-35/android.jar io.latchkey.bridge.LogChainTest`.
 Expected: PASS.
 
 - [ ] **Step 6: Commit**

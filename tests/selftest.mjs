@@ -825,6 +825,20 @@ try {
   server.close();
 }
 
+const eventLogSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'EventLog.java'), 'utf8');
+const rpcHandlerSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'RpcHandler.java'), 'utf8');
+assert.match(eventLogSource, /entry\.put\("prev"/, 'log entries have no previous hash');
+assert.match(eventLogSource, /entry\.put\("h"/, 'log entries have no chain hash');
+assert.match(eventLogSource, /static JSONObject verifyChain\(File base\)/,
+  'log-chain verifier is missing');
+assert.match(rpcHandlerSource, /"logs-verify"\.equals\(op\)/,
+  'logs-verify RPC op is missing');
+assert.ok(fs.readFileSync(cli, 'utf8').includes('logs-verify'),
+  'logs --verify does not call the RPC op');
+console.log('tamper-evident log source checks ok');
+
 const releaseTestDir = fs.mkdtempSync(path.join(os.tmpdir(), 'latchkey-release-test-'));
 const signingKeyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'latchkey-signing-test-'));
 for (const name of ['payload.txt', 'toolbox.zip']) {

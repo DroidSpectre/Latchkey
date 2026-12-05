@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 41627,
-    "sha256": "4ccd4699cb38f5e7bf3248773d75cec69696004f71346431c4377840cc8899aa"
+    "size": 41749,
+    "sha256": "dfd1a95e96ccce438cf0060f4b67a80c8083849ced30d207b0ac2f322e32923f"
   },
   "endpoints": [
     {
@@ -153,12 +153,12 @@
     {
       "path": "SHA256SUMS",
       "size": 1025,
-      "sha256": "06ca4bce3c332973867021d4ae6406eea887c9d14654770d69e850101f5c0564"
+      "sha256": "b714bf90499840ebd6bd9a5277da5d602c8fef9592ceabc1a00daafbbbd2ba77"
     },
     {
       "path": "client/latchkey.mjs",
-      "size": 61842,
-      "sha256": "a26e323396a6678ec8c7b20a41b7c0c2906139bafa9f23a15af4479950fb0352"
+      "size": 62333,
+      "sha256": "37bbb1578d6ddcb4bc01455ecd80666b9886f82715f0b299e5e80b9b871d2663"
     },
     {
       "path": "micro-powers.json",

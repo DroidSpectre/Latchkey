@@ -1246,6 +1246,19 @@ async function commandFind(ctx, args) {
 }
 
 async function commandLogs(ctx, args) {
+  const verify = takeFlag(args, ['--verify']);
+  if (verify) {
+    if (args.length > 0) throw new Error('unexpected argument: ' + args[0]);
+    const result = await rpcCall(ctx, 'logs-verify', {});
+    if (ctx.json) {
+      printJson(result);
+      return;
+    }
+    const state = result.ok ? 'OK' : 'FAIL';
+    process.stdout.write(`log chain: ${state} • ${result.entries} entry(s)`
+      + ` • firstBad=${result.firstBad} • lastHash=${result.lastHash || '-'}\n`);
+    return;
+  }
   const clear = takeFlag(args, ['--clear']);
   if (clear) {
     if (args.length > 0) throw new Error('unexpected argument: ' + args[0]);
@@ -1411,7 +1424,7 @@ async function commandWelcome(ctx) {
     '  cp <from> <to> [--overwrite]',
     '  find <path> [--name text] [--glob pattern] [--max-depth N] [--limit N]',
     '               [--dirs-only|--files-only] [--hidden] [--case-sensitive]',
-    '  logs [--tail N] [--since ms] [--min-level LEVEL] [--cat name] [-o file]',
+    '  logs [--verify|--tail N|--since ms|--min-level LEVEL|--cat name] [-o file]',
     '                                    read the persistent activity log',
     '  welcome                          show a welcome page with app information',
     '',

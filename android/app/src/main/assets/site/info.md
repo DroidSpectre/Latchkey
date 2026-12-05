@@ -17,7 +17,7 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (40.7 KiB, SHA-256 `4ccd4699cb38f5e7bf3248773d75cec69696004f71346431c4377840cc8899aa`).
+Download `/toolbox.zip` (40.8 KiB, SHA-256 `dfd1a95e96ccce438cf0060f4b67a80c8083849ced30d207b0ac2f322e32923f`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
@@ -25,8 +25,8 @@ It extracts to `latchkey-toolbox/`.
 | `AGENT.md` | 7.1 KiB | `7cc38c024588daa5…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
 | `README.md` | 1.1 KiB | `75e6bb15d74ced78…` |
-| `SHA256SUMS` | 1.0 KiB | `06ca4bce3c332973…` |
-| `client/latchkey.mjs` | 60.4 KiB | `a26e323396a6678e…` |
+| `SHA256SUMS` | 1.0 KiB | `b714bf90499840eb…` |
+| `client/latchkey.mjs` | 60.9 KiB | `37bbb1578d6ddcb4…` |
 | `micro-powers.json` | 2.1 KiB | `482c137c2d0acfe7…` |
 | `micro-powers/SKILL.md` | 7.7 KiB | `af21fe1414d9e2f3…` |
 | `micro-powers/modules/micro-debug/SKILL.md` | 2.9 KiB | `085aef3685841994…` |
