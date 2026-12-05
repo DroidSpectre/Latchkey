@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { verifyRelease } from '../scripts/verify-release.mjs';
 
 const require = createRequire(import.meta.url);
 const child_process = require('child_process');
@@ -829,6 +830,89 @@ function chunkSizeFrom(args) {
   return Math.min(MAX_CHUNK, Math.max(64 * 1024, Math.floor(value)));
 }
 
+async function commandDoctor(ctx, args) {
+  if (args.length > 0) throw new Error('doctor takes no arguments');
+  const checks = [];
+  function record(name, state, detail) {
+    checks.push({ name, state, detail });
+  }
+  try {
+    const health = await getHealth(ctx.host, ctx.port);
+    record('reachability', health.ok ? 'PASS' : 'FAIL',
+      `latchkey ${safe(health.version)} on 127.0.0.1:${safe(health.port)}`);
+  } catch (error) {
+    record('reachability', 'FAIL', safe(error && error.message));
+  }
+  try {
+    const pong = await rpcCall(ctx, 'ping');
+    record('authentication', pong.ok ? 'PASS' : 'FAIL',
+      `key ${safe(pong.keyFingerprint)}`);
+  } catch (error) {
+    record('authentication', 'FAIL', safe(error && error.message));
+  }
+  try {
+    const info = await rpcCall(ctx, 'info');
+    record('device info', info.ok ? 'PASS' : 'FAIL',
+      `${safe(info.device && info.device.model)} ${safe(info.version)}`);
+  } catch (error) {
+    record('device info', 'FAIL', safe(error && error.message));
+  }
+  try {
+    const chain = await rpcCall(ctx, 'logs-verify', {});
+    record('log chain', chain.ok ? 'PASS' : 'FAIL',
+      `${safe(chain.entries)} entries, firstBad ${safe(chain.firstBad)}`);
+  } catch (error) {
+    record('log chain', 'FAIL', safe(error && error.message));
+  }
+  const cred = credentialsPath();
+  try {
+    const stat = fs.statSync(cred);
+    const mode = stat.mode & 0o777;
+    record('credentials', mode === 0o600 ? 'PASS' : 'WARN',
+      `${cred} mode ${mode.toString(8)}`);
+  } catch (error) {
+    record('credentials', 'FAIL', safe(error && error.message));
+  }
+  try {
+    const peers = await rpcCall({ ...ctx, lanPeer: undefined, btPeer: undefined }, 'lan-list');
+    record('peers', 'PASS', `${(peers.peers || []).length} LAN peer(s)`);
+  } catch (error) {
+    record('peers', 'WARN', safe(error && error.message));
+  }
+  try {
+    const releases = '/sdcard/Download/Latchkey/releases';
+    let chosen = '';
+    if (fs.existsSync(releases)) {
+      const dirs = fs.readdirSync(releases).filter(function (name) {
+        return fs.existsSync(path.join(releases, name, 'RELEASE.sig'));
+      }).sort().reverse();
+      if (dirs.length > 0) chosen = path.join(releases, dirs[0]);
+    }
+    if (!chosen) {
+      record('release signature', 'WARN', 'no signed release directory found');
+    } else {
+      const here = path.dirname(fileURLToPath(import.meta.url));
+      const publicKey = fs.readFileSync(path.join(here, '..', 'docs', 'release-public-key.pem'), 'utf8');
+      const result = verifyRelease(chosen, publicKey);
+      record('release signature', result.ok ? 'PASS' : 'FAIL',
+        result.ok ? path.basename(chosen) : safe(result.error));
+    }
+  } catch (error) {
+    record('release signature', 'WARN', safe(error && error.message));
+  }
+
+  const failures = checks.filter(function (check) { return check.state === 'FAIL'; }).length;
+  if (ctx.json) {
+    printJson({ checks, failures });
+  } else {
+    for (const check of checks) {
+      process.stdout.write(`${check.state}  ${check.name}  ${check.detail}\n`);
+    }
+    process.stdout.write(`${checks.length - failures}/${checks.length} checks passed\n`);
+  }
+  if (failures > 0) process.exitCode = 1;
+}
+
 async function commandHealth(ctx, args) {
   if (ctx.lanPeer || ctx.btPeer) {
     const result = await rpcCall(ctx, 'ping');
@@ -1464,6 +1548,7 @@ Pairing:
   (mode 0600). Later commands use it automatically.
 
 Commands:
+  doctor                            full local health and integrity check
   health                            plaintext reachability check (no key needed)
   ping                              authenticated round-trip
   info                              app, device, storage, roots, counters
@@ -1739,6 +1824,7 @@ async function main() {
   }
 
   switch (command) {
+    case 'doctor': await commandDoctor(ctx, rest); break;
     case 'health': await commandHealth(ctx, rest); break;
     case 'ping': await commandPing(ctx, rest); break;
     case 'info': await commandInfo(ctx, rest); break;

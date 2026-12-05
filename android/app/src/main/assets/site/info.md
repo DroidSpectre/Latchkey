@@ -17,7 +17,7 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (40.8 KiB, SHA-256 `9409d9bb708b7c659201ef553765ade7b34486aedbbd02bf2a29e823a42b1df4`).
+Download `/toolbox.zip` (43.3 KiB, SHA-256 `36c1bb29182dcfeb9d236423bcc65bc899f47961875b4e2f3f58135f2a2a8af4`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
@@ -25,15 +25,17 @@ It extracts to `latchkey-toolbox/`.
 | `AGENT.md` | 7.1 KiB | `7cc38c024588daa5…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
 | `README.md` | 1.1 KiB | `9bc94001114abc7e…` |
-| `SHA256SUMS` | 1.0 KiB | `66727200846a7fe2…` |
-| `client/latchkey.mjs` | 60.9 KiB | `37bbb1578d6ddcb4…` |
+| `SHA256SUMS` | 1.2 KiB | `39f9da7643bc2992…` |
+| `client/latchkey.mjs` | 64.2 KiB | `6c2682e677b55ba8…` |
+| `docs/release-public-key.pem` | 113 B | `508600266bbde61d…` |
 | `micro-powers.json` | 2.1 KiB | `482c137c2d0acfe7…` |
 | `micro-powers/SKILL.md` | 7.7 KiB | `af21fe1414d9e2f3…` |
 | `micro-powers/modules/micro-debug/SKILL.md` | 2.9 KiB | `085aef3685841994…` |
 | `micro-powers/modules/micro-deliver/SKILL.md` | 2.0 KiB | `1e45883227f13730…` |
 | `micro-powers/modules/micro-review/SKILL.md` | 2.6 KiB | `bf8737936add3d43…` |
 | `micro-powers/modules/micro-skill/SKILL.md` | 2.3 KiB | `8b0c2dd4c90c5f61…` |
-| `micro-powers/modules/micro-tdd/SKILL.md` | 2.2 KiB | `1f2e7998c3ba4a79…` | 
+| `micro-powers/modules/micro-tdd/SKILL.md` | 2.2 KiB | `1f2e7998c3ba4a79…` |
+| `scripts/verify-release.mjs` | 3.4 KiB | `ffdb87f1af3806a2…` | 
 
 ## Micro-powers
 

@@ -70,6 +70,7 @@ const expectedEntries = [
   'latchkey-toolbox/README.md',
   'latchkey-toolbox/SHA256SUMS',
   'latchkey-toolbox/client/latchkey.mjs',
+  'latchkey-toolbox/docs/release-public-key.pem',
   'latchkey-toolbox/micro-powers.json',
   'latchkey-toolbox/micro-powers/SKILL.md',
   'latchkey-toolbox/micro-powers/modules/micro-debug/SKILL.md',
@@ -77,6 +78,7 @@ const expectedEntries = [
   'latchkey-toolbox/micro-powers/modules/micro-review/SKILL.md',
   'latchkey-toolbox/micro-powers/modules/micro-skill/SKILL.md',
   'latchkey-toolbox/micro-powers/modules/micro-tdd/SKILL.md',
+  'latchkey-toolbox/scripts/verify-release.mjs',
 ];
 assert.deepEqual(zipEntries.slice().sort(), expectedEntries.slice().sort());
 const sums = execFileSync('unzip', ['-p', toolboxPath, 'latchkey-toolbox/SHA256SUMS'],
@@ -137,6 +139,11 @@ assert.ok(btTimeout >= 100000 && btTimeout <= 120000, 'Bluetooth RPC budget is o
 assert.ok(httpDeadline > btTimeout, 'HTTP deadline must exceed the Bluetooth RPC budget');
 assert.ok(fs.readFileSync(path.join(root, 'scripts', 'build-apk-nogradle.sh'), 'utf8')
   .includes('build-discovery.mjs'), 'build script does not generate discovery assets');
+assert.ok(clientSource.includes("case 'doctor'"), 'doctor command is missing');
+assert.ok(clientSource.includes('commandDoctor'), 'doctor handler is missing');
+assert.ok(clientSource.includes('credentials.json'), 'doctor does not check credentials');
+assert.ok(clientSource.includes('logs-verify'), 'doctor does not verify the log chain');
+assert.match(clientSource, /^\s+doctor\s+/m, 'doctor is not listed in --help');
 const activitySource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'MainActivity.java'), 'utf8');
 assert.doesNotMatch(activitySource,
@@ -874,6 +881,9 @@ assert.match(eventLogSource, /static JSONObject verifyChain\(File base\)/,
   'log-chain verifier is missing');
 assert.match(rpcHandlerSource, /"logs-verify"\.equals\(op\)/,
   'logs-verify RPC op is missing');
+assert.match(fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'LanStore.java'), 'utf8'),
+  /"logs-verify"\.equals\(op\)/, 'logs-verify is not allowed by the capability check');
 assert.ok(fs.readFileSync(cli, 'utf8').includes('logs-verify'),
   'logs --verify does not call the RPC op');
 console.log('tamper-evident log source checks ok');

@@ -131,6 +131,8 @@ function stage(rel, content) {
 stage('AGENT.md', read(path.join(agentDir, 'AGENT.md')));
 stage('BUILD.md', read(path.join(docsDir, 'BUILD_PIPELINE.md')));
 stage('client/latchkey.mjs', read(path.join(root, 'client', 'latchkey.mjs')));
+stage('scripts/verify-release.mjs', read(path.join(root, 'scripts', 'verify-release.mjs')));
+stage('docs/release-public-key.pem', read(path.join(root, 'docs', 'release-public-key.pem')));
 stage('micro-powers/SKILL.md', core.text);
 for (const module of modules) {
   stage(module.installPath, module.text);
