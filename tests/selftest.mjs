@@ -1003,6 +1003,30 @@ assert.match(diagnosticReportSource, /String toMarkdown\(\)/,
   'diagnostic Markdown renderer is missing');
 assert.match(diagnosticReportSource, /JSONObject summary\(\)/,
   'diagnostic summary is missing');
+const diagnosticsSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'Diagnostics.java'), 'utf8');
+for (const id of [
+  'build.version', 'build.signature',
+  'permission.files', 'permission.notifications', 'permission.battery',
+  'permission.nearby', 'permission.camera',
+  'key.legacy', 'key.keystore', 'pairing.clients', 'pairing.policy', 'pairing.state',
+  'server.running', 'server.loopback', 'server.health',
+  'crypto.roundtrip', 'crypto.fingerprint',
+  'rpc.ping', 'rpc.info', 'rpc.wrong_aad',
+  'fileapi.list', 'fileapi.protected', 'fileapi.android_data',
+  'fileapi.trash_root', 'fileapi.removable',
+  'explorer.prefs', 'explorer.rail_order',
+  'log.chain', 'log.private',
+  'peer.lan', 'peer.bt', 'peer.caps',
+  'assets.site', 'assets.toolbox', 'assets.public_key',
+  'diagnostics.mcp',
+]) {
+  assert.ok(diagnosticsSource.includes(id), 'in-app diagnostic is missing ' + id);
+}
+assert.match(diagnosticsSource, /DiagnosticReport\(/,
+  'in-app diagnostic engine is missing');
+assert.match(diagnosticReportSource, /static String redact\(/,
+  'diagnostic details have no redaction implementation');
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('selftest ok');

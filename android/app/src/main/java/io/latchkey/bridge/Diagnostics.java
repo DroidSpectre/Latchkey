@@ -1,0 +1,358 @@
+package io.latchkey.bridge;
+
+import android.Manifest;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.os.Build;
+import android.os.Environment;
+import android.os.PowerManager;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+final class Diagnostics {
+    private Diagnostics() {
+    }
+
+    static DiagnosticReport run(Context context, String tag) {
+        int code = 0;
+        try {
+            PackageInfo info = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0);
+            code = Build.VERSION.SDK_INT >= 28
+                    ? (int) info.getLongVersionCode() : info.versionCode;
+        } catch (Exception ignored) {
+        }
+        DiagnosticReport report = new DiagnosticReport(tag, code, ServerRuntime.VERSION);
+        checkBuild(context, report);
+        checkPermissions(context, report);
+        checkKeysAndPairing(context, report);
+        checkServer(context, report);
+        checkCryptoAndRpc(context, report);
+        checkFileApi(context, report);
+        checkExplorerPrefs(context, report);
+        checkLogs(context, report);
+        checkPeers(context, report);
+        checkAssets(context, report);
+        report.add("diagnostics.mcp", "MCP adapter", "AGENT-ONLY",
+                "run the CLI full-diagnostic for MCP checks");
+        return report;
+    }
+
+    private static void checkBuild(Context context, DiagnosticReport report) {
+        try {
+            PackageInfo info = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNATURES);
+            String version = info.versionName == null ? "" : info.versionName;
+            long code = Build.VERSION.SDK_INT >= 28
+                    ? info.getLongVersionCode() : info.versionCode;
+            boolean match = version.equals(ServerRuntime.VERSION);
+            report.add("build.version", "Build version", match ? "PASS" : "FAIL",
+                    "package " + version + " (" + code + ")");
+            Signature[] signatures = info.signatures;
+            String fingerprint = signatures == null || signatures.length == 0
+                    ? "" : sha256(signatures[0].toByteArray());
+            report.add("build.signature", "Signing certificate",
+                    fingerprint.length() > 0 ? "PASS" : "WARN",
+                    fingerprint.isEmpty() ? "no signature reported"
+                            : "SHA-256 " + fingerprint.substring(0, 16));
+        } catch (Exception failure) {
+            report.add("build.version", "Build version", "FAIL", message(failure));
+        }
+    }
+
+    private static void checkPermissions(Context context, DiagnosticReport report) {
+        boolean files = Build.VERSION.SDK_INT < 30
+                || android.os.Environment.isExternalStorageManager();
+        report.add("permission.files", "All-files access", files ? "PASS" : "WARN",
+                files ? "granted" : "not granted");
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        boolean notifications = manager == null || manager.areNotificationsEnabled();
+        report.add("permission.notifications", "Notifications",
+                notifications ? "PASS" : "WARN", notifications ? "enabled" : "disabled");
+        PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        boolean battery = power == null || power.isIgnoringBatteryOptimizations(
+                context.getPackageName());
+        report.add("permission.battery", "Battery exemption", battery ? "PASS" : "WARN",
+                battery ? "exempt" : "not exempt");
+        boolean nearby = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                == PackageManager.PERMISSION_GRANTED;
+        report.add("permission.nearby", "Nearby devices", nearby ? "PASS" : "WARN",
+                nearby ? "granted" : "not granted");
+        boolean camera = context.checkSelfPermission(Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+        report.add("permission.camera", "Camera for QR", camera ? "PASS" : "WARN",
+                camera ? "granted" : "not granted");
+    }
+
+    private static void checkKeysAndPairing(Context context, DiagnosticReport report) {
+        boolean persisted = KeyStoreManager.isPersisted();
+        report.add("key.legacy", "Legacy key", persisted ? "PASS" : "WARN",
+                KeyStoreManager.storageWarning());
+        report.add("key.keystore", "Keystore wrapper", persisted ? "PASS" : "WARN",
+                persisted ? "wrapped" : "session-only");
+        int clients = PairStore.count(context);
+        report.add("pairing.clients", "Paired clients", clients <= 8 ? "PASS" : "FAIL",
+                clients + " client(s)");
+        int full = 0;
+        int restricted = 0;
+        for (PairStore.Client client : PairStore.list(context)) {
+            if (client.policy == PairStore.Policy.FULL) full++;
+            else restricted++;
+        }
+        report.add("pairing.policy", "Client policies", "PASS",
+                full + " full, " + restricted + " restricted");
+        JSONObject state = PairingManager.status(context);
+        boolean open = state.optBoolean("enabled", true);
+        boolean active = state.optBoolean("active", false);
+        report.add("pairing.state", "Pairing state", "PASS",
+                (open ? "open" : "closed") + (active ? ", link active" : ""));
+    }
+
+    private static void checkServer(Context context, DiagnosticReport report) {
+        boolean running = ServerRuntime.running;
+        report.add("server.running", "Loopback server", running ? "PASS" : "WARN",
+                running ? "running" : "stopped");
+        int port = ServerRuntime.port;
+        boolean loopback = port == 39401 || port == 39402 || port == 39408
+                || port == 39409 || port == 39410;
+        report.add("server.loopback", "Loopback port", loopback ? "PASS" : "FAIL",
+                "127.0.0.1:" + port);
+        if (!running) {
+            report.add("server.health", "Health route", "SKIP", "server is stopped");
+            return;
+        }
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(
+                    "http://127.0.0.1:" + port + "/health").openConnection();
+            connection.setConnectTimeout(1000);
+            connection.setReadTimeout(1000);
+            int status = connection.getResponseCode();
+            report.add("server.health", "Health route", status == 200 ? "PASS" : "FAIL",
+                    "HTTP " + status);
+        } catch (Exception failure) {
+            report.add("server.health", "Health route", "FAIL", message(failure));
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static void checkCryptoAndRpc(Context context, DiagnosticReport report) {
+        try {
+            String encoded = KeyStoreManager.getOrCreateKey(context);
+            byte[] key = Crypto.decodeKey(encoded);
+            byte[] blob = Crypto.encrypt(key, Crypto.AAD, "diagnostic".getBytes(
+                    StandardCharsets.UTF_8));
+            byte[] plain = Crypto.decrypt(key, blob);
+            boolean roundTrip = "diagnostic".equals(new String(plain, StandardCharsets.UTF_8));
+            report.add("crypto.roundtrip", "AES-GCM round trip",
+                    roundTrip ? "PASS" : "FAIL", roundTrip ? "encrypted and decrypted" : "mismatch");
+            String fingerprint = Crypto.fingerprint(key);
+            report.add("crypto.fingerprint", "Key fingerprint",
+                    fingerprint != null && fingerprint.length() == 16 ? "PASS" : "FAIL",
+                    "SHA-256 " + fingerprint);
+            Arrays.fill(plain, (byte) 0);
+            Arrays.fill(blob, (byte) 0);
+
+            RpcHandler handler = new RpcHandler(context, key, fingerprint);
+            report.add("rpc.ping", "RPC ping", rpcCheck(handler, key, "ping") ? "PASS" : "FAIL",
+                    "direct encrypted round trip");
+            report.add("rpc.info", "RPC info", rpcCheck(handler, key, "info") ? "PASS" : "FAIL",
+                    "direct encrypted round trip");
+            boolean wrongAadRejected = false;
+            try {
+                String request = request("ping");
+                byte[] bad = Crypto.encrypt(key, "WRONG/AAD",
+                        request.getBytes(StandardCharsets.UTF_8));
+                handler.handle(bad);
+            } catch (RpcHandler.AuthException expected) {
+                wrongAadRejected = true;
+            }
+            report.add("rpc.wrong_aad", "Wrong AAD rejection",
+                    wrongAadRejected ? "PASS" : "FAIL",
+                    wrongAadRejected ? "rejected" : "accepted");
+            Arrays.fill(key, (byte) 0);
+        } catch (Exception failure) {
+            report.add("crypto.roundtrip", "AES-GCM round trip", "FAIL", message(failure));
+        }
+    }
+
+    private static boolean rpcCheck(RpcHandler handler, byte[] key, String op) throws Exception {
+        String request = request(op);
+        byte[] blob = Crypto.encrypt(key, Crypto.AAD,
+                request.getBytes(StandardCharsets.UTF_8));
+        RpcHandler.Result result = handler.handle(blob);
+        byte[] response = Crypto.decrypt(key, result.body);
+        JSONObject json = new JSONObject(new String(response, StandardCharsets.UTF_8));
+        Arrays.fill(response, (byte) 0);
+        return result.ok && json.optBoolean("ok", false) && op.equals(result.op);
+    }
+
+    private static String request(String op) {
+        JSONObject request = new JSONObject();
+        try {
+            request.put("v", 1);
+            request.put("id", UUID.randomUUID().toString());
+            request.put("ts", System.currentTimeMillis());
+            request.put("op", op);
+        } catch (Exception ignored) {
+        }
+        return request.toString();
+    }
+
+    private static void checkFileApi(Context context, DiagnosticReport report) {
+        try {
+            String encoded = KeyStoreManager.getOrCreateKey(context);
+            byte[] key = Crypto.decodeKey(encoded);
+            String fingerprint = Crypto.fingerprint(key);
+            FileApi api = new FileApi(context, fingerprint);
+            String shared = Environment.getExternalStorageDirectory().getAbsolutePath();
+            JSONObject list = new JSONObject();
+            list.put("v", 1);
+            list.put("op", "list");
+            list.put("path", shared);
+            list.put("limit", 1);
+            JSONObject result = api.handle(list);
+            report.add("fileapi.list", "Shared storage listing",
+                    result.optJSONArray("entries") != null ? "PASS" : "FAIL",
+                    result.optInt("total") + " entries reported");
+            Arrays.fill(key, (byte) 0);
+
+            boolean immutable = arrayContains("IMMUTABLE_ROOTS", "/");
+            boolean force = arrayContains("FORCE_ROOTS", "/sdcard/Android");
+            boolean writeDenied = arrayContains("WRITE_DENY_PREFIXES", "/data");
+            report.add("fileapi.protected", "Protected roots",
+                    immutable && force ? "PASS" : "FAIL",
+                    "immutable=" + immutable + ", force=" + force);
+            report.add("fileapi.android_data", "Android/data write deny",
+                    writeDenied ? "PASS" : "FAIL", "writeDeny=/data");
+        } catch (Exception failure) {
+            report.add("fileapi.list", "Shared storage listing", "FAIL", message(failure));
+        }
+        File shared = Environment.getExternalStorageDirectory();
+        File trash = new File(new File(shared, "Android"), ".Trash");
+        report.add("fileapi.trash_root", "Device trash root",
+                trash.isDirectory() ? "PASS" : "WARN",
+                trash.isDirectory() ? "found" : "not present");
+        List<String> roots = RemovableStore.roots(context);
+        report.add("fileapi.removable", "Removable storage", "PASS",
+                roots.size() + " public root(s)");
+    }
+
+    private static boolean arrayContains(String field, String value) {
+        try {
+            Field member = FileApi.class.getDeclaredField(field);
+            member.setAccessible(true);
+            String[] values = (String[]) member.get(null);
+            return Arrays.asList(values).contains(value);
+        } catch (Exception failure) {
+            return false;
+        }
+    }
+
+    private static void checkExplorerPrefs(Context context, DiagnosticReport report) {
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "latchkey_ui", Context.MODE_PRIVATE);
+        boolean hidden = prefs.getBoolean("files_show_hidden", false);
+        String sort = prefs.getString("files_sort_mode", "name_asc");
+        String view = prefs.getString("files_view_mode", "list");
+        boolean validSort = Arrays.asList("none", "name_asc", "name_desc", "size_asc",
+                "size_desc", "date_asc", "date_desc", "type_asc", "type_desc").contains(sort);
+        boolean validView = "list".equals(view) || "grid".equals(view);
+        report.add("explorer.prefs", "Explorer preferences",
+                validSort && validView ? "PASS" : "FAIL",
+                "hidden=" + hidden + ", sort=" + sort + ", view=" + view);
+        report.add("explorer.rail_order", "Explorer rail order", "WARN",
+                "order is pinned by selftest source checks");
+    }
+
+    private static void checkLogs(Context context, DiagnosticReport report) {
+        JSONObject chain = EventLog.verifyChain(context.getFilesDir());
+        report.add("log.chain", "Activity log chain",
+                chain.optBoolean("ok", false) ? "PASS" : "FAIL",
+                chain.optInt("entries") + " entries");
+        File privateLog = new File(context.getFilesDir(), "events.log");
+        File sharedLog = new File(Environment.getExternalStorageDirectory(),
+                "Latchkey/events.log");
+        report.add("log.private", "Private log storage",
+                privateLog.exists() && !sharedLog.exists() ? "PASS" : "WARN",
+                "app-private events.log");
+    }
+
+    private static void checkPeers(Context context, DiagnosticReport report) {
+        boolean lanEnabled = LatchkeyService.lanEnabled(context);
+        List<LanStore.Peer> lan = LanStore.list(context);
+        report.add("peer.lan", "LAN peers", "PASS",
+                (lanEnabled ? "enabled" : "disabled") + ", " + lan.size() + " peer(s)");
+        List<BtPeerStore.Peer> bt = BtPeerStore.list(context);
+        report.add("peer.bt", "Bluetooth peers", "PASS", bt.size() + " peer(s)");
+        int invalid = 0;
+        for (LanStore.Peer peer : lan) {
+            if (peer.caps != PeerCaps.ALL && peer.caps <= 0) invalid++;
+        }
+        for (BtPeerStore.Peer peer : bt) {
+            if (peer.caps != PeerCaps.ALL && peer.caps <= 0) invalid++;
+        }
+        report.add("peer.caps", "Peer capabilities", invalid == 0 ? "PASS" : "FAIL",
+                invalid + " invalid mask(s)");
+    }
+
+    private static void checkAssets(Context context, DiagnosticReport report) {
+        report.add("assets.site", "Discovery site",
+                assetExists(context, AgentAssets.SITE_INDEX_ASSET)
+                        && assetExists(context, AgentAssets.SITE_JSON_ASSET) ? "PASS" : "FAIL",
+                "index.html + info.json");
+        report.add("assets.toolbox", "Toolbox archive",
+                assetExists(context, AgentAssets.TOOLBOX_ASSET) ? "PASS" : "FAIL",
+                "toolbox.zip");
+        report.add("assets.public_key", "Release public key",
+                assetExists(context, "docs/release-public-key.pem") ? "PASS" : "WARN",
+                "docs/release-public-key.pem");
+    }
+
+    private static boolean assetExists(Context context, String name) {
+        InputStream stream = null;
+        try {
+            stream = context.getAssets().open(name);
+            return true;
+        } catch (Exception failure) {
+            return false;
+        } finally {
+            if (stream != null) {
+                try { stream.close(); } catch (Exception ignored) { }
+            }
+        }
+    }
+
+    private static String sha256(byte[] data) throws Exception {
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(data);
+        StringBuilder out = new StringBuilder(hash.length * 2);
+        for (byte value : hash) {
+            String part = Integer.toHexString(value & 0xff);
+            if (part.length() == 1) out.append('0');
+            out.append(part);
+        }
+        return out.toString();
+    }
+
+    private static String message(Throwable failure) {
+        String text = failure.getMessage();
+        return text == null || text.length() == 0
+                ? failure.getClass().getSimpleName() : text;
+    }
+}
