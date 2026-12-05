@@ -29,15 +29,17 @@ final class BtPeerStore {
         final String clientId;
         final String fingerprint;
         final long created;
+        final int caps;
 
         Peer(String id, String name, String address, String clientId,
-             String fingerprint, long created) {
+             String fingerprint, long created, int caps) {
             this.id = id;
             this.name = name;
             this.address = address;
             this.clientId = clientId;
             this.fingerprint = fingerprint;
             this.created = created;
+            this.caps = caps;
         }
     }
 
@@ -48,6 +50,11 @@ final class BtPeerStore {
     private static final Object LOCK = new Object();
 
     private BtPeerStore() {
+    }
+
+    private static int migrateCaps(JSONObject record) {
+        int caps = record.optInt("caps", PeerCaps.ALL);
+        return caps == 15 ? PeerCaps.ALL : caps;
     }
 
     static List<Peer> list(Context context) {
@@ -62,7 +69,7 @@ final class BtPeerStore {
                         record.optString("address", ""),
                         record.optString("clientId", ""),
                         record.optString("fp", ""),
-                        record.optLong("created", 0L)));
+                        record.optLong("created", 0L), migrateCaps(record)));
             }
             return out;
         }
@@ -111,6 +118,7 @@ final class BtPeerStore {
             record.put("clientId", clientId);
             record.put("fp", fingerprint == null ? "" : fingerprint);
             record.put("created", System.currentTimeMillis());
+            record.put("caps", PeerCaps.ALL);
             record.put("blob", wrapped);
             next.put(record);
             if (!context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -119,7 +127,7 @@ final class BtPeerStore {
             }
             EventLog.info("bluetooth", "peer-paired", "paired with Bluetooth phone " + name);
             return new Peer(id, name, BtBindingStore.normalize(address), clientId,
-                    fingerprint, record.optLong("created", 0L));
+                    fingerprint, record.optLong("created", 0L), PeerCaps.ALL);
         }
     }
 
@@ -140,9 +148,36 @@ final class BtPeerStore {
                         record.optString("address", ""),
                         record.optString("clientId", ""),
                         record.optString("fp", ""),
-                        record.optLong("created", 0L));
+                        record.optLong("created", 0L), migrateCaps(record));
             }
             return null;
+        }
+    }
+
+    static boolean setCaps(Context context, String id, int caps) {
+        if (id == null) return false;
+        int chosen = caps;
+        if (chosen == 15) chosen = PeerCaps.ALL;
+        synchronized (LOCK) {
+            JSONArray peers = read(context);
+            for (int i = 0; i < peers.length(); i++) {
+                JSONObject record = peers.optJSONObject(i);
+                if (record == null || !id.equals(record.optString("id", ""))) continue;
+                try {
+                    record.put("caps", chosen);
+                    peers.put(i, record);
+                } catch (Exception failure) {
+                    return false;
+                }
+                if (!context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                        .edit().putString(PREF_PEERS, peers.toString()).commit()) {
+                    return false;
+                }
+                EventLog.info("bluetooth", "caps",
+                        "Bluetooth peer " + id + " capabilities: " + PeerCaps.label(chosen));
+                return true;
+            }
+            return false;
         }
     }
 

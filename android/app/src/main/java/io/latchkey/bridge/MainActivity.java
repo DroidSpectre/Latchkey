@@ -815,6 +815,19 @@ public final class MainActivity extends Activity {
             });
             row.addView(copy, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            Button caps = Ui.button(this, "Caps: " + PeerCaps.label(peer.caps),
+                    Ui.KIND_SECONDARY, Ui.TEAL, true);
+            caps.setOnClickListener(v -> {
+                int next;
+                if (peer.caps == PeerCaps.ALL) next = PeerCaps.CAP_READ;
+                else if (peer.caps == PeerCaps.CAP_READ) {
+                    next = PeerCaps.CAP_READ | PeerCaps.CAP_WRITE;
+                } else next = PeerCaps.ALL;
+                LanStore.setCaps(this, peer.id, peer.dir, next);
+                refresh();
+            });
+            row.addView(caps, new LinearLayout.LayoutParams(
+                    Ui.dp(this, 128), Ui.dp(this, 38)));
             Button revoke = Ui.button(this, "Revoke", Ui.KIND_DANGER, Ui.RED, true);
             revoke.setContentDescription("Revoke LAN peer " + peer.name);
             revoke.setOnClickListener(v -> revokeLanPeer(peer));
@@ -2904,6 +2917,20 @@ public final class MainActivity extends Activity {
             }
         });
         row.addView(copy, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button caps = Ui.button(this, "Caps: " + PeerCaps.label(peer.caps),
+                Ui.KIND_SECONDARY, Ui.TEAL, true);
+        caps.setOnClickListener(v -> {
+            int next;
+            if (peer.caps == PeerCaps.ALL) next = PeerCaps.CAP_READ;
+            else if (peer.caps == PeerCaps.CAP_READ) {
+                next = PeerCaps.CAP_READ | PeerCaps.CAP_WRITE;
+            } else next = PeerCaps.ALL;
+            BtPeerStore.setCaps(this, peer.id, next);
+            refreshBluetoothPeers();
+            refresh();
+        });
+        row.addView(caps, new LinearLayout.LayoutParams(
+                Ui.dp(this, 128), Ui.dp(this, 38)));
 
         row.addView(Ui.icon(this, R.drawable.ic_chevron, Ui.FAINT, 15),
                 new LinearLayout.LayoutParams(Ui.dp(this, 15), Ui.dp(this, 15)));
