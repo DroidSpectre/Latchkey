@@ -308,6 +308,7 @@ final class EventLog {
         String previous = "";
         int entries = 0;
         int firstBad = -1;
+        boolean started = false;
         String last = "";
         List<File> files = filesOldestFirst(base == null ? dir : base);
         for (File file : files) {
@@ -319,6 +320,15 @@ final class EventLog {
                 while ((line = reader.readLine()) != null) {
                     if (line.length() == 0) continue;
                     JSONObject entry = new JSONObject(line);
+                    String declaredHash = entry.optString("h", "");
+                    if (declaredHash.length() == 0) {
+                        if (started) {
+                            firstBad = entries;
+                            break;
+                        }
+                        continue;
+                    }
+                    started = true;
                     String declared = entry.optString("prev", "");
                     String expected;
                     try {
@@ -327,7 +337,7 @@ final class EventLog {
                         firstBad = entries;
                         break;
                     }
-                    if (!declared.equals(previous) || !expected.equals(entry.optString("h", ""))) {
+                    if (!declared.equals(previous) || !expected.equals(declaredHash)) {
                         firstBad = entries;
                         break;
                     }
