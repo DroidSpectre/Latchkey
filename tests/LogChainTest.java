@@ -32,6 +32,22 @@ public final class LogChainTest {
         JSONObject afterClear = EventLog.verifyChain(base);
         check(afterClear.optBoolean("ok"), "cleared log should start a fresh chain");
 
+        List<String> fresh = Files.readAllLines(current.toPath(), StandardCharsets.UTF_8);
+        fresh.add(0, "{\"t\":1,\"level\":\"INFO\",\"cat\":\"legacy\","
+                + "\"event\":\"old\",\"msg\":\"legacy\"}");
+        Files.write(current.toPath(), fresh, StandardCharsets.UTF_8);
+        JSONObject withLegacyPrefix = EventLog.verifyChain(base);
+        check(withLegacyPrefix.optBoolean("ok"),
+                "legacy unlinked prefix should be ignored");
+
+        List<String> withSuffix = Files.readAllLines(current.toPath(), StandardCharsets.UTF_8);
+        withSuffix.add("{\"t\":2,\"level\":\"INFO\",\"cat\":\"legacy\","
+                + "\"event\":\"old\",\"msg\":\"legacy\"}");
+        Files.write(current.toPath(), withSuffix, StandardCharsets.UTF_8);
+        JSONObject withLegacySuffix = EventLog.verifyChain(base);
+        check(!withLegacySuffix.optBoolean("ok"),
+                "legacy line after hashed entries should be reported");
+
         System.out.println("log chain verification ok");
     }
 
