@@ -159,6 +159,12 @@ final class RpcHandler {
                 throw new RpcError("BAD_CLOCK", "request timestamp outside allowed window");
             }
             remember(id);
+            if (!lan && !bluetooth && clientId != null && clientId.length() > 0
+                    && !PairStore.Policy.allows(PairStore.getPolicy(context, clientId), op)) {
+                EventLog.warn("auth", "policy-denied",
+                        "client " + clientId + " denied op " + op);
+                throw new RpcError("FORBIDDEN", "operation not permitted for this client");
+            }
 
             JSONObject response;
             boolean remote = lan || bluetooth;

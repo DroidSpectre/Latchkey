@@ -107,6 +107,7 @@ final class PairingManager {
         String token;
         String clientId;
         String clientName;
+        int policy = PairStore.Policy.FULL;
         try {
             JSONObject request = new JSONObject(body);
             if (request.optInt("v", 0) != 1) {
@@ -130,6 +131,7 @@ final class PairingManager {
                 return error(400, "BAD_CLIENT", "invalid client id", remote);
             }
             clientName = sanitizeName(client.optString("name", "Assistant"));
+            policy = PairStore.Policy.parse(client.optString("policy", "full"));
         } catch (Exception failure) {
             return error(400, "BAD_REQUEST", "invalid pairing request", remote);
         }
@@ -182,7 +184,7 @@ final class PairingManager {
             failures = 0;
             lockoutUntil = 0L;
             try {
-                issued = PairStore.issue(context, clientId, clientName);
+                issued = PairStore.issue(context, clientId, clientName, policy);
             LatchkeyService.refreshNotification(context);
             } catch (PairStore.TooManyClientsException limit) {
                 Arrays.fill(incomingHash, (byte) 0);

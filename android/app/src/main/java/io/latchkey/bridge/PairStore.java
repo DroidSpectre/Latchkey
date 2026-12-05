@@ -44,6 +44,49 @@ final class PairStore {
         }
     }
 
+    static final class Policy {
+        static final int FULL = 0;
+        static final int READ_ONLY = 1;
+        static final int NO_DELETE = 2;
+        static final int NO_PROXY = 3;
+
+        private Policy() {
+        }
+
+        static int parse(String value) {
+            if ("read-only".equals(value)) return READ_ONLY;
+            if ("no-delete".equals(value)) return NO_DELETE;
+            if ("no-proxy".equals(value)) return NO_PROXY;
+            return FULL;
+        }
+
+        static int validate(int value) {
+            return value == READ_ONLY || value == NO_DELETE || value == NO_PROXY
+                    ? value : FULL;
+        }
+
+        static String label(int value) {
+            if (value == READ_ONLY) return "Read only";
+            if (value == NO_DELETE) return "No delete";
+            if (value == NO_PROXY) return "No proxy";
+            return "Full";
+        }
+
+        static boolean allows(int value, String op) {
+            int policy = validate(value);
+            if (policy == FULL) return true;
+            if (policy == READ_ONLY) {
+                return "info".equals(op) || "ping".equals(op) || "health".equals(op)
+                        || "ls".equals(op) || "stat".equals(op) || "find".equals(op)
+                        || "hash".equals(op) || "logs".equals(op) || "logs-verify".equals(op);
+            }
+            if (policy == NO_DELETE) {
+                return !"rm".equals(op) && !"delete".equals(op);
+            }
+            return !op.startsWith("lan-") && !op.startsWith("bt-");
+        }
+    }
+
     static final class TooManyClientsException extends Exception {
         TooManyClientsException() {
             super("the paired-client limit has been reached");
@@ -55,12 +98,14 @@ final class PairStore {
         final String name;
         final String fingerprint;
         final long createdAt;
+        final int policy;
 
-        Client(String id, String name, String fingerprint, long createdAt) {
+        Client(String id, String name, String fingerprint, long createdAt, int policy) {
             this.id = id;
             this.name = name;
             this.fingerprint = fingerprint;
             this.createdAt = createdAt;
+            this.policy = policy;
         }
     }
 
@@ -93,6 +138,12 @@ final class PairStore {
     }
 
     static Issued issue(Context context, String clientId, String name) throws Exception {
+        return issue(context, clientId, name, Policy.FULL);
+    }
+
+    static Issued issue(Context context, String clientId, String name, int policy)
+            throws Exception {
+        int chosen = Policy.validate(policy);
         synchronized (LOCK) {
             JSONArray clients = load(context);
             int existingIndex = -1;
@@ -116,6 +167,7 @@ final class PairStore {
                 record.put("id", clientId);
                 record.put("name", name);
                 record.put("fp", fingerprint);
+                record.put("policy", chosen);
                 boolean rotated = existingIndex >= 0;
                 if (rotated) {
                     JSONObject previous = clients.optJSONObject(existingIndex);
@@ -138,7 +190,8 @@ final class PairStore {
                 }
                 EventLog.info("pair", rotated ? "rotated" : "issued",
                         (rotated ? "rotated the client key for " : "issued a client key for ")
-                                + name + " (" + clientId + ")");
+                                + name + " (" + clientId + ") with "
+                                + Policy.label(chosen) + " policy");
                 return new Issued(clientId, name, key, fingerprint);
             } catch (Exception failure) {
                 Arrays.fill(key, (byte) 0);
@@ -169,6 +222,64 @@ final class PairStore {
         }
     }
 
+    static int getPolicy(Context context, String clientId) {
+        synchronized (LOCK) {
+            JSONArray clients = load(context);
+            for (int i = 0; i < clients.length(); i++) {
+                JSONObject record = clients.optJSONObject(i);
+                if (record != null && clientId.equals(record.optString("id", ""))) {
+                    return Policy.validate(record.optInt("policy", Policy.FULL));
+                }
+            }
+            return Policy.FULL;
+        }
+    }
+
+    static boolean setPolicy(Context context, String clientId, int policy) {
+        int chosen = Policy.validate(policy);
+        synchronized (LOCK) {
+            JSONArray clients = load(context);
+            for (int i = 0; i < clients.length(); i++) {
+                JSONObject record = clients.optJSONObject(i);
+                if (record == null || !clientId.equals(record.optString("id", ""))) continue;
+                try {
+                    record.put("policy", chosen);
+                    clients.put(i, record);
+                } catch (Exception failure) {
+                    return false;
+                }
+                SharedPreferences prefs = context.getSharedPreferences(
+                        PREFS, Context.MODE_PRIVATE);
+                if (!prefs.edit().putString(PREF_CLIENTS, clients.toString()).commit()) {
+                    return false;
+                }
+                EventLog.info("pair", "policy",
+                        "client " + clientId + " policy changed to " + Policy.label(chosen));
+                return true;
+            }
+            return false;
+        }
+    }
+
+    static boolean revokeOne(Context context, String clientId) {
+        synchronized (LOCK) {
+            JSONArray clients = load(context);
+            for (int i = 0; i < clients.length(); i++) {
+                JSONObject record = clients.optJSONObject(i);
+                if (record == null || !clientId.equals(record.optString("id", ""))) continue;
+                clients.remove(i);
+                SharedPreferences prefs = context.getSharedPreferences(
+                        PREFS, Context.MODE_PRIVATE);
+                if (!prefs.edit().putString(PREF_CLIENTS, clients.toString()).commit()) {
+                    return false;
+                }
+                EventLog.warn("pair", "revoked", "revoked paired client " + clientId);
+                return true;
+            }
+            return false;
+        }
+    }
+
     static List<Client> list(Context context) {
         synchronized (LOCK) {
             List<Client> out = new ArrayList<Client>();
@@ -181,7 +292,8 @@ final class PairStore {
                 out.add(new Client(record.optString("id", ""),
                         record.optString("name", "Assistant"),
                         record.optString("fp", ""),
-                        record.optLong("created", 0L)));
+                        record.optLong("created", 0L),
+                        Policy.validate(record.optInt("policy", Policy.FULL))));
             }
             return out;
         }
