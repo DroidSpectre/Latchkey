@@ -825,10 +825,32 @@ try {
   server.close();
 }
 
-const eventLogSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
-  'java', 'io', 'latchkey', 'bridge', 'EventLog.java'), 'utf8');
 const rpcHandlerSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'RpcHandler.java'), 'utf8');
+const pairStoreSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'PairStore.java'), 'utf8');
+const pairingManagerSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'PairingManager.java'), 'utf8');
+const clientsCardSource = activitySource.split('private LinearLayout clientsCard()')[1]
+  .split('private LinearLayout keyCard()')[0];
+assert.match(pairStoreSource, /static final class Policy/,
+  'per-client policy is missing');
+assert.match(pairStoreSource, /FULL\s*=\s*0/, 'FULL policy constant is missing');
+assert.match(pairStoreSource, /static int getPolicy\(/, 'getPolicy is missing');
+assert.match(pairStoreSource, /static boolean setPolicy\(/, 'setPolicy is missing');
+assert.match(pairStoreSource, /static boolean revokeOne\(/, 'revokeOne is missing');
+assert.match(pairStoreSource, /static boolean allows\(/, 'Policy.allows is missing');
+assert.match(pairStoreSource, /optInt\("policy",\s*Policy\.FULL\)/,
+  'legacy clients do not migrate to FULL');
+assert.match(pairingManagerSource, /optString\("policy"/,
+  'pairing does not accept an optional policy');
+assert.match(rpcHandlerSource, /Policy\.allows/,
+  'RPC dispatch does not enforce client policy');
+assert.ok(clientsCardSource.includes('Policy'), 'clients card has no policy control');
+assert.ok(clientsCardSource.includes('Revoke'), 'clients card has no per-client Revoke');
+
+const eventLogSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'EventLog.java'), 'utf8');
 assert.match(eventLogSource, /entry\.put\("prev"/, 'log entries have no previous hash');
 assert.match(eventLogSource, /entry\.put\("h"/, 'log entries have no chain hash');
 assert.match(eventLogSource, /static JSONObject verifyChain\(File base\)/,

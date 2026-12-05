@@ -153,7 +153,7 @@ git commit -m "feat: tamper-evident activity log"
 
 - [ ] **Step 1: Write the failing test**
 
-In `tests/selftest.mjs`, assert the sources contain `getPolicy`, `setPolicy`, `revokeOne`, `Policy.allows`, `PairStore.Policy.FULL`, `client.policy`, `getPolicy(context`, and that `clientsCard()` contains `"Policy"` and `"Revoke"`. Also assert the migration branch treats missing `policy` as `FULL`.
+In `tests/selftest.mjs`, assert the sources contain `getPolicy`, `setPolicy`, `revokeOne`, `Policy.allows`, `PairStore.Policy.FULL`, `optString("policy"`, `getPolicy(context`, and that `clientsCard()` contains `"Policy"` and `"Revoke"`. Also assert the migration branch treats missing `policy` as `FULL`.
 
 - [ ] **Step 2: Run the test to verify it fails**
 

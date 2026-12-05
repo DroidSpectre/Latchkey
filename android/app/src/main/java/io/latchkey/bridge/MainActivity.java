@@ -1038,7 +1038,7 @@ public final class MainActivity extends Activity {
         titleRow.addView(clientsCount);
         card.addView(titleRow);
         TextView description = Ui.text(this,
-                "Each paired client has its own key. Revoking all also rotates the legacy key.",
+                "Each paired client has its own key. Use Policy and Revoke per client; Revoke all also rotates the legacy key.",
                 12f, Ui.MUTED, Ui.sans());
         description.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 7));
         card.addView(description);
@@ -2152,6 +2152,7 @@ public final class MainActivity extends Activity {
     }
 
     private int lastClientCount = -1;
+    private String lastClientPolicySignature;
 
     private void updateClientViews() {
         if (clientsText == null) return;
@@ -2167,10 +2168,16 @@ public final class MainActivity extends Activity {
         revokeClientsBtn.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
         List<PairStore.Client> clients = PairStore.list(this);
         Set<String> activeIds = new HashSet<String>();
-        for (PairStore.Client client : clients) activeIds.add(client.id);
+        StringBuilder signature = new StringBuilder();
+        for (PairStore.Client client : clients) {
+            activeIds.add(client.id);
+            signature.append(client.id).append(':').append(client.policy).append(';');
+        }
         BtBindingStore.retain(this, activeIds);
-        if (count == lastClientCount) return;
+        String nextSignature = signature.toString();
+        if (count == lastClientCount && nextSignature.equals(lastClientPolicySignature)) return;
         lastClientCount = count;
+        lastClientPolicySignature = nextSignature;
         clientsContainer.removeAllViews();
         if (count == 0) {
             clientsContainer.addView(Ui.text(this, "No clients paired yet.", 12f, Ui.FAINT, Ui.sans()));
@@ -2192,6 +2199,27 @@ public final class MainActivity extends Activity {
             copy.addView(Ui.text(this, fp + (client.createdAt > 0 ? "  \u00b7  " + day.format(new Date(client.createdAt)) : ""),
                     10.5f, Ui.MUTED, Ui.mono()));
             row.addView(copy, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            final String clientId = client.id;
+            Button policyBtn = Ui.button(this,
+                    "Policy: " + PairStore.Policy.label(client.policy),
+                    Ui.KIND_SECONDARY, Ui.VIOLET, true);
+            policyBtn.setOnClickListener(v -> {
+                int next = client.policy + 1;
+                if (next > PairStore.Policy.NO_PROXY) next = PairStore.Policy.FULL;
+                PairStore.setPolicy(this, clientId, next);
+                refresh();
+                updateClientViews();
+            });
+            row.addView(policyBtn, new LinearLayout.LayoutParams(
+                    Ui.dp(this, 118), Ui.dp(this, 38)));
+            Button revokeBtn = Ui.button(this, "Revoke", Ui.KIND_DANGER, Ui.RED, true);
+            revokeBtn.setOnClickListener(v -> {
+                PairStore.revokeOne(this, clientId);
+                refresh();
+                updateClientViews();
+            });
+            row.addView(revokeBtn, new LinearLayout.LayoutParams(
+                    Ui.dp(this, 72), Ui.dp(this, 38)));
             clientsContainer.addView(row);
         }
     }
