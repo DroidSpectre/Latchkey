@@ -132,6 +132,9 @@ stage('AGENT.md', read(path.join(agentDir, 'AGENT.md')));
 stage('BUILD.md', read(path.join(docsDir, 'BUILD_PIPELINE.md')));
 stage('client/latchkey.mjs', read(path.join(root, 'client', 'latchkey.mjs')));
 stage('client/mcp-adapter.mjs', read(path.join(root, 'client', 'mcp-adapter.mjs')));
+stage('diagnostics/README.md', read(path.join(root, 'diagnostics', 'README.md')));
+stage('diagnostics/full-diagnostic.mjs', read(path.join(root, 'diagnostics', 'full-diagnostic.mjs')));
+stage('diagnostics/report-schema.md', read(path.join(root, 'diagnostics', 'report-schema.md')));
 stage('docs/MCP.md', read(path.join(root, 'docs', 'MCP.md')));
 stage('scripts/verify-release.mjs', read(path.join(root, 'scripts', 'verify-release.mjs')));
 stage('docs/release-public-key.pem', read(path.join(root, 'docs', 'release-public-key.pem')));
@@ -172,6 +175,7 @@ const readme = [
   '- `AGENT.md` — LatchKey discovery, pairing, commands, and limits',
   '- `BUILD.md` — the no-Gradle Android build guide',
   '- `client/latchkey.mjs` — dependency-free Node client',
+  '- `diagnostics/` — offline CLI/Agent diagnostic and report schema',
   '- `micro-powers/SKILL.md` — core workflow',
   '- `micro-powers/modules/*/SKILL.md` — optional add-ons',
   '- `micro-powers.json` — machine-readable module index',
@@ -524,5 +528,8 @@ write(path.join(siteDir, 'index.html'), html);
 write(path.join(siteDir, 'info.md'), infoMd);
 write(path.join(siteDir, 'info.json'), infoJson);
 write(path.join(siteDir, 'toolbox.zip'), zip);
+fs.mkdirSync(path.join(siteDir, 'docs'), { recursive: true });
+write(path.join(siteDir, 'docs', 'release-public-key.pem'),
+  read(path.join(root, 'docs', 'release-public-key.pem')));
 
 console.log('discovery: site + toolbox.zip (' + zipSize + ' bytes, ' + zipHash + ')');

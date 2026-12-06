@@ -183,3 +183,18 @@ no HTTP endpoints; it uses RFCOMM frames.
 - The discovery site and toolbox are unauthenticated but expose only static
   documentation and public client code. They never reveal keys, tokens,
   credentials, logs, or file contents.
+
+## Full diagnostic
+
+Use the bundled diagnostic to verify the whole bridge before trusting a run:
+
+```sh
+node latchkey-toolbox/client/latchkey.mjs full-diagnostic --list
+node latchkey-toolbox/client/latchkey.mjs full-diagnostic --out /sdcard/Download/Latchkey/diagnostics --merge-inapp
+```
+
+The app's Audit page also runs an in-app half and exports a standalone report
+to `/sdcard/Download/Latchkey/diagnostics/`. Read
+`diagnostics/README.md` and `diagnostics/report-schema.md` in the toolbox for
+the check catalog, status rules, and report format. Neither half uploads data
+or writes tokens, keys, credentials, or file contents into reports.
