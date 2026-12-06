@@ -28,6 +28,10 @@ const CHECKPOINTS = [
   'client CLI get/put/health ok',
   'tamper-evident log source checks ok',
   'signed release verification ok',
+  'diagnostic public-key path ok',
+  'bluetooth scan guard ok',
+  'bluetooth card scroll ok',
+  'bluetooth phase logging ok',
   'selftest ok',
 ];
 
