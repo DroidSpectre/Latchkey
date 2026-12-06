@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicLong;
 final class ServerRuntime {
     static final int PORT = 39401;
     static final int[] LOOPBACK_PORTS = {39401, 39402, 39408, 39409, 39410};
-    static final String VERSION = "2.12.4";
+    static final String VERSION = "2.12.5";
 
     static volatile boolean running;
     static volatile int port = PORT;
