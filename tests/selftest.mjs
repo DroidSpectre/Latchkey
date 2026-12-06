@@ -1038,6 +1038,10 @@ const startBtScanSource = activitySource.split('private void startBtScan()')[1]
   .split('private void registerBtReceiver()')[0];
 assert.match(startBtScanSource, /if \(btScanning\)/,
   'Bluetooth scan does not guard against restart while active');
+const btPairCardSource = activitySource.split('private LinearLayout btPairCard()')[1]
+  .split('private LinearLayout clientsCard()')[0];
+assert.match(btPairCardSource, /new ScrollView\(this\)/,
+  'Bluetooth pairing card has no bounded scroll container');
 assert.match(diagnosticReportSource, /static String redact\(/,
   'diagnostic details have no redaction implementation');
 assert.ok(activitySource.includes('runFullDiagnostic'), 'Audit diagnostic control is missing');

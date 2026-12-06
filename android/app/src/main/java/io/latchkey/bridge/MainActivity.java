@@ -1026,21 +1026,28 @@ public final class MainActivity extends Activity {
         titleRow.addView(Ui.pill(this, "TWO-WAY", Ui.VIOLET,
                 Ui.withAlpha(Ui.VIOLET, 16), Ui.withAlpha(Ui.VIOLET, 62)));
         card.addView(titleRow);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        ScrollView cardScroll = new ScrollView(this);
+        cardScroll.setFillViewport(false);
+        cardScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        cardScroll.setContentDescription("Bluetooth pairing details");
+        cardScroll.addView(body);
         TextView description = Ui.text(this,
                 "Turn sharing on, then make this phone discoverable to receive a scan or scan to find another phone. "
                         + "For file access both ways, pair from both phones.",
                 12f, Ui.MUTED, Ui.sans());
         description.setLineSpacing(0f, 1.12f);
         description.setPadding(0, Ui.dp(this, 5), 0, 0);
-        card.addView(description);
+        body.addView(description);
 
         btStatus = Ui.text(this, "Checking Bluetooth\u2026", 15f, Ui.TEXT, Ui.sansMedium());
         btStatus.setPadding(0, Ui.dp(this, 10), 0, 0);
-        card.addView(btStatus);
+        body.addView(btStatus);
         btSummary = Ui.text(this, "", 12f, Ui.MUTED, Ui.sans());
         btSummary.setLineSpacing(0f, 1.12f);
         btSummary.setPadding(0, Ui.dp(this, 5), 0, 0);
-        card.addView(btSummary);
+        body.addView(btSummary);
 
         btToggle = new android.widget.Switch(this);
         btToggle.setText("Bluetooth server");
@@ -1051,7 +1058,7 @@ public final class MainActivity extends Activity {
             if (syncingSwitches) return;
             toggleBluetooth(checked);
         });
-        card.addView(btToggle, new LinearLayout.LayoutParams(
+        body.addView(btToggle, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48)));
 
         LinearLayout actions = row();
@@ -1071,13 +1078,15 @@ public final class MainActivity extends Activity {
                 0, Ui.dp(this, 44), 1f);
         scanParams.leftMargin = Ui.dp(this, 3);
         actions.addView(homeBtScan, scanParams);
-        card.addView(actions);
+        body.addView(actions);
         btScanState = Ui.text(this, "", 10.5f, Ui.MUTED, Ui.sans());
         btScanState.setPadding(0, Ui.dp(this, 8), 0, 0);
-        card.addView(btScanState);
+        body.addView(btScanState);
         btNearbyContainer = new LinearLayout(this);
         btNearbyContainer.setOrientation(LinearLayout.VERTICAL);
-        card.addView(btNearbyContainer);
+        body.addView(btNearbyContainer);
+        card.addView(cardScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 360)));
         return card;
     }
 
