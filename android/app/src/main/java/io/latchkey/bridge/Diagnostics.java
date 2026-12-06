@@ -46,6 +46,7 @@ final class Diagnostics {
         checkExplorerPrefs(context, report);
         checkLogs(context, report);
         checkPeers(context, report);
+        checkBluetoothDetails(context, report);
         checkAssets(context, report);
         report.add("diagnostics.mcp", "MCP adapter", "AGENT-ONLY",
                 "run the CLI full-diagnostic for MCP checks");
@@ -310,6 +311,29 @@ final class Diagnostics {
         }
         report.add("peer.caps", "Peer capabilities", invalid == 0 ? "PASS" : "FAIL",
                 invalid + " invalid mask(s)");
+    }
+
+    private static void checkBluetoothDetails(Context context, DiagnosticReport report) {
+        boolean sharing = LatchkeyService.isBtRunning();
+        report.add("bluetooth.sharing", "Bluetooth sharing", sharing ? "PASS" : "WARN",
+                sharing ? "RFCOMM server enabled" : "disabled");
+        List<BtPeerStore.Peer> peers = BtPeerStore.list(context);
+        int fresh = 0;
+        for (BtPeerStore.Peer peer : peers) {
+            if (PeerStatus.fresh("bt", peer.id)) fresh++;
+        }
+        report.add("bluetooth.status_cache", "Peer status cache",
+                peers.isEmpty() || fresh == peers.size() ? "PASS" : "WARN",
+                fresh + "/" + peers.size() + " fresh");
+        File opened = new File(Environment.getExternalStorageDirectory(),
+                "Download/Latchkey/opened");
+        report.add("bluetooth.open_dir", "Remote open directory",
+                opened.isDirectory() || opened.mkdirs() ? "PASS" : "WARN",
+                opened.getAbsolutePath());
+        boolean provider = context.getPackageManager().resolveContentProvider(
+                LatchkeyFileProvider.AUTHORITY, 0) != null;
+        report.add("bluetooth.provider", "File open provider", provider ? "PASS" : "FAIL",
+                LatchkeyFileProvider.AUTHORITY);
     }
 
     private static void checkAssets(Context context, DiagnosticReport report) {

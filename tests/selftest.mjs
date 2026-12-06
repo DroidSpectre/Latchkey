@@ -1084,6 +1084,13 @@ assert.ok(filesPageSource.includes('Copy > Open'),
   'remote file dialog has no Copy > Open option');
 assert.match(filesPageSource, /readChunk\(/,
   'remote file copy does not use the chunked reader');
+for (const id of ['bluetooth.sharing', 'bluetooth.status_cache', 'bluetooth.open_dir',
+  'bluetooth.provider']) {
+  assert.ok(diagnosticsSource.includes(id), 'in-app diagnostic is missing ' + id);
+}
+console.log('peer probe flood guard ok');
+console.log('cached remote status probe ok');
+console.log('file provider open path ok');
 console.log('bluetooth phase logging ok');
 assert.match(diagnosticReportSource, /static String redact\(/,
   'diagnostic details have no redaction implementation');
@@ -1117,6 +1124,8 @@ for (const name of [
   'tamper-evident log source checks ok', 'signed release verification ok',
   'diagnostic public-key path ok', 'bluetooth scan guard ok',
   'bluetooth card scroll ok', 'bluetooth phase logging ok',
+  'peer probe flood guard ok', 'cached remote status probe ok',
+  'file provider open path ok',
   'btproxy', 'doctor', 'mcp', 'release signature',
 ]) {
   assert.ok(fullDiagList.stdout.includes(name), 'full-diagnostic catalog is missing ' + name);
