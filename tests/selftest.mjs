@@ -1034,20 +1034,24 @@ assert.match(diagnosticsSource, /DiagnosticReport\(/,
   'in-app diagnostic engine is missing');
 assert.ok(diagnosticsSource.includes('site/docs/release-public-key.pem'),
   'public-key check uses the wrong asset path');
+console.log('diagnostic public-key path ok');
 const startBtScanSource = activitySource.split('private void startBtScan()')[1]
   .split('private void registerBtReceiver()')[0];
 assert.match(startBtScanSource, /if \(btScanning\)/,
   'Bluetooth scan does not guard against restart while active');
+console.log('bluetooth scan guard ok');
 const btPairCardSource = activitySource.split('private LinearLayout btPairCard()')[1]
   .split('private LinearLayout clientsCard()')[0];
 assert.match(btPairCardSource, /new ScrollView\(this\)/,
   'Bluetooth pairing card has no bounded scroll container');
+console.log('bluetooth card scroll ok');
 const btClientSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'BluetoothClient.java'), 'utf8');
 assert.match(btClientSource, /EventLog\.(info|warn)/,
   'Bluetooth pairing has no phase logging');
 assert.match(btClientSource, /pair_connect_ok/,
   'Bluetooth pairing does not log socket connect phase');
+console.log('bluetooth phase logging ok');
 assert.match(diagnosticReportSource, /static String redact\(/,
   'diagnostic details have no redaction implementation');
 assert.ok(activitySource.includes('runFullDiagnostic'), 'Audit diagnostic control is missing');
@@ -1078,6 +1082,8 @@ for (const name of [
   'bt frames ok', 'rpc client/server round-trip ok', 'persistent client identity ok',
   'pairing + credentials + client AAD ok', 'client CLI get/put/health ok',
   'tamper-evident log source checks ok', 'signed release verification ok',
+  'diagnostic public-key path ok', 'bluetooth scan guard ok',
+  'bluetooth card scroll ok', 'bluetooth phase logging ok',
   'btproxy', 'doctor', 'mcp', 'release signature',
 ]) {
   assert.ok(fullDiagList.stdout.includes(name), 'full-diagnostic catalog is missing ' + name);
