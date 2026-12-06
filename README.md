@@ -17,9 +17,9 @@ It is also a usable on-device file explorer for browsing local storage, removabl
 
 ## Status
 
-- Version: **2.12.12** (`versionCode=86`)
-- APK: `/sdcard/Download/Latchkey/releases/v2.12.12+86/Latchkey-v2.12.12+86.apk`
-- Source archive: `/sdcard/Download/Latchkey/releases/v2.12.12+86/Latchkey-v2.12.12+86-source.tar.gz`
+- Version: **2.12.13** (`versionCode=87`)
+- APK: `/sdcard/Download/Latchkey/releases/v2.12.13+87/Latchkey-v2.12.13+87.apk`
+- Source archive: `/sdcard/Download/Latchkey/releases/v2.12.13+87/Latchkey-v2.12.13+87-source.tar.gz`
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519.
 - Target device in this setup: Samsung `SM-S166V`, Android 16 / SDK 36.
 
@@ -164,6 +164,8 @@ node latchkey-toolbox/client/latchkey.mjs full-diagnostic --out /sdcard/Download
 ```
 
 It runs every selftest checkpoint, btproxy, doctor, MCP, and release-signature verification. Reports contain no tokens, keys, credentials, file contents, or base64 payloads. See `diagnostics/report-schema.md` in the toolbox.
+
+Bluetooth pairing errors, probe floods, decrypt failures, and file-open behavior are documented in `docs/BLUETOOTH_DIAGNOSTICS.md`.
 
 ## App pages
 

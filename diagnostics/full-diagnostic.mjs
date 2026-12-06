@@ -32,6 +32,9 @@ const CHECKPOINTS = [
   'bluetooth scan guard ok',
   'bluetooth card scroll ok',
   'bluetooth phase logging ok',
+  'peer probe flood guard ok',
+  'cached remote status probe ok',
+  'file provider open path ok',
   'selftest ok',
 ];
 
