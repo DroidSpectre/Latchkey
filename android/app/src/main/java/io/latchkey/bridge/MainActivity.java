@@ -2956,7 +2956,7 @@ public final class MainActivity extends Activity {
                 PeerStatus.color(PeerStatus.effective("bt", peerId, 0L)), Ui.sans());
         state.setPadding(0, Ui.dp(this, 1), 0, 0);
         copy.addView(state);
-        PeerStatus.probeAsync(this, "bt", peerId, new PeerStatus.Callback() {
+        PeerStatus.probeAsyncIfStale(this, "bt", peerId, new PeerStatus.Callback() {
             public void onResult(String status) {
                 state.setText(PeerStatus.label(status));
                 state.setTextColor(PeerStatus.color(status));

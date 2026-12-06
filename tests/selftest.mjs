@@ -1056,6 +1056,16 @@ assert.match(btClientSource, /e\.toString\(\)/,
 assert.match(fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'BluetoothRpcServer.java'), 'utf8'), /bt_accept/,
   'Bluetooth server does not log accepted sockets');
+const peerStatusSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'PeerStatus.java'), 'utf8');
+assert.match(peerStatusSource, /static synchronized boolean fresh\(/,
+  'peer status has no freshness check');
+assert.match(peerStatusSource, /static void probeAsyncIfStale\(/,
+  'peer status has no stale-only probe');
+const btPeerRowSource = activitySource.split('private View btPeerRow(')[1]
+  .split('private void confirmForgetBtPeer(')[0];
+assert.match(btPeerRowSource, /probeAsyncIfStale\(/,
+  'Bluetooth peer rows still probe on every refresh');
 console.log('bluetooth phase logging ok');
 assert.match(diagnosticReportSource, /static String redact\(/,
   'diagnostic details have no redaction implementation');

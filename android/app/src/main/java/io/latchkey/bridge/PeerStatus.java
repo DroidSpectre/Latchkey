@@ -20,6 +20,7 @@ final class PeerStatus {
     }
 
     private static final Map<String, String> CACHE = new HashMap<String, String>();
+    private static final Map<String, Long> CACHE_AT = new HashMap<String, Long>();
     private static final long PROBE_MS = 2500L;
     private static final long FRESH_MS = 300000L;
 
@@ -27,11 +28,36 @@ final class PeerStatus {
     }
 
     static synchronized void record(String type, String id, String status) {
-        CACHE.put(key(type, id), status);
+        String idKey = key(type, id);
+        CACHE.put(idKey, status);
+        CACHE_AT.put(idKey, System.currentTimeMillis());
     }
 
     static synchronized String cached(String type, String id) {
         return CACHE.get(key(type, id));
+    }
+
+    static synchronized boolean fresh(String type, String id) {
+        String idKey = key(type, id);
+        if (!CACHE.containsKey(idKey)) return false;
+        Long at = CACHE_AT.get(idKey);
+        return at != null && System.currentTimeMillis() - at < FRESH_MS;
+    }
+
+    static void probeAsyncIfStale(final Context context, final String type, final String id,
+                                  final Callback callback) {
+        if (fresh(type, id)) {
+            final String status = cached(type, id);
+            if (callback != null && status != null) {
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    public void run() {
+                        callback.onResult(status);
+                    }
+                });
+            }
+            return;
+        }
+        probeAsync(context, type, id, callback);
     }
 
     static String fromLastSeen(long lastSeen) {
