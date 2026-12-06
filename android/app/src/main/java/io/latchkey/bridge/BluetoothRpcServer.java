@@ -80,6 +80,7 @@ final class BluetoothRpcServer implements Runnable, Closeable {
             try {
                 final BluetoothSocket socket = server.accept();
                 active.add(socket);
+                EventLog.info("bluetooth", "bt_accept", "accepted RFCOMM socket");
                 try {
                     workers.execute(new Runnable() {
                         @Override
@@ -138,6 +139,8 @@ final class BluetoothRpcServer implements Runnable, Closeable {
                 sendError(out, e.code, "invalid frame");
                 return;
             } catch (IOException e) {
+                EventLog.warn("bluetooth", "bt_read_failed",
+                        "RFCOMM frame read failed from " + address + " (" + e.toString() + ")");
                 return;
             }
 

@@ -1051,6 +1051,11 @@ assert.match(btClientSource, /EventLog\.(info|warn)/,
   'Bluetooth pairing has no phase logging');
 assert.match(btClientSource, /pair_connect_ok/,
   'Bluetooth pairing does not log socket connect phase');
+assert.match(btClientSource, /e\.toString\(\)/,
+  'Bluetooth pairing IO errors do not include exception detail');
+assert.match(fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'BluetoothRpcServer.java'), 'utf8'), /bt_accept/,
+  'Bluetooth server does not log accepted sockets');
 console.log('bluetooth phase logging ok');
 assert.match(diagnosticReportSource, /static String redact\(/,
   'diagnostic details have no redaction implementation');

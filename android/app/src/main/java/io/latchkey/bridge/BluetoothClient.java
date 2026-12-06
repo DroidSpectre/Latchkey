@@ -118,7 +118,7 @@ final class BluetoothClient {
             }
             EventLog.warn("bluetooth", "pair_io",
                     "pairing IO failed for " + clientId + " at " + address
-                            + " (" + e.getClass().getSimpleName() + ")");
+                            + " (" + e.toString() + ")");
             throw new PairingException("io_error", "pairing connection failed");
         } finally {
             if (timeout != null) timeout.cancel(false);
