@@ -44,7 +44,8 @@ final class PeerCaps {
     static boolean allows(int caps, String op) {
         if (op == null) return false;
         if ("ping".equals(op) || "info".equals(op) || "health".equals(op)
-                || "ls".equals(op) || "stat".equals(op) || "read".equals(op)
+                || "ls".equals(op) || "list".equals(op)
+                || "stat".equals(op) || "read".equals(op)
                 || "search".equals(op) || "hash".equals(op)) {
             return (caps & READ_OPS) != 0;
         }

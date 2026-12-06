@@ -6,6 +6,8 @@ public final class PeerCapsTest {
         check(!PeerCaps.allows(PeerCaps.CAP_READ, "rm"), "READ should deny rm");
         check(PeerCaps.allows(PeerCaps.CAP_READ | PeerCaps.CAP_WRITE, "write"),
                 "READ+WRITE should allow write");
+        check(PeerCaps.allows(PeerCaps.ALL, "list"),
+                "ALL should allow the CLI list op");
         check(PeerCaps.parse("read,write") == 3, "parse read,write");
         check(PeerCaps.parse("all") == PeerCaps.ALL, "parse all");
         System.out.println("peer capabilities ok");
