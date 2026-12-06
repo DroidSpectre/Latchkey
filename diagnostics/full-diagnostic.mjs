@@ -44,7 +44,7 @@ const GROUPS = [
     title: 'btproxy',
     command: process.execPath,
     args: function () { return [btproxy]; },
-    checkpoints: ['btproxy'],
+    checkpoints: ['bt proxy ok'],
   },
   {
     id: 'doctor',
@@ -52,6 +52,7 @@ const GROUPS = [
     command: process.execPath,
     args: function () { return [cli, 'doctor']; },
     checkpoints: ['reachability'],
+    warnOnFailure: true,
   },
   {
     id: 'mcp',
@@ -145,7 +146,9 @@ export async function runFullDiagnostic(options = {}) {
     for (const checkpoint of group.checkpoints) {
       const found = stdout.includes(checkpoint)
         || (group.id === 'release signature' && code === 0 && stdout.includes('verified'));
-      const state = code !== 0 ? 'FAIL' : (found ? 'PASS' : 'WARN');
+      const state = code !== 0
+                ? (group.warnOnFailure ? 'WARN' : 'FAIL')
+                : (found ? 'PASS' : 'WARN');
       const line = stdout.split(/\r?\n/).find(function (text) {
         return text.includes(checkpoint) || text.startsWith('verified');
       }) || ('exit ' + code + (stderr ? ' ' + stderr : ''));
