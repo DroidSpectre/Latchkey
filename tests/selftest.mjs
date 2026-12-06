@@ -1032,6 +1032,8 @@ for (const id of [
 }
 assert.match(diagnosticsSource, /DiagnosticReport\(/,
   'in-app diagnostic engine is missing');
+assert.ok(diagnosticsSource.includes('site/docs/release-public-key.pem'),
+  'public-key check uses the wrong asset path');
 assert.match(diagnosticReportSource, /static String redact\(/,
   'diagnostic details have no redaction implementation');
 assert.ok(activitySource.includes('runFullDiagnostic'), 'Audit diagnostic control is missing');

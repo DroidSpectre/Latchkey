@@ -321,8 +321,8 @@ final class Diagnostics {
                 assetExists(context, AgentAssets.TOOLBOX_ASSET) ? "PASS" : "FAIL",
                 "toolbox.zip");
         report.add("assets.public_key", "Release public key",
-                assetExists(context, "docs/release-public-key.pem") ? "PASS" : "WARN",
-                "docs/release-public-key.pem");
+                assetExists(context, "site/docs/release-public-key.pem") ? "PASS" : "WARN",
+                "site/docs/release-public-key.pem");
     }
 
     private static boolean assetExists(Context context, String name) {
