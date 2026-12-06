@@ -2,6 +2,9 @@ package io.latchkey.bridge;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Environment;
 import android.util.Base64;
 import android.view.View;
@@ -20,11 +23,13 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.webkit.MimeTypeMap;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -245,8 +250,9 @@ final class FilesPage {
                         && entry.path.equals(selected);
                 lastClickPosition = position;
                 lastClickTime = now;
-                if (doubleTap && "dir".equals(entry.type)) {
-                    openSelected();
+                if (doubleTap) {
+                    if ("dir".equals(entry.type)) openSelected();
+                    else viewSelected();
                     return;
                 }
                 selected = entry.path;
@@ -702,7 +708,7 @@ final class FilesPage {
             navigate(selected, true);
             refresh();
         } else {
-            showDetails();
+            viewSelected();
         }
     }
 
@@ -1225,6 +1231,119 @@ final class FilesPage {
             }
         }
         return new FolderStats(folders, files, bytes);
+    }
+
+    private void viewSelected() {
+        if (selected == null || !"file".equals(selectedType)) {
+            Toast.makeText(activity, "Select a file first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (isRemote(current)) {
+            showRemoteOpenDialog();
+            return;
+        }
+        openLocalFile(new File(selected));
+    }
+
+    private void showRemoteOpenDialog() {
+        final Location source = current;
+        final String remotePath = selected;
+        String name = new File(remotePath).getName();
+        if (name.length() == 0) name = "remote-file";
+        final String displayName = name;
+        new AlertDialog.Builder(activity)
+                .setTitle("Open remote file")
+                .setMessage("Copy " + displayName + " to this phone, then open it?")
+                .setPositiveButton("Copy > Open",
+                        new android.content.DialogInterface.OnClickListener() {
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                copyRemoteForView(source, remotePath, displayName);
+                            }
+                        })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void copyRemoteForView(final Location source, final String remotePath,
+                                   final String name) {
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    File directory = new File(Environment.getExternalStorageDirectory(),
+                            "Download/Latchkey/opened");
+                    if (!directory.isDirectory() && !directory.mkdirs()) {
+                        throw new Exception("could not create opened-file directory");
+                    }
+                    final File target = new File(directory, uniqueLocalName(directory, name));
+                    long total = sizeOf(source, remotePath);
+                    long offset = 0L;
+                    FileOutputStream out = new FileOutputStream(target);
+                    try {
+                        while (true) {
+                            long remaining = total > 0L ? total - offset : CHUNK;
+                            if (remaining <= 0L) break;
+                            int length = (int) Math.min((long) CHUNK, remaining);
+                            byte[] chunk = readChunk(source, remotePath, offset, length);
+                            if (chunk.length == 0) break;
+                            out.write(chunk);
+                            offset += chunk.length;
+                            if (chunk.length < length) break;
+                        }
+                    } finally {
+                        out.close();
+                    }
+                    activity.runOnUiThread(new Runnable() {
+                        public void run() {
+                            openLocalFile(target);
+                        }
+                    });
+                } catch (final Exception failure) {
+                    activity.runOnUiThread(new Runnable() {
+                        public void run() {
+                            Toast.makeText(activity,
+                                    "Copy failed: " + failure.getMessage(),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        }, "latchkey-remote-open").start();
+    }
+
+    private String uniqueLocalName(File directory, String name) {
+        String clean = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+        if (clean.length() == 0) clean = "remote-file";
+        File candidate = new File(directory, clean);
+        int index = 2;
+        while (candidate.exists()) {
+            int dot = clean.lastIndexOf('.');
+            String next = dot > 0
+                    ? clean.substring(0, dot) + " (" + index + ")" + clean.substring(dot)
+                    : clean + " (" + index + ")";
+            candidate = new File(directory, next);
+            index++;
+        }
+        return candidate.getName();
+    }
+
+    private void openLocalFile(File file) {
+        if (!file.isFile()) {
+            Toast.makeText(activity, "That file is not available", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Uri uri = Uri.parse("content://" + LatchkeyFileProvider.AUTHORITY
+                + Uri.encode(file.getAbsolutePath(), "/"));
+        String extension = extensionOf(file.getName()).toLowerCase();
+        String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+        if (mime == null) mime = "*/*";
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri, mime);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            activity.startActivity(intent);
+        } catch (ActivityNotFoundException failure) {
+            Toast.makeText(activity, "No app can open this file", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void showDetails() {

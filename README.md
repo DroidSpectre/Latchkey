@@ -17,9 +17,9 @@ It is also a usable on-device file explorer for browsing local storage, removabl
 
 ## Status
 
-- Version: **2.12.11** (`versionCode=85`)
-- APK: `/sdcard/Download/Latchkey/releases/v2.12.11+85/Latchkey-v2.12.11+85.apk`
-- Source archive: `/sdcard/Download/Latchkey/releases/v2.12.11+85/Latchkey-v2.12.11+85-source.tar.gz`
+- Version: **2.12.12** (`versionCode=86`)
+- APK: `/sdcard/Download/Latchkey/releases/v2.12.12+86/Latchkey-v2.12.12+86.apk`
+- Source archive: `/sdcard/Download/Latchkey/releases/v2.12.12+86/Latchkey-v2.12.12+86-source.tar.gz`
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519.
 - Target device in this setup: Samsung `SM-S166V`, Android 16 / SDK 36.
 

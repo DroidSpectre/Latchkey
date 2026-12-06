@@ -1070,6 +1070,20 @@ const openPeerSource = filesPageSource.split('private void openPeer(')[1]
   .split('private void refreshRemote(')[0];
 assert.match(openPeerSource, /probeAsyncIfStale\(/,
   'File Explorer still uses an uncached remote status probe');
+assert.match(manifestSource, /\.LatchkeyFileProvider/,
+  'manifest has no app-owned file provider');
+assert.match(manifestSource, /grantUriPermissions="true"/,
+  'file provider does not grant URI permissions');
+assert.ok(fs.existsSync(path.join(root, 'android', 'app', 'src', 'main', 'java', 'io',
+  'latchkey', 'bridge', 'LatchkeyFileProvider.java')), 'file provider class is missing');
+assert.match(filesPageSource, /private void viewSelected\(/,
+  'File Explorer has no file viewer');
+assert.match(filesPageSource, /Intent\.ACTION_VIEW/,
+  'file viewer does not launch ACTION_VIEW');
+assert.ok(filesPageSource.includes('Copy > Open'),
+  'remote file dialog has no Copy > Open option');
+assert.match(filesPageSource, /readChunk\(/,
+  'remote file copy does not use the chunked reader');
 console.log('bluetooth phase logging ok');
 assert.match(diagnosticReportSource, /static String redact\(/,
   'diagnostic details have no redaction implementation');
