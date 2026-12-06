@@ -3503,7 +3503,7 @@ public final class MainActivity extends Activity {
                 .show();
     }
 
-    private void openAllFilesSettings() {
+    void openAllFilesSettings() {
         if (Build.VERSION.SDK_INT >= 30) {
             try {
                 Intent intent = new Intent(
@@ -3550,7 +3550,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private boolean hasAllFilesAccess() {
+    boolean hasAllFilesAccess() {
         if (Build.VERSION.SDK_INT >= 30) {
             return Environment.isExternalStorageManager();
         }
