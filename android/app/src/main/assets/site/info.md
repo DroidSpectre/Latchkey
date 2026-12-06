@@ -17,17 +17,20 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (46.4 KiB, SHA-256 `6c88fcef6139554b147583ee5e38a62d7d5e44c62397aa0f896204297d53499b`).
+Download `/toolbox.zip` (51.2 KiB, SHA-256 `a430e1dc53b2c17a8ea5c602afc62bd0019c02e5f0f86103179028dcbe60f384`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
-| `AGENT.md` | 7.1 KiB | `7cc38c024588daa5…` |
+| `AGENT.md` | 7.8 KiB | `988f0be71e72ca17…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.1 KiB | `013ea4b9b72ab555…` |
-| `SHA256SUMS` | 1.3 KiB | `36cc9cccd80a3c24…` |
+| `README.md` | 1.2 KiB | `dbc82aed16d0bb74…` |
+| `SHA256SUMS` | 1.6 KiB | `152cec4341ec74ad…` |
 | `client/latchkey.mjs` | 66.5 KiB | `28607e83e58b44d7…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |
+| `diagnostics/README.md` | 1.5 KiB | `93709f4a5bf1f6f0…` |
+| `diagnostics/full-diagnostic.mjs` | 6.4 KiB | `45d6d019c9f00d12…` |
+| `diagnostics/report-schema.md` | 1.5 KiB | `eb8c077d00009608…` |
 | `docs/MCP.md` | 1.3 KiB | `ad00ae1a61b881d1…` |
 | `docs/release-public-key.pem` | 113 B | `508600266bbde61d…` |
 | `micro-powers.json` | 2.1 KiB | `482c137c2d0acfe7…` |

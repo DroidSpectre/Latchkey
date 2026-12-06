@@ -64,6 +64,8 @@ assert.match(fs.readFileSync(path.join(siteDir, 'index.html'), 'utf8'),
   new RegExp(props.versionName.replace(/\./g, '\\.') + '\\+' + props.versionCode));
 assert.match(fs.readFileSync(path.join(siteDir, 'info.md'), 'utf8'),
   new RegExp('/toolbox\\.zip'));
+assert.ok(fs.readFileSync(path.join(agentDir, 'AGENT.md'), 'utf8').includes('Full diagnostic'),
+  'AGENT.md does not mention the full diagnostic');
 
 const zipEntries = execFileSync('unzip', ['-Z1', toolboxPath], { encoding: 'utf8' })
   .trim().split(/\r?\n/).filter(Boolean);
@@ -75,6 +77,9 @@ const expectedEntries = [
   'latchkey-toolbox/client/latchkey.mjs',
   'latchkey-toolbox/client/mcp-adapter.mjs',
   'latchkey-toolbox/docs/MCP.md',
+  'latchkey-toolbox/diagnostics/README.md',
+  'latchkey-toolbox/diagnostics/full-diagnostic.mjs',
+  'latchkey-toolbox/diagnostics/report-schema.md',
   'latchkey-toolbox/docs/release-public-key.pem',
   'latchkey-toolbox/micro-powers.json',
   'latchkey-toolbox/micro-powers/SKILL.md',
