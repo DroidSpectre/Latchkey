@@ -1066,6 +1066,10 @@ const btPeerRowSource = activitySource.split('private View btPeerRow(')[1]
   .split('private void confirmForgetBtPeer(')[0];
 assert.match(btPeerRowSource, /probeAsyncIfStale\(/,
   'Bluetooth peer rows still probe on every refresh');
+const openPeerSource = filesPageSource.split('private void openPeer(')[1]
+  .split('private void refreshRemote(')[0];
+assert.match(openPeerSource, /probeAsyncIfStale\(/,
+  'File Explorer still uses an uncached remote status probe');
 console.log('bluetooth phase logging ok');
 assert.match(diagnosticReportSource, /static String redact\(/,
   'diagnostic details have no redaction implementation');
