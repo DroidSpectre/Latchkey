@@ -746,7 +746,7 @@ final class FilesPage {
 
     private void openPeer(final Location location) {
         setStatus("Checking " + location.label + "…");
-        PeerStatus.probeAsync(activity, location.type, location.id,
+        PeerStatus.probeAsyncIfStale(activity, location.type, location.id,
                 new PeerStatus.Callback() {
                     public void onResult(String status) {
                         location.status = status;
