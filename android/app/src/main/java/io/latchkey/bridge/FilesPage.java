@@ -56,6 +56,8 @@ final class FilesPage {
     private final Map<String, List<String>> histories = new HashMap<String, List<String>>();
     private final Map<String, List<String>> forwards = new HashMap<String, List<String>>();
     private final Map<String, Boolean> accessCache = new HashMap<String, Boolean>();
+    private boolean allFilesGranted;
+    private Button grantAllFilesBtn;
     private final List<Entry> entries = new ArrayList<Entry>();
 
     private LinearLayout rail;
@@ -91,6 +93,10 @@ final class FilesPage {
     private AlertDialog progressDialog;
     private ProgressBar progressBar;
     private TextView progressText;
+
+    private MainActivity main() {
+        return (MainActivity) activity;
+    }
 
     private FilesPage(Activity activity) {
         this.activity = activity;
@@ -342,6 +348,24 @@ final class FilesPage {
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(activity, 20);
         box.setPadding(pad, pad, pad, pad);
+        // all‑files access status
+        boolean hasAll = main().hasAllFilesAccess();
+        allFilesGranted = hasAll;
+        TextView allFilesStatus = Ui.text(activity,
+                "All-files access: " + (hasAll ? "granted" : "not granted"), 12f,
+                hasAll ? Ui.TEXT : Ui.AMBER, Ui.sans());
+        allFilesStatus.setPadding(0, 0, 0, Ui.dp(activity, 8));
+        box.addView(allFilesStatus);
+        Button grantBtn = Ui.button(activity,
+                hasAll ? "Already granted" : "Grant access",
+                hasAll ? Ui.KIND_SECONDARY : Ui.KIND_PRIMARY, Ui.TEAL, !hasAll);
+        grantBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) { main().openAllFilesSettings(); }
+        });
+        box.addView(grantBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(activity, 46)));
+        grantBtn.setEnabled(!hasAll);
+        // existing hidden / view buttons
         hiddenButton = Ui.button(activity, "", Ui.KIND_SECONDARY, Ui.TEAL, false);
         viewButton = Ui.button(activity, "", Ui.KIND_SECONDARY, Ui.TEAL, false);
         hiddenButton.setOnClickListener(new View.OnClickListener() {
@@ -1236,6 +1260,19 @@ final class FilesPage {
     private void viewSelected() {
         if (selected == null || !"file".equals(selectedType)) {
             Toast.makeText(activity, "Select a file first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // If the user has not granted All‑files access, ask them to grant it via the Settings page.
+        if (!main().hasAllFilesAccess()) {
+            new AlertDialog.Builder(activity)
+                    .setTitle("All-files access needed")
+                    .setMessage(
+                            "Opening files requires All‑files access on this Android version.\n"
+                                    + "Please grant it in Settings → Access & permissions → File access, "
+                                    + "then try opening the file again.")
+                    .setPositiveButton("Open settings", (dialog, which) -> main().openAllFilesSettings())
+                    .setNegativeButton("Cancel", null)
+                    .show();
             return;
         }
         if (isRemote(current)) {
