@@ -284,8 +284,8 @@ for (const call of [
 }
 assert.match(activitySource, /auditScroll = new ScrollView\(this\)/,
   'Audit log has no dedicated ScrollView');
-assert.match(activitySource, /auditScroll\.fullScroll\(View\.FOCUS_DOWN\)/,
-  'Audit log does not anchor to the newest entry');
+assert.doesNotMatch(activitySource, /auditScroll\.fullScroll\(View\.FOCUS_DOWN\)/,
+  'Audit log still has a default newest-entry anchor');
 const statusCardSource = activitySource.split('private LinearLayout statusCard()')[1]
   .split('private LinearLayout readinessCard()')[0];
 assert.doesNotMatch(statusCardSource, /statsText =/,
@@ -321,6 +321,8 @@ assert.ok(updatePageLabelSource.includes('hidden'),
   'other pages lost their hidden card count');
 assert.match(auditViewSource, /text\.equals\(lastAuditText\)/,
   'audit log refreshes and scrolls on every tick');
+assert.doesNotMatch(auditViewSource, /fullScroll\(/,
+  'audit log still force-anchors itself on every refresh');
 const themePaletteSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'ThemePalette.java'), 'utf8');
 assert.match(themePaletteSource, /static final int\[\] COLORS/,
