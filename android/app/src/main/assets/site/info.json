@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 47149,
-    "sha256": "0030b7633d5d1f74175a8c5f6190046dbab3d801c34f05dd47f3015a93251147"
+    "size": 47494,
+    "sha256": "6c88fcef6139554b147583ee5e38a62d7d5e44c62397aa0f896204297d53499b"
   },
   "endpoints": [
     {
@@ -153,12 +153,12 @@
     {
       "path": "SHA256SUMS",
       "size": 1379,
-      "sha256": "fd47b1db391ab6fc89c3fb2690faf5eb5095e60150a9ded3a15dcbea52e459db"
+      "sha256": "36cc9cccd80a3c2415214cd74ed630f3aa1d15d9cbe4edac26c93e814676fcba"
     },
     {
       "path": "client/latchkey.mjs",
-      "size": 66837,
-      "sha256": "f8e73cce5813f79458fc6251221aad14f7b5437f1b3e6d9a4f1b94c9a0bb21c6"
+      "size": 68122,
+      "sha256": "28607e83e58b44d7b0ec994aa85ec43a5dc4cbfacabb0709d7f21a473ac31df5"
     },
     {
       "path": "client/mcp-adapter.mjs",

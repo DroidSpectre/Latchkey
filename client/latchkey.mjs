@@ -872,6 +872,33 @@ async function commandMcpServe(ctx, args) {
   });
 }
 
+async function commandFullDiagnostic(ctx, args) {
+  let list = false;
+  let mergeInapp = false;
+  let out = '';
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--list') list = true;
+    else if (args[i] === '--merge-inapp') mergeInapp = true;
+    else if (args[i] === '--out' && args[i + 1]) out = args[++i];
+    else throw new Error('usage: latchkey full-diagnostic [--list|--out <dir>|--merge-inapp]');
+  }
+  const module = await import('../diagnostics/full-diagnostic.mjs');
+  if (list) {
+    module.printCatalog();
+    return;
+  }
+  const report = await module.runFullDiagnostic({ out, mergeInapp });
+  if (ctx.json) {
+    printJson(report);
+    return;
+  }
+  const counts = report.summary || {};
+  process.stdout.write(`status ${report.status} \u2022 ${counts.PASS || 0} pass`
+    + ` \u2022 ${counts.WARN || 0} warn \u2022 ${counts.FAIL || 0} fail\n`);
+  if (out) process.stdout.write('report directory: ' + out + '\n');
+  if (report.status === 'RED') process.exitCode = 1;
+}
+
 async function commandDoctor(ctx, args) {
   if (args.length > 0) throw new Error('doctor takes no arguments');
   const checks = [];
@@ -1584,6 +1611,7 @@ Pairing:
 
 Commands:
   doctor                            full local health and integrity check
+  full-diagnostic [--list]           complete offline CLI/Agent diagnostic
   mcp-serve [--tools all]           MCP stdio adapter (default read-only)
   health                            plaintext reachability check (no key needed)
   ping                              authenticated round-trip
@@ -1735,6 +1763,10 @@ async function main() {
     return;
   }
   const command = rest.shift();
+  if (command === 'full-diagnostic' && rest.includes('--list')) {
+    await commandFullDiagnostic({ json: json }, rest);
+    return;
+  }
   if (lanPeer && btPeer) {
     throw new Error('--peer and --bt-peer are mutually exclusive');
   }
@@ -1861,6 +1893,7 @@ async function main() {
 
   switch (command) {
     case 'doctor': await commandDoctor(ctx, rest); break;
+    case 'full-diagnostic': await commandFullDiagnostic(ctx, rest); break;
     case 'mcp-serve': await commandMcpServe(ctx, rest); break;
     case 'health': await commandHealth(ctx, rest); break;
     case 'ping': await commandPing(ctx, rest); break;

@@ -1036,6 +1036,23 @@ assert.ok(activitySource.includes('"Full diagnostic"'),
   'Audit diagnostic card is missing');
 assert.ok(activitySource.includes('"/sdcard/Download/Latchkey/diagnostics/"'),
   'Audit diagnostic report path is missing');
+assert.ok(clientSource.includes("case 'full-diagnostic'"),
+  'full-diagnostic command is missing');
+assert.ok(clientSource.includes('findSignedRelease'),
+  'full-diagnostic must use versionCode release discovery');
+assert.match(clientSource, /^\s+full-diagnostic\s+/m,
+  'full-diagnostic is not listed in --help');
+const fullDiagList = await run(process.execPath, [cli, 'full-diagnostic', '--list']);
+for (const name of [
+  'discovery site + toolbox sync', 'pair link parsing ok', 'node crypto round-trip ok',
+  'java interop compiled', 'java decrypted a node payload', 'node decrypted a java payload',
+  'bt frames ok', 'rpc client/server round-trip ok', 'persistent client identity ok',
+  'pairing + credentials + client AAD ok', 'client CLI get/put/health ok',
+  'tamper-evident log source checks ok', 'signed release verification ok',
+  'btproxy', 'doctor', 'mcp', 'release signature',
+]) {
+  assert.ok(fullDiagList.stdout.includes(name), 'full-diagnostic catalog is missing ' + name);
+}
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('selftest ok');
