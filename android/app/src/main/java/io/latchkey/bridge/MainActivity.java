@@ -2312,13 +2312,6 @@ public final class MainActivity extends Activity {
         if (text.equals(lastAuditText)) return;
         lastAuditText = text;
         auditText.setText(text.length() == 0 ? "No events yet." : text);
-        if (auditScroll != null) {
-            auditScroll.post(new Runnable() {
-                public void run() {
-                    auditScroll.fullScroll(View.FOCUS_DOWN);
-                }
-            });
-        }
         int lines = text.length() == 0 ? 0 : text.split("\n").length;
         auditSummary.setText(lines + " recent event(s) shown. Stored on this device only; "
                 + "export writes JSONL to Download/Latchkey/logs.");
