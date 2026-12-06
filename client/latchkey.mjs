@@ -1763,7 +1763,7 @@ async function main() {
     return;
   }
   const command = rest.shift();
-  if (command === 'full-diagnostic' && rest.includes('--list')) {
+  if (command === 'full-diagnostic') {
     await commandFullDiagnostic({ json: json }, rest);
     return;
   }

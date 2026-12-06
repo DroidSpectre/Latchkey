@@ -1047,6 +1047,12 @@ assert.ok(clientSource.includes('findSignedRelease'),
   'full-diagnostic must use versionCode release discovery');
 assert.match(clientSource, /^\s+full-diagnostic\s+/m,
   'full-diagnostic is not listed in --help');
+assert.doesNotMatch(clientSource, /command === 'full-diagnostic' && rest\.includes\('--list'\)/,
+  'full-diagnostic must bypass server preflight in every mode');
+const fullDiagSource = fs.readFileSync(path.join(root, 'diagnostics', 'full-diagnostic.mjs'), 'utf8');
+assert.ok(fullDiagSource.includes('bt proxy ok'), 'btproxy checkpoint is wrong');
+assert.match(fullDiagSource, /warnOnFailure:\s*true/,
+  'doctor must warn rather than fail when the live server is stopped');
 const fullDiagList = await run(process.execPath, [cli, 'full-diagnostic', '--list']);
 for (const name of [
   'discovery site + toolbox sync', 'pair link parsing ok', 'node crypto round-trip ok',

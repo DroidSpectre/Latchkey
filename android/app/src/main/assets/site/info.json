@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 52393,
-    "sha256": "7cc6fff742368a5d26c5043b5947a7eab1bcedc1136fc93517142547956e47cc"
+    "size": 52422,
+    "sha256": "eb43dc99001445f6eaf7a9e569b56ea0ee09998d684652c48534ff73e2ace62e"
   },
   "endpoints": [
     {
@@ -153,12 +153,12 @@
     {
       "path": "SHA256SUMS",
       "size": 1660,
-      "sha256": "bf9f17bd34a04304e91c7e0935371fedb736e5c80417a087c89500cf0a1abb18"
+      "sha256": "a27608784fb363a014210c50289fba8e6cc984146ea172b6632962f3a4b6c2b2"
     },
     {
       "path": "client/latchkey.mjs",
-      "size": 68122,
-      "sha256": "28607e83e58b44d7b0ec994aa85ec43a5dc4cbfacabb0709d7f21a473ac31df5"
+      "size": 68095,
+      "sha256": "ae2e3ef0ab240e3e48c81e2777ae8b9c247c40df6affe1d0888ef9ae39e8c4a8"
     },
     {
       "path": "client/mcp-adapter.mjs",
@@ -172,8 +172,8 @@
     },
     {
       "path": "diagnostics/full-diagnostic.mjs",
-      "size": 6547,
-      "sha256": "45d6d019c9f00d128cd14c5ef4641aac78073d78048b91ad4c120ee7e9ced17f"
+      "size": 6641,
+      "sha256": "0eb4a8fbcd2db10810a7eac9d05812c768a6cde4d3721143014fb838d006f1ef"
     },
     {
       "path": "diagnostics/report-schema.md",
