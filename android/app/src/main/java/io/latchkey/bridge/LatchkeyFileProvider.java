@@ -5,10 +5,12 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.UriMatcher;
 import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.webkit.MimeTypeMap;
+import android.provider.OpenableColumns;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -25,6 +27,20 @@ public final class LatchkeyFileProvider extends ContentProvider {
     @Override
     public boolean onCreate() {
         return true;
+    }
+
+    private File fileFor(Uri uri) {
+        if (uri == null) return null;
+        String path = uri.getPath();
+        if (path == null) {
+            String encoded = uri.getEncodedPath();
+            if (encoded == null) return null;
+            path = Uri.decode(encoded);
+        }
+        if (!path.startsWith("/")) return null;
+        File file = new File(path);
+        if (!file.isFile()) return null;
+        return file;
     }
 
     @Override
@@ -71,9 +87,30 @@ public final class LatchkeyFileProvider extends ContentProvider {
     }
 
     @Override
-    public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs,
-                        String sortOrder) {
-        return null;
+    public Cursor query(Uri uri, String[] projection, String selection,
+                        String[] selectionArgs, String sortOrder) {
+        File file = fileFor(uri);
+        if (file == null) return null;
+        String[] columns = projection;
+        if (columns == null) {
+            columns = new String[] {
+                    OpenableColumns.DISPLAY_NAME,
+                    OpenableColumns.SIZE
+            };
+        }
+        MatrixCursor cursor = new MatrixCursor(columns);
+        Object[] row = new Object[columns.length];
+        for (int i = 0; i < columns.length; i++) {
+            if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) {
+                row[i] = file.getName();
+            } else if (OpenableColumns.SIZE.equals(columns[i])) {
+                row[i] = Long.valueOf(file.length());
+            } else {
+                row[i] = null;
+            }
+        }
+        cursor.addRow(row);
+        return cursor;
     }
 
     @Override
