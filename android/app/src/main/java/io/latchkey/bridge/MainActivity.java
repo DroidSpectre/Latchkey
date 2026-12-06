@@ -2495,6 +2495,10 @@ public final class MainActivity extends Activity {
             }
             return;
         }
+        if (btScanning) {
+            Toast.makeText(this, "Bluetooth scan already running", Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             if (adapter.isDiscovering()) adapter.cancelDiscovery();
             btDevices.clear();
