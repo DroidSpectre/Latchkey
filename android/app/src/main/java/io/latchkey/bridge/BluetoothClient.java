@@ -66,6 +66,8 @@ final class BluetoothClient {
             timeout = closeAfter(socket, CONNECT_TIMEOUT_MS, timedOut);
             socket.connect();
             connected = true;
+            EventLog.info("bluetooth", "pair_connect_ok",
+                    "RFCOMM connected for " + clientId + " at " + address);
             timeout.cancel(false);
             timeout = closeAfter(socket, PAIR_TIMEOUT_MS, timedOut);
             OutputStream out = new BufferedOutputStream(socket.getOutputStream(), 8192);
@@ -79,8 +81,12 @@ final class BluetoothClient {
             request.put("appVersion", appVersion);
             BtFrames.write(out, BtFrames.PAIR_REQUEST,
                     request.toString().getBytes(StandardCharsets.UTF_8));
+            EventLog.info("bluetooth", "pair_request_sent",
+                    "pair request written for " + clientId);
 
             BtFrames.Frame frame = BtFrames.read(in, -1);
+            EventLog.info("bluetooth", "pair_frame",
+                    "pair response frame " + frame.kind + " for " + clientId);
             if (frame.kind == BtFrames.ERROR) {
                 throw error(frame.payload);
             }
@@ -94,6 +100,8 @@ final class BluetoothClient {
                         response.optString("code", "pairing_denied"),
                         response.optString("error", "pairing denied"));
             }
+            EventLog.info("bluetooth", "pair_response_ok",
+                    "pair response accepted for " + clientId);
             return response;
         } catch (SecurityException e) {
             throw new PairingException("bt_permission", "bluetooth permission missing");
@@ -108,6 +116,9 @@ final class BluetoothClient {
             if (timedOut.get()) {
                 throw new PairingException("pairing_timeout", "pairing timed out");
             }
+            EventLog.warn("bluetooth", "pair_io",
+                    "pairing IO failed for " + clientId + " at " + address
+                            + " (" + e.getClass().getSimpleName() + ")");
             throw new PairingException("io_error", "pairing connection failed");
         } finally {
             if (timeout != null) timeout.cancel(false);
