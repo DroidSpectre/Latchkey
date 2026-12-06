@@ -17,9 +17,9 @@ It is also a usable on-device file explorer for browsing local storage, removabl
 
 ## Status
 
-- Version: **2.11.2** (`versionCode=73`)
-- APK: `/sdcard/Download/Latchkey/releases/v2.11.2+73/Latchkey-v2.11.2+73.apk`
-- Source archive: `/sdcard/Download/Latchkey/releases/v2.11.2+73/Latchkey-v2.11.2+73-source.tar.gz`
+- Version: **2.12.0** (`versionCode=74`)
+- APK: `/sdcard/Download/Latchkey/releases/v2.12.0+74/Latchkey-v2.12.0+74.apk`
+- Source archive: `/sdcard/Download/Latchkey/releases/v2.12.0+74/Latchkey-v2.12.0+74-source.tar.gz`
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519.
 - Target device in this setup: Samsung `SM-S166V`, Android 16 / SDK 36.
 
@@ -151,6 +151,19 @@ Global options: `--key`, `--key-file`, `--url`, `--credentials`, `--peer`, `--bt
 ### MCP adapter
 
 `node client/latchkey.mjs mcp-serve` exposes a read-only MCP tool surface over stdio. `mcp-serve --tools all` also exposes write/delete tools, subject to the paired client's server-side policy. It uses the same credentials and RPC layer as the CLI; see `docs/MCP.md`.
+
+### Full diagnostic
+
+The Audit page has a **Full diagnostic** card with a red/yellow/green indicator. It runs the in-app check matrix and exports standalone JSON/Markdown reports to `/sdcard/Download/Latchkey/diagnostics/`.
+
+The agent-side half is bundled in `toolbox.zip` under `diagnostics/`:
+
+```sh
+node latchkey-toolbox/client/latchkey.mjs full-diagnostic --list
+node latchkey-toolbox/client/latchkey.mjs full-diagnostic --out /sdcard/Download/Latchkey/diagnostics --merge-inapp
+```
+
+It runs every selftest checkpoint, btproxy, doctor, MCP, and release-signature verification. Reports contain no tokens, keys, credentials, file contents, or base64 payloads. See `diagnostics/report-schema.md` in the toolbox.
 
 ## App pages
 
