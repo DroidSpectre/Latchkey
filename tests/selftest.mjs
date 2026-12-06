@@ -1076,6 +1076,10 @@ assert.match(manifestSource, /grantUriPermissions="true"/,
   'file provider does not grant URI permissions');
 assert.ok(fs.existsSync(path.join(root, 'android', 'app', 'src', 'main', 'java', 'io',
   'latchkey', 'bridge', 'LatchkeyFileProvider.java')), 'file provider class is missing');
+assert.match(fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
+  'java', 'io', 'latchkey', 'bridge', 'LatchkeyFileProvider.java'), 'utf8'),
+  /public final class LatchkeyFileProvider extends ContentProvider/,
+  'file provider must be public so Android can instantiate the manifest provider');
 assert.match(filesPageSource, /private void viewSelected\(/,
   'File Explorer has no file viewer');
 assert.match(filesPageSource, /Intent\.ACTION_VIEW/,

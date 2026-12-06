@@ -13,7 +13,7 @@ import android.webkit.MimeTypeMap;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-final class LatchkeyFileProvider extends ContentProvider {
+public final class LatchkeyFileProvider extends ContentProvider {
     static final String AUTHORITY = "io.latchkey.bridge.fileprovider";
 
     private static final UriMatcher MATCHER = new UriMatcher(UriMatcher.NO_MATCH);
