@@ -1,4 +1,4 @@
-# LatchKey 2.12.12+86
+# LatchKey 2.12.13+87
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,19 +17,19 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (51.2 KiB, SHA-256 `a8ff8eabda4d857e31f820f5a1224990c4d53a2becdc89eaac9388237564ef67`).
+Download `/toolbox.zip` (51.3 KiB, SHA-256 `049ed51e8cf90671166a4f7f084a985910f50a1b0430514fcf03a2c19dc07d44`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 7.8 KiB | `988f0be71e72ca17…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.2 KiB | `58925f308d932834…` |
-| `SHA256SUMS` | 1.6 KiB | `897b3d7a758baf2c…` |
+| `README.md` | 1.2 KiB | `17c895625b28b0cf…` |
+| `SHA256SUMS` | 1.6 KiB | `c1bd178813bc7fb8…` |
 | `client/latchkey.mjs` | 66.5 KiB | `ae2e3ef0ab240e3e…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |
 | `diagnostics/README.md` | 1.5 KiB | `93709f4a5bf1f6f0…` |
-| `diagnostics/full-diagnostic.mjs` | 6.6 KiB | `628031bbdda8fd62…` |
+| `diagnostics/full-diagnostic.mjs` | 6.7 KiB | `583f8f721ec0759e…` |
 | `diagnostics/report-schema.md` | 1.5 KiB | `eb8c077d00009608…` |
 | `docs/MCP.md` | 1.3 KiB | `ad00ae1a61b881d1…` |
 | `docs/release-public-key.pem` | 113 B | `508600266bbde61d…` |
