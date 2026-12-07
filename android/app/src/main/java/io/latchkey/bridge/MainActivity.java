@@ -97,11 +97,10 @@ public final class MainActivity extends Activity {
     private static final String LAYOUT_DRAWER = "drawer";
     private static final String STATE_PAGE = "active_page";
     private static final int PAGE_HOME = 0;
-    private static final int PAGE_FILES = 1;
-    private static final int PAGE_SECURITY = 2;
-    private static final int PAGE_AUDIT = 3;
-    private static final int PAGE_SETTINGS = 4;
-    private static final String[] PAGE_TITLES = {"Home", "Files", "Security", "Audit", "Settings"};
+    private static final int PAGE_SECURITY = 1;
+    private static final int PAGE_AUDIT = 2;
+    private static final int PAGE_SETTINGS = 3;
+    private static final String[] PAGE_TITLES = {"Home", "Security", "Audit", "Settings"};
 
     private String layoutMode = LAYOUT_TABS;
     private int primaryMode;
@@ -356,7 +355,7 @@ public final class MainActivity extends Activity {
     }
 
     private View buildShell() {
-        pages = new View[] { buildHomePage(), FilesPage.build(this), buildSecurityPage(),
+        pages = new View[] { buildHomePage(), buildSecurityPage(),
                 buildAuditPage(), buildSettingsPage() };
         pageHost = new FrameLayout(this);
         pageHost.setBackgroundColor(Ui.BG);
@@ -462,7 +461,6 @@ public final class MainActivity extends Activity {
         items.setGravity(Gravity.CENTER);
         items.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
         items.addView(tabItem(PAGE_HOME, "Home", R.drawable.ic_home), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
-        items.addView(tabItem(PAGE_FILES, "Files", R.drawable.ic_folder), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
         items.addView(tabItem(PAGE_SECURITY, "Security", R.drawable.ic_shield), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
         items.addView(tabItem(PAGE_AUDIT, "Audit", R.drawable.ic_log), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
         items.addView(tabItem(PAGE_SETTINGS, "Settings", R.drawable.ic_settings), new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f));
@@ -521,7 +519,6 @@ public final class MainActivity extends Activity {
         label.setPadding(0, Ui.dp(this, 28), 0, Ui.dp(this, 8));
         panel.addView(label);
         panel.addView(drawerItem(PAGE_HOME, "Home", R.drawable.ic_home));
-        panel.addView(drawerItem(PAGE_FILES, "Files", R.drawable.ic_folder));
         panel.addView(drawerItem(PAGE_SECURITY, "Security", R.drawable.ic_shield));
         panel.addView(drawerItem(PAGE_AUDIT, "Audit", R.drawable.ic_log));
         panel.addView(drawerItem(PAGE_SETTINGS, "Settings", R.drawable.ic_settings));
@@ -1563,11 +1560,7 @@ public final class MainActivity extends Activity {
         if (pageLabel == null) return;
         Accordion group = currentAccordion();
         int hidden = group == null ? 0 : group.cards.size() - (group.expanded == null ? 0 : 1);
-        if (activePage == PAGE_FILES) {
-            pageLabel.setText("\u2022 File explorer \u2022");
-        } else {
-            pageLabel.setText("\u2022 " + PAGE_TITLES[activePage] + " \u2022 " + hidden + " Cards");
-        }
+        pageLabel.setText("\u2022 " + PAGE_TITLES[activePage] + " \u2022 " + hidden + " Cards");
         pageLabel.setTextColor(activePage == PAGE_SECURITY ? Ui.RED : Ui.TEAL);
     }
 
