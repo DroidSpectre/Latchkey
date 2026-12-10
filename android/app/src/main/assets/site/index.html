@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LatchKey 2.12.25+99</title>
+<title>LatchKey 2.12.26+100</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -80,7 +80,7 @@
 <main>
   <header>
     <div>
-      <div class="tag">LatchKey 2.12.25+99</div>
+      <div class="tag">LatchKey 2.12.26+100</div>
       <h1>A keyed door to this device.</h1>
       <p class="lead">Loopback discovery, a no-Gradle build guide, and a compact
       single-agent toolkit. No cloud service, no subagents, no secrets in these pages.</p>
@@ -118,7 +118,7 @@
       <tr>
         <td><code>GET</code></td>
         <td><code>/toolbox.zip</code></td>
-        <td>Single archive: client, AGENT.md, BUILD.md, micro-powers, checksums</td>
+        <td>Single archive: client, AGENT.md, BUILD.md, micro-powers, GitHub toolkit, build pipeline, checksums</td>
       </tr>
       <tr>
         <td><code>GET</code></td>
@@ -140,7 +140,7 @@
 
   <h2>Toolbox</h2>
   <p><a href="/toolbox.zip"><strong>toolbox.zip</strong></a> is the single download:
-  81.2 KiB, SHA-256 <code>c9c55901131e5f7be70bac3115ed60cd3d019d964dd6e111649704779f8968d2</code>. It extracts to
+  91.2 KiB, SHA-256 <code>1ea55510150c175fc83c088cb3da8feb616771adb5122c100070acd99f0e227e</code>. It extracts to
   <code>latchkey-toolbox/</code> and contains the client, guides, micro-powers,
   and checksums.</p>
   <table>
@@ -158,13 +158,48 @@
       </tr>
       <tr>
         <td><code>README.md</code></td>
-        <td>1.3 KiB</td>
-        <td><code>a2fb4faedddb37cd80f58530b2864f0d6137f3022a2b203b5b0f2d495b8ba415</code></td>
+        <td>1.4 KiB</td>
+        <td><code>c6b1040d548bcfa455f43bbad09ae3f610f5db0a75ba774a07f26c1d20a341d9</code></td>
       </tr>
       <tr>
         <td><code>SHA256SUMS</code></td>
-        <td>3.0 KiB</td>
-        <td><code>962886317bd06c191ce8bad2880da37da94e4532e710fde65abaec2e07a7bfc4</code></td>
+        <td>3.7 KiB</td>
+        <td><code>ad9cd6e254d64a1bbd367f38f4845bfe0c3e6272752d0c6040babb596835ee88</code></td>
+      </tr>
+      <tr>
+        <td><code>build-pipeline/README.md</code></td>
+        <td>4.8 KiB</td>
+        <td><code>5c0cdbe0fec45e0e2a778dfd5ac82f4164be1e61dd45b32a2edd602207ca961c</code></td>
+      </tr>
+      <tr>
+        <td><code>build-pipeline/build-apk.sh</code></td>
+        <td>8.2 KiB</td>
+        <td><code>1e4ccea406e94991050ca4276036a653bcd9225547e67bbafc013a3c9e906cdd</code></td>
+      </tr>
+      <tr>
+        <td><code>build-pipeline/build.json.example</code></td>
+        <td>955 B</td>
+        <td><code>2cdeb522be26bd01eca5f9992621d77f376b81e89bded95bf5666018d7a4a06e</code></td>
+      </tr>
+      <tr>
+        <td><code>build-pipeline/examples/bionicshell.build.json</code></td>
+        <td>1.1 KiB</td>
+        <td><code>d441ce0997e88ce0c13ef23a1baa4cb5590fa09946c80f33283eee53567bb9fa</code></td>
+      </tr>
+      <tr>
+        <td><code>build-pipeline/examples/latchkey.build.json</code></td>
+        <td>1.0 KiB</td>
+        <td><code>0c41945205e44bf3267da77b992a47c80859dcfd92bf45476bbeb58e4572ea37</code></td>
+      </tr>
+      <tr>
+        <td><code>build-pipeline/examples/sojourner.build.json</code></td>
+        <td>893 B</td>
+        <td><code>478d99d92e1199ed0b4183f5a28be5b61c4879aa70be253aa5bfc6dc70b6382e</code></td>
+      </tr>
+      <tr>
+        <td><code>build-pipeline/fetch-tools.sh</code></td>
+        <td>1.7 KiB</td>
+        <td><code>c9ad4117561e56fc67b2b7bc1ee849c91e4939bdc50f79e8d2f5adc759cb63cd</code></td>
       </tr>
       <tr>
         <td><code>client/latchkey.mjs</code></td>
@@ -373,6 +408,11 @@
         <td>Push gates, secrets, approvals, releases (bundled v1)</td>
       </tr>
       <tr>
+        <td><code>build-pipeline/README.md</code></td>
+        <td>Reusable build pipeline</td>
+        <td>Project-agnostic no-Gradle builder + fetch-tools guide</td>
+      </tr>
+      <tr>
         <td><code>micro-powers/SKILL.md</code></td>
         <td>Micro-powers core</td>
         <td>Compact single-agent workflow toolkit distilled from Superpowers. Use for multi-step feature, bug, review, or delivery work. Core covers router, brainstorm, plan, execute, verify; load add-on modules for debugging, TDD, review, delivery, or skill authoring. No subagents.</td>
@@ -412,7 +452,7 @@
   remain encrypted RPC, not this website.</p>
 
   <footer>
-    LatchKey 2.12.25+99 · <a href="/health">live health</a> ·
+    LatchKey 2.12.26+100 · <a href="/health">live health</a> ·
     <a href="/?format=md">Markdown</a> ·
     <a href="/?format=json">JSON manifest</a>
   </footer>

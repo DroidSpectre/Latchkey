@@ -1,7 +1,7 @@
 {
   "app": "latchkey",
-  "version": "2.12.25",
-  "versionCode": 99,
+  "version": "2.12.26",
+  "versionCode": 100,
   "loopback": "first free loopback port from 39401, 39402, 39408, 39409, 39410",
   "website": "/",
   "formats": {
@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 83192,
-    "sha256": "c9c55901131e5f7be70bac3115ed60cd3d019d964dd6e111649704779f8968d2"
+    "size": 93354,
+    "sha256": "1ea55510150c175fc83c088cb3da8feb616771adb5122c100070acd99f0e227e"
   },
   "endpoints": [
     {
@@ -26,7 +26,7 @@
     {
       "method": "GET",
       "path": "/toolbox.zip",
-      "description": "Single archive: client, AGENT.md, BUILD.md, micro-powers, checksums"
+      "description": "Single archive: client, AGENT.md, BUILD.md, micro-powers, GitHub toolkit, build pipeline, checksums"
     },
     {
       "method": "GET",
@@ -69,6 +69,11 @@
       "title": "GitHub guardrails skill",
       "path": "github-toolkit/skill/github-guardrails/SKILL.md",
       "description": "Push gates, secrets, approvals, releases (bundled v1)"
+    },
+    {
+      "title": "Reusable build pipeline",
+      "path": "build-pipeline/README.md",
+      "description": "Project-agnostic no-Gradle builder + fetch-tools guide"
     },
     {
       "title": "Micro-powers core",
@@ -157,13 +162,48 @@
     },
     {
       "path": "README.md",
-      "size": 1307,
-      "sha256": "a2fb4faedddb37cd80f58530b2864f0d6137f3022a2b203b5b0f2d495b8ba415"
+      "size": 1395,
+      "sha256": "c6b1040d548bcfa455f43bbad09ae3f610f5db0a75ba774a07f26c1d20a341d9"
     },
     {
       "path": "SHA256SUMS",
-      "size": 3100,
-      "sha256": "962886317bd06c191ce8bad2880da37da94e4532e710fde65abaec2e07a7bfc4"
+      "size": 3815,
+      "sha256": "ad9cd6e254d64a1bbd367f38f4845bfe0c3e6272752d0c6040babb596835ee88"
+    },
+    {
+      "path": "build-pipeline/README.md",
+      "size": 4878,
+      "sha256": "5c0cdbe0fec45e0e2a778dfd5ac82f4164be1e61dd45b32a2edd602207ca961c"
+    },
+    {
+      "path": "build-pipeline/build-apk.sh",
+      "size": 8388,
+      "sha256": "1e4ccea406e94991050ca4276036a653bcd9225547e67bbafc013a3c9e906cdd"
+    },
+    {
+      "path": "build-pipeline/build.json.example",
+      "size": 955,
+      "sha256": "2cdeb522be26bd01eca5f9992621d77f376b81e89bded95bf5666018d7a4a06e"
+    },
+    {
+      "path": "build-pipeline/examples/bionicshell.build.json",
+      "size": 1080,
+      "sha256": "d441ce0997e88ce0c13ef23a1baa4cb5590fa09946c80f33283eee53567bb9fa"
+    },
+    {
+      "path": "build-pipeline/examples/latchkey.build.json",
+      "size": 1056,
+      "sha256": "0c41945205e44bf3267da77b992a47c80859dcfd92bf45476bbeb58e4572ea37"
+    },
+    {
+      "path": "build-pipeline/examples/sojourner.build.json",
+      "size": 893,
+      "sha256": "478d99d92e1199ed0b4183f5a28be5b61c4879aa70be253aa5bfc6dc70b6382e"
+    },
+    {
+      "path": "build-pipeline/fetch-tools.sh",
+      "size": 1790,
+      "sha256": "c9ad4117561e56fc67b2b7bc1ee849c91e4939bdc50f79e8d2f5adc759cb63cd"
     },
     {
       "path": "client/latchkey.mjs",

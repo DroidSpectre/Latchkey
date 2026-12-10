@@ -1,4 +1,4 @@
-# LatchKey 2.12.25+99
+# LatchKey 2.12.26+100
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -10,22 +10,29 @@ not a general web server and serves no user files.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/` | Human HTML guide; use ?format=md or ?format=json for agents |
-| `GET` | `/toolbox.zip` | Single archive: client, AGENT.md, BUILD.md, micro-powers, checksums |
+| `GET` | `/toolbox.zip` | Single archive: client, AGENT.md, BUILD.md, micro-powers, GitHub toolkit, build pipeline, checksums |
 | `GET` | `/health` | Plaintext JSON status and discovery fields |
 | `POST` | `/pair` | Plaintext pairing token exchange |
 | `POST` | `/rpc` | Encrypted file and control operations |
 
 ## Toolbox
 
-Download `/toolbox.zip` (81.2 KiB, SHA-256 `c9c55901131e5f7be70bac3115ed60cd3d019d964dd6e111649704779f8968d2`).
+Download `/toolbox.zip` (91.2 KiB, SHA-256 `1ea55510150c175fc83c088cb3da8feb616771adb5122c100070acd99f0e227e`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 7.8 KiB | `988f0be71e72ca17…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.3 KiB | `a2fb4faedddb37cd…` |
-| `SHA256SUMS` | 3.0 KiB | `962886317bd06c19…` |
+| `README.md` | 1.4 KiB | `c6b1040d548bcfa4…` |
+| `SHA256SUMS` | 3.7 KiB | `ad9cd6e254d64a1b…` |
+| `build-pipeline/README.md` | 4.8 KiB | `5c0cdbe0fec45e0e…` |
+| `build-pipeline/build-apk.sh` | 8.2 KiB | `1e4ccea406e94991…` |
+| `build-pipeline/build.json.example` | 955 B | `2cdeb522be26bd01…` |
+| `build-pipeline/examples/bionicshell.build.json` | 1.1 KiB | `d441ce0997e88ce0…` |
+| `build-pipeline/examples/latchkey.build.json` | 1.0 KiB | `0c41945205e44bf3…` |
+| `build-pipeline/examples/sojourner.build.json` | 893 B | `478d99d92e1199ed…` |
+| `build-pipeline/fetch-tools.sh` | 1.7 KiB | `c9ad4117561e56fc…` |
 | `client/latchkey.mjs` | 66.5 KiB | `ae2e3ef0ab240e3e…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |
 | `diagnostics/README.md` | 1.5 KiB | `93709f4a5bf1f6f0…` |
