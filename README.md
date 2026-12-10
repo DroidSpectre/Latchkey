@@ -8,10 +8,10 @@ reliable, encrypted view of the phone's real shared storage. LatchKey runs as a 
 app with All-files access, so it sees what the user sees, and serves that view over
 loopback — no root, ADB, or Shizuku.
 
-![Version](https://img.shields.io/badge/version-2.12.25%2B99-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![Version](https://img.shields.io/badge/version-2.12.26%2B100-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
 
-> **Current release:** [`v2.12.25+99`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.25%2B99)
-> — download `Latchkey-v2.12.25+99.apk` from Releases, verify with `SHA256SUMS`, then follow
+> **Current release:** [`v2.12.26+100`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.26%2B100)
+> — download `Latchkey-v2.12.26+100.apk` from Releases, verify with `SHA256SUMS`, then follow
 > [Quick start](#quick-start).
 
 The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
@@ -27,8 +27,8 @@ The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
 
 ## Status
 
-- Version: **2.12.25** (`versionCode=99`)
-- Download: GitHub Release `v2.12.25+99` — `Latchkey-v2.12.25+99.apk` and `Latchkey-v2.12.25+99-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
+- Version: **2.12.26** (`versionCode=100`)
+- Download: GitHub Release `v2.12.26+100` — `Latchkey-v2.12.26+100.apk` and `Latchkey-v2.12.26+100-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519 (`docs/release-public-key.pem`).
 - Versioning: `versionCode` is the global build number and must increase for every published APK; the build script refuses a reused code. See [`VERSIONS.md`](VERSIONS.md).
 - Developed and tested on Samsung `SM-S166V` (Android 16); any Android 8+ (API 26+) device with All-files access should work.
@@ -109,7 +109,7 @@ site (`index.html`, `info.md`, `info.json`, `toolbox.zip`, `pairing.json`) are p
 
 ### 1. Install the APK
 
-1. Download `Latchkey-v2.12.25+99.apk` from the [v2.12.25+99 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.25%2B99) and verify:
+1. Download `Latchkey-v2.12.26+100.apk` from the [v2.12.26+100 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.26%2B100) and verify:
 
    ```sh
    sha256sum -c SHA256SUMS
@@ -297,7 +297,7 @@ cd LatchKey
 bash scripts/build-apk-nogradle.sh
 ```
 
-The script generates the discovery site and toolbox (`scripts/build-discovery.mjs`), compiles
+A project-agnostic reusable pipeline lives in [`docs/build-pipeline/`](docs/build-pipeline/README.md) (`build-apk.sh` + `build.json` + `fetch-tools.sh`; LatchKey/Sojourner/BionicShell are worked examples, tools are fetched, never bundled). The script generates the discovery site and toolbox (`scripts/build-discovery.mjs`), compiles
 with `javac -source 8 -target 8`, dexes with D8, packages, aligns, signs, and publishes to a
 fresh release directory with `INSTALL.txt` and `SHA256SUMS`.
 

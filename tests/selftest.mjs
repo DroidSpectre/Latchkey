@@ -94,6 +94,13 @@ const expectedEntries = [
   'latchkey-toolbox/github-toolkit/skill/github-guardrails/references/github-settings-checklist.md',
   'latchkey-toolbox/github-toolkit/skill/github-guardrails/references/push-recipes.md',
   'latchkey-toolbox/github-toolkit/skill/github-guardrails/scripts/pre-push-check.sh',
+  'latchkey-toolbox/build-pipeline/README.md',
+  'latchkey-toolbox/build-pipeline/build-apk.sh',
+  'latchkey-toolbox/build-pipeline/build.json.example',
+  'latchkey-toolbox/build-pipeline/fetch-tools.sh',
+  'latchkey-toolbox/build-pipeline/examples/latchkey.build.json',
+  'latchkey-toolbox/build-pipeline/examples/sojourner.build.json',
+  'latchkey-toolbox/build-pipeline/examples/bionicshell.build.json',
   'latchkey-toolbox/micro-powers.json',
   'latchkey-toolbox/micro-powers/SKILL.md',
   'latchkey-toolbox/micro-powers/modules/micro-debug/SKILL.md',
@@ -124,6 +131,7 @@ for (const [entry, expectedHash] of Object.entries(expectedFiles)) {
   else if (entry === 'client/latchkey.mjs') canonical = path.join(root, 'client', 'latchkey.mjs');
   else if (entry === 'micro-powers/SKILL.md') canonical = path.join(root, 'docs', 'MICRO_POWERS.md');
   else if (entry.startsWith('github-toolkit/')) canonical = path.join(root, 'docs', entry);
+  else if (entry.startsWith('build-pipeline/')) canonical = path.join(root, 'docs', entry);
   else if (entry.startsWith('micro-powers/modules/')) {
     const name = entry.split('/')[2];
     canonical = path.join(root, 'docs', 'micro-powers', name + '.md');
