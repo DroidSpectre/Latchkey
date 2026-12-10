@@ -138,6 +138,16 @@ stage('diagnostics/report-schema.md', read(path.join(root, 'diagnostics', 'repor
 stage('docs/MCP.md', read(path.join(root, 'docs', 'MCP.md')));
 stage('scripts/verify-release.mjs', read(path.join(root, 'scripts', 'verify-release.mjs')));
 stage('docs/release-public-key.pem', read(path.join(root, 'docs', 'release-public-key.pem')));
+// GitHub toolkit (docs/github-toolkit/) — agent GitHub operating model + bundled
+// github-guardrails v1 skill. Staged only if present (older trees still build).
+{
+  const tkRoot = path.join(root, 'docs', 'github-toolkit');
+  if (fs.existsSync(path.join(tkRoot, 'README.md'))) {
+    for (const rel of walk(tkRoot).sort()) {
+      stage('github-toolkit/' + rel, read(path.join(tkRoot, rel)));
+    }
+  }
+}
 stage('micro-powers/SKILL.md', core.text);
 for (const module of modules) {
   stage(module.installPath, module.text);
@@ -179,6 +189,7 @@ const readme = [
   '- `micro-powers/SKILL.md` — core workflow',
   '- `micro-powers/modules/*/SKILL.md` — optional add-ons',
   '- `micro-powers.json` — machine-readable module index',
+  '- `github-toolkit/` — GitHub-as-agent guide + bundled github-guardrails skill v1',
   '- `SHA256SUMS` — checksums for every file above',
   '',
   '## Quick start',
@@ -256,6 +267,8 @@ const docs = [
   { title: 'Agent guide', path: 'AGENT.md', description: 'Discovery, pairing, commands, transports, limits' },
   { title: 'Build guide', path: 'BUILD.md', description: 'Complete no-Gradle Android build, use, porting, verification' },
   { title: 'Toolbox README', path: 'README.md', description: 'Archive contents and quick start' },
+  { title: 'GitHub toolkit', path: 'github-toolkit/README.md', description: 'Using GitHub as an agent: SSH keys, gh, MCP, guardrails skill' },
+  { title: 'GitHub guardrails skill', path: 'github-toolkit/skill/github-guardrails/SKILL.md', description: 'Push gates, secrets, approvals, releases (bundled v1)' },
   { title: 'Micro-powers core', path: coreModule.installPath, description: coreDescription },
   ...modules.map((module) => ({
     title: module.name,

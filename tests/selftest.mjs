@@ -81,6 +81,19 @@ const expectedEntries = [
   'latchkey-toolbox/diagnostics/full-diagnostic.mjs',
   'latchkey-toolbox/diagnostics/report-schema.md',
   'latchkey-toolbox/docs/release-public-key.pem',
+  'latchkey-toolbox/github-toolkit/01-agent-model.md',
+  'latchkey-toolbox/github-toolkit/02-what-you-provide.md',
+  'latchkey-toolbox/github-toolkit/03-ssh-keys.md',
+  'latchkey-toolbox/github-toolkit/04-using-ssh-and-gh.md',
+  'latchkey-toolbox/github-toolkit/05-daily-workflows.md',
+  'latchkey-toolbox/github-toolkit/06-security-and-emergencies.md',
+  'latchkey-toolbox/github-toolkit/07-troubleshooting.md',
+  'latchkey-toolbox/github-toolkit/README.md',
+  'latchkey-toolbox/github-toolkit/skill/INSTALL-AND-USE.md',
+  'latchkey-toolbox/github-toolkit/skill/github-guardrails/SKILL.md',
+  'latchkey-toolbox/github-toolkit/skill/github-guardrails/references/github-settings-checklist.md',
+  'latchkey-toolbox/github-toolkit/skill/github-guardrails/references/push-recipes.md',
+  'latchkey-toolbox/github-toolkit/skill/github-guardrails/scripts/pre-push-check.sh',
   'latchkey-toolbox/micro-powers.json',
   'latchkey-toolbox/micro-powers/SKILL.md',
   'latchkey-toolbox/micro-powers/modules/micro-debug/SKILL.md',
@@ -110,6 +123,7 @@ for (const [entry, expectedHash] of Object.entries(expectedFiles)) {
   else if (entry === 'BUILD.md') canonical = path.join(root, 'docs', 'BUILD_PIPELINE.md');
   else if (entry === 'client/latchkey.mjs') canonical = path.join(root, 'client', 'latchkey.mjs');
   else if (entry === 'micro-powers/SKILL.md') canonical = path.join(root, 'docs', 'MICRO_POWERS.md');
+  else if (entry.startsWith('github-toolkit/')) canonical = path.join(root, 'docs', entry);
   else if (entry.startsWith('micro-powers/modules/')) {
     const name = entry.split('/')[2];
     canonical = path.join(root, 'docs', 'micro-powers', name + '.md');
