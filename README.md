@@ -8,10 +8,10 @@ reliable, encrypted view of the phone's real shared storage. LatchKey runs as a 
 app with All-files access, so it sees what the user sees, and serves that view over
 loopback — no root, ADB, or Shizuku.
 
-![Version](https://img.shields.io/badge/version-2.12.22%2B96-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![Version](https://img.shields.io/badge/version-2.12.23%2B97-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
 
-> **Current release:** [`v2.12.22+96`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.22%2B96)
-> — download `Latchkey-v2.12.22+96.apk` from Releases, verify with `SHA256SUMS`, then follow
+> **Current release:** [`v2.12.23+97`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.23%2B97)
+> — download `Latchkey-v2.12.23+97.apk` from Releases, verify with `SHA256SUMS`, then follow
 > [Quick start](#quick-start).
 
 The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
@@ -27,8 +27,8 @@ The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
 
 ## Status
 
-- Version: **2.12.22** (`versionCode=96`)
-- Download: GitHub Release `v2.12.22+96` — `Latchkey-v2.12.22+96.apk` (SHA-256 `03b03fde707f96ebeb3ebbd70d7defba8dfa1d8cff283185643174538134d8b9`) and `Latchkey-v2.12.22+96-source.tar.gz`
+- Version: **2.12.23** (`versionCode=97`)
+- Download: GitHub Release `v2.12.23+97` — `Latchkey-v2.12.23+97.apk` and `Latchkey-v2.12.23+97-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519 (`docs/release-public-key.pem`).
 - Versioning: `versionCode` is the global build number and must increase for every published APK; the build script refuses a reused code. See [`VERSIONS.md`](VERSIONS.md).
 - Developed and tested on Samsung `SM-S166V` (Android 16); any Android 8+ (API 26+) device with All-files access should work.
@@ -96,7 +96,7 @@ The app serves five loopback routes:
 | Route | Purpose |
 |---|---|
 | `GET /` | HTML discovery guide; `?format=md` and `?format=json` variants |
-| `GET /toolbox.zip` | Client, guides, micro-powers, checksums |
+| `GET /toolbox.zip` | Client, guides, micro-powers, GitHub toolkit, checksums |
 | `GET /health` | Plaintext reachability and discovery metadata |
 | `POST /pair` | One-time token exchange |
 | `POST /rpc` | Encrypted file and control operations |
@@ -109,7 +109,7 @@ site (`index.html`, `info.md`, `info.json`, `toolbox.zip`, `pairing.json`) are p
 
 ### 1. Install the APK
 
-1. Download `Latchkey-v2.12.22+96.apk` from the [v2.12.22+96 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.22%2B96) and verify:
+1. Download `Latchkey-v2.12.23+97.apk` from the [v2.12.23+97 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.23%2B97) and verify:
 
    ```sh
    sha256sum -c SHA256SUMS
@@ -207,6 +207,35 @@ Reports contain no tokens, keys, credentials, file contents, or base64 payloads.
 Bluetooth pairing errors, probe floods, decrypt failures, and file-open behavior are
 documented in [`docs/BLUETOOTH_DIAGNOSTICS.md`](docs/BLUETOOTH_DIAGNOSTICS.md).
 
+### GitHub toolkit (using GitHub as an agent)
+
+LatchKey bundles a GitHub operating toolkit so an agent can work with *your*
+GitHub safely instead of improvising credentials and pushes:
+
+- [`docs/github-toolkit/README.md`](docs/github-toolkit/README.md) — index and TL;DR gates
+- [`docs/github-toolkit/01-agent-model.md`](docs/github-toolkit/01-agent-model.md) — the three surfaces (SSH git, `gh`/API, MCP/Actions) and trust boundaries
+- [`docs/github-toolkit/02-what-you-provide.md`](docs/github-toolkit/02-what-you-provide.md) — what you supply (public-key registration, browser approvals, `APPROVE`) and what you must never supply (passwords/tokens/private keys in chat)
+- [`docs/github-toolkit/03-ssh-keys.md`](docs/github-toolkit/03-ssh-keys.md) — agent generates the keypair, you register only `.pub`, fingerprint verification, rotation
+- [`docs/github-toolkit/04-using-ssh-and-gh.md`](docs/github-toolkit/04-using-ssh-and-gh.md) — daily SSH/`gh` recipes, scopes, identity
+- [`docs/github-toolkit/05-daily-workflows.md`](docs/github-toolkit/05-daily-workflows.md) — PR flow, stale-repo refresh, tagging/releases, GitHub MCP, Actions agent
+- [`docs/github-toolkit/06-security-and-emergencies.md`](docs/github-toolkit/06-security-and-emergencies.md) — protection/push-protection setup, leaked-secret response, recovery
+- [`docs/github-toolkit/07-troubleshooting.md`](docs/github-toolkit/07-troubleshooting.md) — symptom → cause → fix
+
+It also ships in `toolbox.zip` under `github-toolkit/` (checksummed in
+`SHA256SUMS`), so a fresh agent gets it with the client and no pre-install.
+
+### Bundled skill: `github-guardrails` v1
+
+[`docs/github-toolkit/skill/github-guardrails/`](docs/github-toolkit/skill/github-guardrails/SKILL.md)
+(+ project copy at [`.opencode/skills/github-guardrails/`](.opencode/skills/github-guardrails/SKILL.md))
+encodes the push gates: fresh fetch + recorded SHA (lease), secret scan,
+this-session tests, and an explicit human `APPROVE` before any remote write —
+bare `git push --force` is forbidden. Install and use instructions:
+[`docs/github-toolkit/skill/INSTALL-AND-USE.md`](docs/github-toolkit/skill/INSTALL-AND-USE.md)
+(copy to `~/.opencode/skills/` or `.opencode/skills/`, restart OpenCode,
+verify with `opencode debug skill`). The read-only checker ships as
+`scripts/pre-push-check.sh`.
+
 ## App pages
 
 | Page | Purpose |
@@ -233,12 +262,15 @@ Home and Security use page-level scrolling; Audit and Settings use component-lev
 | Event log | `EventLog.java` | Persistent activity log and `logs` RPC |
 | Crypto | `Crypto.java`, `KeyStoreManager.java` | AES-256-GCM, encoding, Keystore wrapping |
 | Node client | `client/latchkey.mjs` | Dependency-free encrypted CLI |
+| GitHub toolkit | `docs/github-toolkit/` | Agent GitHub operating model (SSH/`gh`/MCP/Actions, emergencies) |
+| GitHub guardrails skill | `docs/github-toolkit/skill/github-guardrails/` (also `.opencode/skills/`) | Bundled v1 push gates, recipes, pre-push checker |
 | Discovery generator | `scripts/build-discovery.mjs` | Deterministic site and toolbox generation |
 | Build | `scripts/build-apk-nogradle.sh` | aapt2 + javac + D8 + zipalign + apksigner |
 | Tests | `tests/selftest.mjs`, `tests/btproxy.mjs`, `tests/BtFramesTest.java` | Crypto, CLI, site sync, frames, and proxy round trips |
 
-See [`docs/PROTOCOL.md`](docs/PROTOCOL.md) for the full wire format and operation list, and
-[`SECURITY.md`](SECURITY.md) for the threat model and hardening notes.
+See [`docs/PROTOCOL.md`](docs/PROTOCOL.md) for the full wire format and operation list,
+[`SECURITY.md`](SECURITY.md) for the threat model and hardening notes, and
+[`docs/github-toolkit/README.md`](docs/github-toolkit/README.md) for using GitHub as an agent.
 
 ## Security model
 
@@ -311,6 +343,7 @@ physical devices.
 | Server stops when screen is off | Allow the app to ignore battery optimization; Samsung may also have sleeping-app controls. |
 | App won't install | Allow installs from the file manager, or use the release folder's `INSTALL.txt`. Verify the APK signature matches the expected debug cert before updating in place. |
 | Server error on start | Port in use or Keystore failure. Read the status card and logcat if available. |
+| GitHub push rejected / `Permission denied (publickey)` | SSH key not registered, wrong `IdentityFile`, or branch protection | See [`docs/github-toolkit/07-troubleshooting.md`](docs/github-toolkit/07-troubleshooting.md) and load the `github-guardrails` skill before retrying |
 
 ## Design notes
 

@@ -56,7 +56,9 @@
 
 | 95 | `v2.12.21+95` | 2.12.21 | 95 | `bf9b10fdd6ccb5253e938b961231ab7ca1c13f0bd2a2723f8727e5323b584e56` | cleanup after 94 verification: removed obsolete `explorer.prefs`/`explorer.rail_order` in-app checks, repaired the corrupted README, and made the CLI diagnostic accept `selftest ok` as covering all selftest checkpoints; `selftest`, `btproxy`, CLI diagnostic (25/25 PASS), badging, checksums, and release verification pass; installed on both phones; superseded by 96 after cold-start probe timing |
 
-| 96 | `v2.12.22+96` | 2.12.22 | 96 | `03b03fde707f96ebeb3ebbd70d7defba8dfa1d8cff283185643174538134d8b9` | raises the Bluetooth status probe budget from 2.5 s to 5 s after verification showed the first post-idle probe taking ~4.2 s; applies to `PeerStatus` and the `bt-status` default; `selftest`, `btproxy`, CLI diagnostic (25/25 PASS), badging, checksums, and release verification pass; current |
+| 96 | `v2.12.22+96` | 2.12.22 | 96 | `03b03fde707f96ebeb3ebbd70d7defba8dfa1d8cff283185643174538134d8b9` | raises the Bluetooth status probe budget from 2.5 s to 5 s after verification showed the first post-idle probe taking ~4.2 s; applies to `PeerStatus` and the `bt-status` default; `selftest`, `btproxy`, CLI diagnostic (25/25 PASS), badging, checksums, and release verification pass; superseded by 97 (toolkit rebuild) |
+
+| 97 | `v2.12.23+97` | 2.12.23 | 97 | `264d60411ff0777a33b8aff84e9ce2775c4efaaf8b7d0265425adef874710ff6` | rebuild carrying the GitHub toolkit (`docs/github-toolkit/`: agent model, SSH/`gh` operating guides, security/emergencies, troubleshooting) and the bundled `github-guardrails` v1 skill in `toolbox.zip` (81,177 bytes); GitHub-ready README refresh; no wire/protocol change vs 96; `selftest`, `btproxy`, checksums (`sha256sum -c` OK), and `verify-release` (4 files) pass; current |
 
 Builds 37-91 were published before this ledger was resumed. Their release
 directories under `/sdcard/Download/Latchkey/releases/` and the git history are
