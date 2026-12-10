@@ -58,7 +58,9 @@
 
 | 96 | `v2.12.22+96` | 2.12.22 | 96 | `03b03fde707f96ebeb3ebbd70d7defba8dfa1d8cff283185643174538134d8b9` | raises the Bluetooth status probe budget from 2.5 s to 5 s after verification showed the first post-idle probe taking ~4.2 s; applies to `PeerStatus` and the `bt-status` default; `selftest`, `btproxy`, CLI diagnostic (25/25 PASS), badging, checksums, and release verification pass; superseded by 97 (toolkit rebuild) |
 
-| 97 | `v2.12.23+97` | 2.12.23 | 97 | `264d60411ff0777a33b8aff84e9ce2775c4efaaf8b7d0265425adef874710ff6` | rebuild carrying the GitHub toolkit (`docs/github-toolkit/`: agent model, SSH/`gh` operating guides, security/emergencies, troubleshooting) and the bundled `github-guardrails` v1 skill in `toolbox.zip` (81,177 bytes); GitHub-ready README refresh; no wire/protocol change vs 96; `selftest`, `btproxy`, checksums (`sha256sum -c` OK), and `verify-release` (4 files) pass; current |
+| 97 | `v2.12.23+97` | 2.12.23 | 97 | `264d60411ff0777a33b8aff84e9ce2775c4efaaf8b7d0265425adef874710ff6` | rebuild carrying the GitHub toolkit (`docs/github-toolkit/`: agent model, SSH/`gh` operating guides, security/emergencies, troubleshooting) and the bundled `github-guardrails` v1 skill in `toolbox.zip` (81,177 bytes); GitHub-ready README refresh; no wire/protocol change vs 96; `selftest`, `btproxy`, checksums (`sha256sum -c` OK), and `verify-release` (4 files) pass; superseded by 98 (LICENSE/NOTICE rebuild) |
+
+| 98 | `v2.12.24+98` | 2.12.24 | 98 | `27f895cc9283d45fdc1fb88a59f63b3dc6687f439d79b2eacb6cc01e84c92e50` | adds Apache-2.0 `LICENSE` + `NOTICE` (Droid Spectre citation, human-contribution statement, OpenCode AI-disclosure with models); `package-source.sh` now includes LICENSE/NOTICE; toolkit toolbox carried from 97; no wire/protocol change; `selftest`/`btproxy` pass, checksums (`sha256sum -c` OK), `verify-release` (4 files) pass, embedded `info.json` 2.12.24/98; current |
 
 Builds 37-91 were published before this ledger was resumed. Their release
 directories under `/sdcard/Download/Latchkey/releases/` and the git history are

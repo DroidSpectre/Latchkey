@@ -8,10 +8,10 @@ reliable, encrypted view of the phone's real shared storage. LatchKey runs as a 
 app with All-files access, so it sees what the user sees, and serves that view over
 loopback — no root, ADB, or Shizuku.
 
-![Version](https://img.shields.io/badge/version-2.12.23%2B97-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![Version](https://img.shields.io/badge/version-2.12.24%2B98-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
 
-> **Current release:** [`v2.12.23+97`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.23%2B97)
-> — download `Latchkey-v2.12.23+97.apk` from Releases, verify with `SHA256SUMS`, then follow
+> **Current release:** [`v2.12.24+98`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.24%2B98)
+> — download `Latchkey-v2.12.24+98.apk` from Releases, verify with `SHA256SUMS`, then follow
 > [Quick start](#quick-start).
 
 The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
@@ -27,8 +27,8 @@ The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
 
 ## Status
 
-- Version: **2.12.23** (`versionCode=97`)
-- Download: GitHub Release `v2.12.23+97` — `Latchkey-v2.12.23+97.apk` and `Latchkey-v2.12.23+97-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
+- Version: **2.12.24** (`versionCode=98`)
+- Download: GitHub Release `v2.12.24+98` — `Latchkey-v2.12.24+98.apk` and `Latchkey-v2.12.24+98-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519 (`docs/release-public-key.pem`).
 - Versioning: `versionCode` is the global build number and must increase for every published APK; the build script refuses a reused code. See [`VERSIONS.md`](VERSIONS.md).
 - Developed and tested on Samsung `SM-S166V` (Android 16); any Android 8+ (API 26+) device with All-files access should work.
@@ -109,7 +109,7 @@ site (`index.html`, `info.md`, `info.json`, `toolbox.zip`, `pairing.json`) are p
 
 ### 1. Install the APK
 
-1. Download `Latchkey-v2.12.23+97.apk` from the [v2.12.23+97 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.23%2B97) and verify:
+1. Download `Latchkey-v2.12.24+98.apk` from the [v2.12.24+98 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.24%2B98) and verify:
 
    ```sh
    sha256sum -c SHA256SUMS
@@ -355,5 +355,12 @@ physical devices.
 
 ## License
 
-Apache License 2.0 — see [`LICENSE`](LICENSE). The vendored `libs/core-3.5.3.jar` (ZXing) is
-also Apache-2.0; see `libs/ZXING-NOTICE.txt`.
+Apache License 2.0 — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+Copyright 2026 Droid Spectre and LatchKey contributors. The `NOTICE`
+carries the required citation, the human-contribution statement, and
+the AI-assistance disclosure (OpenCode / Zen / OpenRouter free-route
+models, under human direction and approval). The vendored
+`libs/core-3.5.3.jar` (ZXing) is also Apache-2.0; see
+`libs/ZXING-NOTICE.txt`. You may reuse, modify, and redistribute —
+including in closed derivatives — provided you keep the copyright,
+license, and `NOTICE` attribution and note your changes (Apache-2.0 §4).
