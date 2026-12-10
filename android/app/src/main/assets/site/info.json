@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 52552,
-    "sha256": "d19bb6be3cecca0191555472184db8be129872c14584dd45066847e193197326"
+    "size": 81180,
+    "sha256": "8bbddc65d540c11fd601307010b670670c2897b84d61d2c42f3e19a155f478fa"
   },
   "endpoints": [
     {
@@ -59,6 +59,16 @@
       "title": "Toolbox README",
       "path": "README.md",
       "description": "Archive contents and quick start"
+    },
+    {
+      "title": "GitHub toolkit",
+      "path": "github-toolkit/README.md",
+      "description": "Using GitHub as an agent: SSH keys, gh, MCP, guardrails skill"
+    },
+    {
+      "title": "GitHub guardrails skill",
+      "path": "github-toolkit/skill/github-guardrails/SKILL.md",
+      "description": "Push gates, secrets, approvals, releases (bundled v1)"
     },
     {
       "title": "Micro-powers core",
@@ -147,13 +157,13 @@
     },
     {
       "path": "README.md",
-      "size": 1224,
-      "sha256": "44111382cdfaf4de737e95b21c679ded5a334262051cf39b26c18113852769b1"
+      "size": 1307,
+      "sha256": "68061a6c7f5f518a0a2dc8e1af2ab7415120ab6b51dc56870eb18c99b258c906"
     },
     {
       "path": "SHA256SUMS",
-      "size": 1660,
-      "sha256": "be3dd2898ba1c6a44eea52e43c239a3e8920ee9c130d9f5cd49046fef04015b0"
+      "size": 3100,
+      "sha256": "b3a964abab7415fc1f017ecb13778362f05a43dee099d39376137ee7c0f6234b"
     },
     {
       "path": "client/latchkey.mjs",
@@ -189,6 +199,71 @@
       "path": "docs/release-public-key.pem",
       "size": 113,
       "sha256": "508600266bbde61df7ba809a56235becc8ec3b5e39c243bd083f1faba53ba22c"
+    },
+    {
+      "path": "github-toolkit/01-agent-model.md",
+      "size": 3391,
+      "sha256": "929ccca0dd95b6ed264ffc5c1a0279ab958ef7f4d543b8f0e2999a5974bf4d65"
+    },
+    {
+      "path": "github-toolkit/02-what-you-provide.md",
+      "size": 2485,
+      "sha256": "0197d2360fcc7842d4b945c3dd35fa75643a4c60d716a224395262cc74a99ace"
+    },
+    {
+      "path": "github-toolkit/03-ssh-keys.md",
+      "size": 3478,
+      "sha256": "1b9fa51b5c70a4d66e71e0edb6dbaa50f1532d8ae43b13813618b7f89296bc4a"
+    },
+    {
+      "path": "github-toolkit/04-using-ssh-and-gh.md",
+      "size": 3115,
+      "sha256": "4166082d930d79edf8238016f3b7b13b5ccf327d7d3d810a9e6c80d45184cbd2"
+    },
+    {
+      "path": "github-toolkit/05-daily-workflows.md",
+      "size": 4130,
+      "sha256": "0158af0bd13c4b166e39440b024d3a4c150c92ab7ffc2909e61d6b79dcd0475d"
+    },
+    {
+      "path": "github-toolkit/06-security-and-emergencies.md",
+      "size": 3296,
+      "sha256": "e5e41f3fc0e15c1b8183ea4a3d401c781c3b526e112333cf8a9352a358515928"
+    },
+    {
+      "path": "github-toolkit/07-troubleshooting.md",
+      "size": 3243,
+      "sha256": "bf515c1d8430fbaaf8fd4ec0a795305734cf17edc959edf41e25e632ef38a851"
+    },
+    {
+      "path": "github-toolkit/README.md",
+      "size": 4557,
+      "sha256": "189340eb999b76390697bd52fd8565c82188e1cda6998a09ae9a5de827c92467"
+    },
+    {
+      "path": "github-toolkit/skill/INSTALL-AND-USE.md",
+      "size": 3125,
+      "sha256": "fe9815b58cc1121516ad7599ceccc818ed9fd9f0c8ac01b7deca001f1e821600"
+    },
+    {
+      "path": "github-toolkit/skill/github-guardrails/SKILL.md",
+      "size": 13101,
+      "sha256": "ff25ab4415855612c6216fe4c71e6f5a34669fa8eab87712d29a4b5c33820eb9"
+    },
+    {
+      "path": "github-toolkit/skill/github-guardrails/references/github-settings-checklist.md",
+      "size": 2182,
+      "sha256": "df727d31ddda8c771a306a843ea52101172713e56f5243bb97895aebd9df8bec"
+    },
+    {
+      "path": "github-toolkit/skill/github-guardrails/references/push-recipes.md",
+      "size": 3085,
+      "sha256": "815c5a8f61e43c19a393d3a2b717a541ebd896d931b2a98b965dbc25f6609564"
+    },
+    {
+      "path": "github-toolkit/skill/github-guardrails/scripts/pre-push-check.sh",
+      "size": 2430,
+      "sha256": "1cf42f82c74d2fbd5196aead79aadb2797e90a799a62b83f0e68d180eddcb78d"
     },
     {
       "path": "micro-powers.json",
