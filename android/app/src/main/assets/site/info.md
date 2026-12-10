@@ -1,4 +1,4 @@
-# LatchKey 2.12.26+100
+# LatchKey 2.12.27+101
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,15 +17,15 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (91.2 KiB, SHA-256 `1ea55510150c175fc83c088cb3da8feb616771adb5122c100070acd99f0e227e`).
+Download `/toolbox.zip` (91.2 KiB, SHA-256 `b276e593fc88b35c6eb46337dcf3a0e4a570dba8e859493c93077b41e4f1d618`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 7.8 KiB | `988f0be71e72ca17…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.4 KiB | `c6b1040d548bcfa4…` |
-| `SHA256SUMS` | 3.7 KiB | `ad9cd6e254d64a1b…` |
+| `README.md` | 1.4 KiB | `7b91ef82ddd44622…` |
+| `SHA256SUMS` | 3.7 KiB | `d2b7db799d6787a8…` |
 | `build-pipeline/README.md` | 4.8 KiB | `5c0cdbe0fec45e0e…` |
 | `build-pipeline/build-apk.sh` | 8.2 KiB | `1e4ccea406e94991…` |
 | `build-pipeline/build.json.example` | 955 B | `2cdeb522be26bd01…` |
