@@ -1,0 +1,39 @@
+{
+  "_comment": "BionicShell worked example: ECJ_COMPILE=1 (set ECJ_JAR), native+llama hooks, JUnit via post_build. Version source is app/version.properties in the real project.",
+  "root": ".",
+  "versionName": "0.12.3",
+  "versionCode": 57,
+  "app": {
+    "name": "BionicShell",
+    "package": "com.bionic.shell",
+    "minSdk": 26,
+    "targetSdk": 36
+  },
+  "paths": {
+    "src": "app/src/main/java",
+    "res": "app/src/main/res",
+    "manifest": "app/src/main/AndroidManifest.xml",
+    "assets": "app/src/main/assets",
+    "out": "build",
+    "releaseDir": "releases",
+    "publishDir": "/sdcard/Download/BionicShell"
+  },
+  "signing": {
+    "keystore": "~/.android/com-bionic-shell-debug.keystore",
+    "alias": "androiddebugkey",
+    "storePass": "android",
+    "keyPass": "android"
+  },
+  "publish": {
+    "sourceArchive": true
+  },
+  "hooks": {
+    "pre_build": [
+      "python3 scripts/build_native.py",
+      "python3 scripts/fetch_llama.py --variant generic"
+    ],
+    "post_build": [
+      "python3 -m pytest scripts/test_bpkg.py scripts/test_bpm.py -q"
+    ]
+  }
+}

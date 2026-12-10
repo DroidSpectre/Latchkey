@@ -1,0 +1,39 @@
+{
+  "_comment": "LatchKey worked example (hooks illustrative; release dir stamped by pipeline). Discovery/SBOM/signing stay project-local scripts.",
+  "root": ".",
+  "versionName": "2.12.25",
+  "versionCode": 99,
+  "app": {
+    "name": "Latchkey",
+    "package": "io.latchkey.bridge",
+    "minSdk": 26,
+    "targetSdk": 35
+  },
+  "paths": {
+    "src": "android/app/src/main/java",
+    "res": "android/app/src/main/res",
+    "manifest": "android/app/src/main/AndroidManifest.xml",
+    "assets": "android/app/src/main/assets",
+    "out": "build/nogradle",
+    "releaseDir": "releases",
+    "publishDir": "/sdcard/Download/Latchkey"
+  },
+  "signing": {
+    "keystore": "debug.keystore",
+    "alias": "latchkey",
+    "storePass": "latchkey",
+    "keyPass": ""
+  },
+  "publish": {
+    "sourceArchive": true
+  },
+  "hooks": {
+    "pre_build": [
+      "node scripts/build-sbom.mjs .",
+      "node scripts/build-discovery.mjs . 2.12.25 99"
+    ],
+    "post_build": [
+      "node scripts/sign-release.mjs /sdcard/Download/Latchkey/releases/v2.12.25+99"
+    ]
+  }
+}

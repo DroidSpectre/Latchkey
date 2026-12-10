@@ -1,0 +1,34 @@
+{
+  "_comment": "Sojourner worked example: plain pipeline, libs/*.jar auto-discovered, no hooks. OVERWRITE_RELEASE equivalent = --overwrite.",
+  "root": ".",
+  "versionName": "1.7.1",
+  "versionCode": 13,
+  "app": {
+    "name": "Aetherix-Explorer",
+    "package": "com.aetherix.explorer",
+    "minSdk": 26,
+    "targetSdk": 35
+  },
+  "paths": {
+    "src": "android/app/src/main/java",
+    "res": "android/app/src/main/res",
+    "manifest": "android/app/src/main/AndroidManifest.xml",
+    "assets": "android/app/src/main/assets",
+    "out": "build/nogradle",
+    "releaseDir": "releases",
+    "publishDir": "/sdcard/Download/Aetherix-Explorer"
+  },
+  "signing": {
+    "keystore": "aetherix-explorer.keystore",
+    "alias": "aetherix",
+    "storePass": "aetherix",
+    "keyPass": ""
+  },
+  "publish": {
+    "sourceArchive": true
+  },
+  "hooks": {
+    "pre_build": [],
+    "post_build": []
+  }
+}
