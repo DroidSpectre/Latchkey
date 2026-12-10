@@ -175,7 +175,7 @@ scope, attach only checksum-verified artifacts and verify with the project's ver
 
 | Situation | Action |
 |---|---|
-| Interactive human present | `gh auth login --web` (or device flow); human approves in browser |
+| Interactive human present | `gh auth login -h github.com -p https -w`; agent shows the `XXXX-XXXX` code, human authorizes at `github.com/login/device`. **Split-screen:** keep OpenCode + browser side-by-side so the human approves while the poller runs (codes ~15 min; detached `gh` dies with its shell). Never ask for password/token in chat |
 | Headless agent host | Human sets `GH_TOKEN`/`GITHUB_PERSONAL_ACCESS_TOKEN` in shell env **before** launching OpenCode; agent uses `{env:…}` interpolation only |
 | SSH preferred | Agent generates keypair; human registers `.pub`; verify fingerprint + `ssh -T`; use `git@github.com:owner/repo.git` remotes |
 | Token appears in logs/chat/diff | Stop. Instruct revoke/rotate. Do not repeat the value. Scan history; if committed, follow Gate 2 + history-rewrite path with human approval |

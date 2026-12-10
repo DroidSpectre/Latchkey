@@ -7,7 +7,7 @@
 | `non-fast-forward … rejected` | Remote moved since fetch | Gate 1: `git fetch`, inspect `HEAD..origin/<b>`; integrate via rebase/merge/PR — never blind `-f` |
 | Push rejected: branch protection / force-push | Protected branch, force-push blocked (default) | Human toggles *Allow force pushes* in Settings→Branches for the approved window; re-enable after. Agent never assumes protection state |
 | Push blocked by push protection | Supported secret in commit | Remove secret, rewrite commit (`git commit --amend`), rotate if real credential; bypass URL only with recorded reason |
-| `gh auth status`: not logged in | No browser approval yet | `gh auth login --web` (human approves); headless: `GH_TOKEN=…` from your shell env |
+| `gh auth status`: not logged in | No browser approval yet, or code expired (~15 min) / poller died with its shell | Agent runs `gh auth login -h github.com -p https -w`; **split-screen:** OpenCode + browser side-by-side, enter code at github.com/login/device and Authorize while poller runs (04). Headless: `GH_TOKEN=…` from your shell env |
 | `opencode mcp list`: HTTP 422 / DCR failed | OAuth auto-flow against `api.githubcopilot.com/mcp/` | Set `"oauth": false` + PAT `Authorization` header (05 §D) |
 | `opencode mcp list`: No MCP servers | Config not saved / OpenCode not restarted | Edit `opencode.json[c]`, restart, `opencode mcp list` |
 | Skill not discovered | Wrong scan dir (1.x: `~/.opencode/skills`, `.opencode/skills`, `~/.claude/skills`…) or server not restarted | Copy per `skill/INSTALL-AND-USE.md`; verify `opencode debug skill \| grep github-guardrails` |
