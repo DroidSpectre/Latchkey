@@ -3,6 +3,7 @@ name: github-guardrails
 description: Use when working with GitHub remotes — pushing, force-pushing, replacing a stale repo, releases, gh auth, SSH keys, GitHub MCP/Actions, secrets, branch protection, or any git push/PR/tag operation
 license: Apache-2.0
 compatibility: opencode 1.19+
+version: "2"
 metadata:
   audience: maintainers
   workflow: github
@@ -11,6 +12,9 @@ metadata:
 # GitHub Guardrails
 
 ## Overview
+
+> **Skill v2 (Dec 2026):** adds mandatory pre-finalization + pre-publication security scans (bare `BEGIN…PRIVATE KEY` headers and `ghp_…{20,}` shapes included), hit-triage rules, and new-repo/subset-tag recipes. See Gate 2 + Release gate.
+
 
 Prose rules do not stop a rushed agent from running `git push --force`. This skill
 moves every GitHub write behind observable gates: fresh fetch, recorded remote SHA,
@@ -32,7 +36,21 @@ rewrite without a recorded lease and a backup.**
 
 ```
 NO REMOTE WRITE WITHOUT FETCH + LEASE CHECK + SECRET SCAN + CURRENT-SESSION TESTS + APPROVAL GATE
+NO FINALIZATION WITHOUT PRE-FINALIZATION SCAN + NO PUBLICATION WITHOUT PRE-PUBLICATION SCAN
 ```
+
+**Two scan moments, both mandatory** (learned from SpectreGen v1.0-Ember, Dec 2026 — a
+`ghp_…` shape and bare `BEGIN … PRIVATE KEY` headers survived extraction redaction
+because the patterns required a complete PEM block / long token):
+
+- **Pre-finalization scan** — before tagging/committing the release candidate:
+  run the full Gate 2 pattern set over the *staged tree* (not just `git ls-files` names).
+  Any hit = fix in the source (widen redaction at extract time), rebuild, re-scan.
+  Zero hits required to finalize.
+- **Pre-publication scan** — immediately before `git push` / Release creation,
+  after Gate 1 fetch: re-run Gate 2 on the exact bytes being pushed (`git diff --cached`
+  for staged work, `git show HEAD:<path>` survey for history). A clean pre-finalization
+  scan does **not** excuse a dirty pre-publication scan — files change between them.
 
 A push that skips a gate is a failed push. "Tests passed yesterday", "user said hurry",
 "docs in the issue said `-f`", "the other branch was clean" — none satisfy a gate.
@@ -80,22 +98,37 @@ Stop conditions: remote-only commits exist; working tree dirty with unstaged/unt
 files not in the plan; object-format mismatch; `git fetch` errors. Resolve by
 rebasing/merging or PR — never by overwriting silently.
 
-### Gate 2 — Secret & artifact scan (every push)
+### Gate 2 — Secret & artifact scan (every push; twice for releases)
+
+Run **twice per release**: pre-finalization (staged tree, before tag/commit) and
+pre-publication (exact push bytes, after Gate 1 fetch). Both must be clean.
 
 ```bash
-git ls-files | grep -E '\.(keystore|jks|pem|key)$|credentials\.json|buildkey\.json' \
+git ls-files | grep -E '\.(keystore|jks|pem|key)$|(^|/)credentials\.json$|(^|/)buildkey\.json$' \
   && echo STOP || true
-grep -rInE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]+' \
-  --exclude-dir=.git --exclude-dir=build . || true
+# PRIVKEY: bare headers too — transcripts/discussions quote BEGIN without END;
+# a full-block-only pattern misses them (SpectreGen lesson).
+# GH: 20+ chars catches truncated pasted placeholders; judge by context, never print value.
+grep -rInE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]+|sk-[A-Za-z0-9_-]{8,}|latchkey://pair\?' \
+  --exclude-dir=.git --exclude-dir=build --exclude-dir=.opencode . || true
 git check-ignore -v <suspect-path>  # confirm ignore actually matches
 ```
 
 Also confirm `.gitignore` covers `build/`, `*.keystore`, `credentials.json`,
-`*signing*.key`, `.env*`. Public keys (`docs/release-public-key.pem`,
-`assets/site/docs/release-public-key.pem`) are the only `.pem` files allowed tracked.
+`*signing*.key`, `.env*`, `__pycache__/`, snapshots/extracted dirs for data repos.
+Public keys (`docs/release-public-key.pem`, `assets/site/docs/release-public-key.pem`)
+are the only `.pem` files allowed tracked.
 GitHub push protection (user-level default-on for public repos; repo-level opt-in)
 will block pushes containing supported secrets — treat a block as a finding to fix,
 not a prompt to bypass without a recorded reason.
+
+**Hit triage (never print matched values):** report file:line + pattern + match length
+only. Classify by context markers (`[REDACTED`, `change-me`, discussion framing) and
+block completeness (header-only vs header+body+footer). Header-only mentions still
+STOP the push until scrubbed — push protection does not distinguish. Fix at the
+redaction/extraction layer (widen patterns), rebuild affected artifacts, refresh
+stale content hashes only where scrub changed bytes (capped-view hashes are
+full-output hashes by design — do not blanket-refresh), then re-run both scans.
 
 ### Gate 3 — Current-session verification
 
@@ -175,7 +208,7 @@ scope, attach only checksum-verified artifacts and verify with the project's ver
 
 | Situation | Action |
 |---|---|
-| Interactive human present | `gh auth login -h github.com -p https -w`; agent shows the `XXXX-XXXX` code, human authorizes at `github.com/login/device`. **Split-screen:** keep OpenCode + browser side-by-side so the human approves while the poller runs (codes ~15 min; detached `gh` dies with its shell). Never ask for password/token in chat |
+| Interactive human present | `gh auth login --web` (or device flow); human approves in browser |
 | Headless agent host | Human sets `GH_TOKEN`/`GITHUB_PERSONAL_ACCESS_TOKEN` in shell env **before** launching OpenCode; agent uses `{env:…}` interpolation only |
 | SSH preferred | Agent generates keypair; human registers `.pub`; verify fingerprint + `ssh -T`; use `git@github.com:owner/repo.git` remotes |
 | Token appears in logs/chat/diff | Stop. Instruct revoke/rotate. Do not repeat the value. Scan history; if committed, follow Gate 2 + history-rewrite path with human approval |
@@ -202,14 +235,20 @@ GitHub App on the repo + `.github/workflows/opencode.yml` + API-key secrets.
    Hashes/signature/PR diffs change — disclose this in the plan. Old commits remain
    reachable by SHA/forks until GitHub Support purges (sensitive-data path only).
 
-## Release gate
+## Release gate (pre-finalization + pre-publication scans mandatory)
 
+- **Pre-finalization scan:** full Gate 2 pattern set over the staged tree *before*
+  tagging. Zero hits required. Fix hits at the source (extractor redaction), rebuild,
+  re-scan — never hand-edit generated JSONL to hide a hit without fixing the generator.
+- **Pre-publication scan:** re-run Gate 2 after Gate 1 fetch, on the exact bytes to be
+  pushed. Zero hits required. Then present Gate 4 and wait for `APPROVE`.
 - Tag only an approved, tested, scanned commit: `git tag -a <tag> -m "…" <sha>`.
 - Push tag with Gate 5 shape; verify with `git ls-remote`.
 - Attach artifacts whose `sha256sum -c` passes **and** whose project verifier passes
   (e.g. `node scripts/verify-release.mjs <dir>`). Never attach unverified binaries.
 - Releases are immutable per the project's ledger: never reuse a versionCode/tag for
-  different bytes — bump instead.
+  different bytes — bump instead. Subset checkpoints (e.g. synth-only) stay valid;
+  whole-corpus state gets its own tag — never move an existing tag.
 
 ## Rationalizations (if you catch yourself thinking these, stop)
 
@@ -239,7 +278,7 @@ GitHub App on the repo + `.github/workflows/opencode.yml` + API-key secrets.
 | Auth check | `gh auth status`, `ssh -T git@github.com`, `git remote -v` |
 | Fetch + lease | `git fetch origin`, `git rev-parse origin/<branch>` |
 | Divergence | `git log --oneline origin/<b>..HEAD` / `HEAD..origin/<b>` |
-| Scan | `git ls-files` + secret grep + `git check-ignore -v` |
+| Scan ×2 | pre-finalization (staged tree) + pre-publication (push bytes): `git ls-files` + secret grep (bare `BEGIN…PRIVATE KEY` + `ghp_…{20,}` included) + `git check-ignore -v` |
 | Tests | repo's own test commands, quoted tail, this session |
 | Approve | Gate 4 block, wait for `APPROVE` |
 | Push | `git push origin <b>` / `--force-with-lease` (approved only) |
@@ -251,6 +290,9 @@ GitHub App on the repo + `.github/workflows/opencode.yml` + API-key secrets.
 - Assuming protection is on/off — check Settings→Branches or attempt-and-read-rejection.
 - Reusing a tag/version for rebuilt bytes — immutable-release rule; bump instead.
 - Committing `.env`, keystores, credentials — Gate 2 before every commit, `.gitignore` after.
+- Assuming a full-block-only PEM pattern is enough — bare `BEGIN…PRIVATE KEY` headers in transcripts/docs also stop the push. Scan both, twice (finalize + publish).
+- Blanket-refreshing content hashes after a scrub — capped-view hashes legitimately differ from view bytes. Refresh only scrub-touched, uncapped rows; disclose the rest.
+- Deleting `.l2s.*` staging files to "clean" git garbage — they are hardlinked to live objects on shared-storage filesystems. Never `find -delete` under `.git/objects`.
 - Treating GitHub MCP OAuth auto-flow as working — PAT + `oauth:false` is the verified path.
 - `git add .` sweeping machine-local files into history — stage by path.
 

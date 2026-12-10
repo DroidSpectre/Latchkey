@@ -139,7 +139,8 @@ stage('docs/MCP.md', read(path.join(root, 'docs', 'MCP.md')));
 stage('scripts/verify-release.mjs', read(path.join(root, 'scripts', 'verify-release.mjs')));
 stage('docs/release-public-key.pem', read(path.join(root, 'docs', 'release-public-key.pem')));
 // GitHub toolkit (docs/github-toolkit/) — agent GitHub operating model + bundled
-// github-guardrails v1 skill. Staged only if present (older trees still build).
+// github-guardrails v2 skill (pre-finalization + pre-publication security scans).
+// Staged only if present (older trees still build).
 {
   const tkRoot = path.join(root, 'docs', 'github-toolkit');
   if (fs.existsSync(path.join(tkRoot, 'README.md'))) {
@@ -199,7 +200,7 @@ const readme = [
   '- `micro-powers/SKILL.md` — core workflow',
   '- `micro-powers/modules/*/SKILL.md` — optional add-ons',
   '- `micro-powers.json` — machine-readable module index',
-  '- `github-toolkit/` — GitHub-as-agent guide + bundled github-guardrails skill v1',
+  '- `github-toolkit/` — GitHub-as-agent guide + bundled github-guardrails skill v2',
   '- `build-pipeline/` — reusable no-Gradle build pipeline (generic builder + examples)',
   '- `SHA256SUMS` — checksums for every file above',
   '',
@@ -279,7 +280,7 @@ const docs = [
   { title: 'Build guide', path: 'BUILD.md', description: 'Complete no-Gradle Android build, use, porting, verification' },
   { title: 'Toolbox README', path: 'README.md', description: 'Archive contents and quick start' },
   { title: 'GitHub toolkit', path: 'github-toolkit/README.md', description: 'Using GitHub as an agent: SSH keys, gh, MCP, guardrails skill' },
-  { title: 'GitHub guardrails skill', path: 'github-toolkit/skill/github-guardrails/SKILL.md', description: 'Push gates, secrets, approvals, releases (bundled v1)' },
+  { title: 'GitHub guardrails skill', path: 'github-toolkit/skill/github-guardrails/SKILL.md', description: 'Push gates, secrets, approvals, releases (bundled v2)' },
   { title: 'Reusable build pipeline', path: 'build-pipeline/README.md', description: 'Project-agnostic no-Gradle builder + fetch-tools guide' },
   { title: 'Micro-powers core', path: coreModule.installPath, description: coreDescription },
   ...modules.map((module) => ({

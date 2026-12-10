@@ -60,9 +60,11 @@
 
 | 97 | `v2.12.23+97` | 2.12.23 | 97 | `264d60411ff0777a33b8aff84e9ce2775c4efaaf8b7d0265425adef874710ff6` | rebuild carrying the GitHub toolkit (`docs/github-toolkit/`: agent model, SSH/`gh` operating guides, security/emergencies, troubleshooting) and the bundled `github-guardrails` v1 skill in `toolbox.zip` (81,177 bytes); GitHub-ready README refresh; no wire/protocol change vs 96; `selftest`, `btproxy`, checksums (`sha256sum -c` OK), and `verify-release` (4 files) pass; superseded by 98 (LICENSE/NOTICE rebuild) |
 
-| 98 | `v2.12.24+98` | 2.12.24 | 98 | `27f895cc9283d45fdc1fb88a59f63b3dc6687f439d79b2eacb6cc01e84c92e50` | adds Apache-2.0 `LICENSE` + `NOTICE` (Droid Spectre citation, human-contribution statement, OpenCode AI-disclosure with models); `package-source.sh` now includes LICENSE/NOTICE; toolkit toolbox carried from 97; no wire/protocol change; `selftest`/`btproxy` pass, checksums (`sha256sum -c` OK), `verify-release` (4 files) pass, embedded `info.json` 2.12.24/98; current |
+| 98 | `v2.12.24+98` | 2.12.24 | 98 | `27f895cc9283d45fdc1fb88a59f63b3dc6687f439d79b2eacb6cc01e84c92e50` | adds Apache-2.0 `LICENSE` + `NOTICE` (Droid Spectre citation, human-contribution statement, OpenCode AI-disclosure with models); `package-source.sh` now includes LICENSE/NOTICE; toolkit toolbox carried from 97; no wire/protocol change; `selftest`/`btproxy` pass, checksums (`sha256sum -c` OK), `verify-release` (4 files) pass, embedded `info.json` 2.12.24/98; superseded by 104 |
 
-Builds 37-91 were published before this ledger was resumed. Their release
+| 104 | `v2.12.30+104` | 2.12.30 | 104 | `bdd412cdfebedb65a012a21e6c44b54c4fd2e5efbf09be26904ca903a5a2dda3` | bundled `github-guardrails` skill updated v1 -> v2 (mandatory pre-finalization + pre-publication security scans incl. bare `BEGIN…PRIVATE KEY` headers and `ghp_…{20,}` shapes; hit-triage + hash-refresh discipline); toolkit labels/discovery updated to v2; no wire/protocol change vs 103; SHA filled at build | current |
+
+Builds 37-91 and 99-103 were published before this ledger was resumed per-row (99-103: see git history/tags). Their release
 directories under `/sdcard/Download/Latchkey/releases/` and the git history are
 authoritative; they are not reconstructed here to avoid inventing notes. Builds
 92-94 record the Bluetooth UX/status work above.

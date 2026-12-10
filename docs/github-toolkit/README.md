@@ -8,7 +8,7 @@ what to do when something goes wrong.
 This toolkit ships with LatchKey (`docs/github-toolkit/` in source,
 `github-toolkit/` in `toolbox.zip`). It contains **no keys, tokens, or
 credentials** — only procedures, templates, and the bundled
-`github-guardrails` v1 skill.
+`github-guardrails` v2 skill.
 
 > Companion docs: [`01-agent-model.md`](01-agent-model.md) ·
 > [`02-what-you-provide.md`](02-what-you-provide.md) ·
@@ -16,7 +16,7 @@ credentials** — only procedures, templates, and the bundled
 > [`05-daily-workflows.md`](05-daily-workflows.md) ·
 > [`06-security-and-emergencies.md`](06-security-and-emergencies.md) ·
 > [`07-troubleshooting.md`](07-troubleshooting.md) ·
-> [`skill/`](skill/) (bundled skill v1)
+> [`skill/`](skill/) (bundled skill v2)
 
 ## TL;DR
 

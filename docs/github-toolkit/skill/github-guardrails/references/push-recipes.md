@@ -8,8 +8,32 @@ Run Gates 1–4 in SKILL.md first. These are the only remote-write shapes this s
 git fetch origin
 git rev-parse origin/main
 git log --oneline origin/main..HEAD
+# Pre-publication scan (Gate 2, second run) on exact push bytes — must be clean:
+grep -rInE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]+' \
+  --exclude-dir=.git --exclude-dir=build .
 git push origin main
 git ls-remote origin refs/heads/main   # must equal approved LOCAL HEAD
+```
+
+## New-repo publish (subset now, whole corpus later)
+
+```bash
+gh repo create OWNER/REPO --public --license apache-2.0   # auto-seeds LICENSE commit!
+git fetch origin && git rev-parse origin/main             # record seed SHA
+# Adopt remote LICENSE bytes verbatim locally, amend, verify manifest, Gate 4, then:
+git push --force-with-lease=main:<seed-sha> origin main   # replaces seed only
+git tag -a v1.0-Ember -m "…" HEAD && git push origin v1.0-Ember
+# Later whole-corpus state: NEW commit + NEW tag (v1.0-Ember-whole) — never move tags.
+git push origin main && git push origin v1.0-Ember-whole
+```
+
+## Scrub-then-republish (secret-shape hits in generated data)
+
+```bash
+# 1) Widen redaction at the generator (full PEM block + bare header + gh token shapes).
+# 2) Rebuild/scrub artifacts; refresh content hashes ONLY on scrub-touched uncapped rows.
+# 3) Re-run Gates 1-3 (both scans must hit zero), amend/commit, Gate 4, fast-forward push.
+# Never hand-edit generated JSONL without fixing the generator pattern too.
 ```
 
 ## Feature branch + PR (default for shared repos)
