@@ -1,7 +1,7 @@
 {
   "app": "latchkey",
-  "version": "2.12.28",
-  "versionCode": 102,
+  "version": "2.12.29",
+  "versionCode": 103,
   "loopback": "first free loopback port from 39401, 39402, 39408, 39409, 39410",
   "website": "/",
   "formats": {
@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 93353,
-    "sha256": "df0ccf9c313db579124bd379fb1dc6ec717bc157d9e8d945c68de8cd9efd67d5"
+    "size": 93413,
+    "sha256": "eb5f64a076639b2f0ff80ce991fdc6de5aa69f1eb491cdebd225077729421b58"
   },
   "endpoints": [
     {
@@ -163,12 +163,12 @@
     {
       "path": "README.md",
       "size": 1395,
-      "sha256": "616f3f54df2aee661b909af32228ddb175ab8890a4b49b1c6a51da9d1fc37291"
+      "sha256": "c4ab8f107c453036aef9190f36585cb03864084c48153360f5d42933383159bd"
     },
     {
       "path": "SHA256SUMS",
       "size": 3815,
-      "sha256": "ecee04486e553472ea2867ac78134d31b15d4401506d3751f88fb92e5a6c5e6e"
+      "sha256": "df19b0b137265947ddfbe5eb6836ba66caa1833f4173183dba095a93c0903233"
     },
     {
       "path": "build-pipeline/README.md",
@@ -177,8 +177,8 @@
     },
     {
       "path": "build-pipeline/build-apk.sh",
-      "size": 8388,
-      "sha256": "1e4ccea406e94991050ca4276036a653bcd9225547e67bbafc013a3c9e906cdd"
+      "size": 8521,
+      "sha256": "f02f10ff76bf3589d80be948271feef71247c21faef87312c4f18495195fdbd9"
     },
     {
       "path": "build-pipeline/build.json.example",
@@ -187,18 +187,18 @@
     },
     {
       "path": "build-pipeline/examples/bionicshell.build.json",
-      "size": 1080,
-      "sha256": "d441ce0997e88ce0c13ef23a1baa4cb5590fa09946c80f33283eee53567bb9fa"
+      "size": 1082,
+      "sha256": "42e8ecc34750005b99340d7a594e8128649b57aedcd14f35e4f1a3f0f2e8df3f"
     },
     {
       "path": "build-pipeline/examples/latchkey.build.json",
-      "size": 1056,
-      "sha256": "0c41945205e44bf3267da77b992a47c80859dcfd92bf45476bbeb58e4572ea37"
+      "size": 1057,
+      "sha256": "551827fcfa9365b09cadeda7cf26a2c0b666e5dcd13170d314c08d787816dd70"
     },
     {
       "path": "build-pipeline/examples/sojourner.build.json",
-      "size": 893,
-      "sha256": "478d99d92e1199ed0b4183f5a28be5b61c4879aa70be253aa5bfc6dc70b6382e"
+      "size": 894,
+      "sha256": "9180ca169ba793eb7edb7e7f24e39c3028d9bea41d22dd297a7b0f246690c9c5"
     },
     {
       "path": "build-pipeline/fetch-tools.sh",

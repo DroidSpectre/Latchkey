@@ -156,6 +156,7 @@ echo "[5/6] zipalign"
 "$ZIPALIGN" -c 4 "$OUT_DIR/aligned.apk"
 
 echo "[6/6] sign + verify"
+[ -n "$KS_PASS" ] || { echo "signing.storePass empty: set it in build.json (local only, never commit) or KS_PASS env" >&2; exit 1; }
 [ -n "$KEYSTORE" ] && [ -f "$KEYSTORE" ] || {
   echo "signing.keystore missing: $KEYSTORE (create with keytool; never commit)" >&2; exit 1; }
 "$APKSIGNER" sign --ks "$KEYSTORE" --ks-key-alias "$KS_ALIAS" \

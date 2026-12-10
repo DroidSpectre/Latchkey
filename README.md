@@ -13,10 +13,10 @@ exposed to your network unless you explicitly enable it.
 **Start server** → **Pair assistant**, then run the three bootstrap commands.
 That's the whole setup — no developer tools needed.
 
-![Version](https://img.shields.io/badge/version-2.12.28%2B102-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![Version](https://img.shields.io/badge/version-2.12.29%2B103-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
 
-> **Current release:** [`v2.12.28+102`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.28%2B102)
-> — download `Latchkey-v2.12.28+102.apk` from Releases, verify with `SHA256SUMS`, then follow
+> **Current release:** [`v2.12.29+103`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.29%2B103)
+> — download `Latchkey-v2.12.29+103.apk` from Releases, verify with `SHA256SUMS`, then follow
 > [Quick start](#quick-start).
 
 The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
@@ -32,8 +32,8 @@ The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
 
 ## Status
 
-- Version: **2.12.28** (`versionCode=102`)
-- Download: GitHub Release `v2.12.28+102` — `Latchkey-v2.12.28+102.apk` and `Latchkey-v2.12.28+102-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
+- Version: **2.12.29** (`versionCode=103`)
+- Download: GitHub Release `v2.12.29+103` — `Latchkey-v2.12.29+103.apk` and `Latchkey-v2.12.29+103-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519 (`docs/release-public-key.pem`).
 - Versioning: `versionCode` is the global build number and must increase for every published APK; the build script refuses a reused code. See [`VERSIONS.md`](VERSIONS.md).
 - Works on Android 8+ (API 26+); tested on current Samsung phones — any device that can grant All-files access should work.
@@ -114,7 +114,7 @@ site (`index.html`, `info.md`, `info.json`, `toolbox.zip`, `pairing.json`) are p
 
 ### 1. Install the APK
 
-1. Download `Latchkey-v2.12.28+102.apk` from the [v2.12.28+102 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.28%2B102) and verify:
+1. Download `Latchkey-v2.12.29+103.apk` from the [v2.12.29+103 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.29%2B103) and verify:
 
    ```sh
    sha256sum -c SHA256SUMS

@@ -1,4 +1,4 @@
-# LatchKey 2.12.28+102
+# LatchKey 2.12.29+103
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,21 +17,21 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (91.2 KiB, SHA-256 `df0ccf9c313db579124bd379fb1dc6ec717bc157d9e8d945c68de8cd9efd67d5`).
+Download `/toolbox.zip` (91.2 KiB, SHA-256 `eb5f64a076639b2f0ff80ce991fdc6de5aa69f1eb491cdebd225077729421b58`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 7.8 KiB | `988f0be71e72ca17…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.4 KiB | `616f3f54df2aee66…` |
-| `SHA256SUMS` | 3.7 KiB | `ecee04486e553472…` |
+| `README.md` | 1.4 KiB | `c4ab8f107c453036…` |
+| `SHA256SUMS` | 3.7 KiB | `df19b0b137265947…` |
 | `build-pipeline/README.md` | 4.8 KiB | `5c0cdbe0fec45e0e…` |
-| `build-pipeline/build-apk.sh` | 8.2 KiB | `1e4ccea406e94991…` |
+| `build-pipeline/build-apk.sh` | 8.3 KiB | `f02f10ff76bf3589…` |
 | `build-pipeline/build.json.example` | 955 B | `2cdeb522be26bd01…` |
-| `build-pipeline/examples/bionicshell.build.json` | 1.1 KiB | `d441ce0997e88ce0…` |
-| `build-pipeline/examples/latchkey.build.json` | 1.0 KiB | `0c41945205e44bf3…` |
-| `build-pipeline/examples/sojourner.build.json` | 893 B | `478d99d92e1199ed…` |
+| `build-pipeline/examples/bionicshell.build.json` | 1.1 KiB | `42e8ecc34750005b…` |
+| `build-pipeline/examples/latchkey.build.json` | 1.0 KiB | `551827fcfa9365b0…` |
+| `build-pipeline/examples/sojourner.build.json` | 894 B | `9180ca169ba793eb…` |
 | `build-pipeline/fetch-tools.sh` | 1.7 KiB | `c9ad4117561e56fc…` |
 | `client/latchkey.mjs` | 66.5 KiB | `ae2e3ef0ab240e3e…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |

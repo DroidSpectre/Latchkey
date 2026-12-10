@@ -21,7 +21,7 @@
   "signing": {
     "keystore": "~/.android/com-bionic-shell-debug.keystore",
     "alias": "androiddebugkey",
-    "storePass": "android",
+    "storePass": "change-me",
     "keyPass": "android"
   },
   "publish": {

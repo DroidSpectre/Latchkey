@@ -21,7 +21,7 @@
   "signing": {
     "keystore": "debug.keystore",
     "alias": "latchkey",
-    "storePass": "latchkey",
+    "storePass": "change-me",
     "keyPass": ""
   },
   "publish": {
