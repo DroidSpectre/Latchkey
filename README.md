@@ -2,16 +2,21 @@
 
 **A keyed door to this device.**
 
-LatchKey is an Android app that gives an agent running in a proot shell (a terminal
-environment such as Termux, where the shell's own shared-storage view is partial) a
-reliable, encrypted view of the phone's real shared storage. LatchKey runs as a normal
-app with All-files access, so it sees what the user sees, and serves that view over
-loopback — no root, ADB, or Shizuku.
+**For phone owners running an AI assistant on the device:** your assistant
+(OpenCode, Termux agents, and similar) often lives in a sandbox that can't see
+all of your storage. LatchKey is a small Android app you install and start —
+it gives that assistant a safe, encrypted view of the *same* files you see in
+your file manager, over `127.0.0.1` only. No root, no ADB, no Shizuku, nothing
+exposed to your network unless you explicitly enable it.
 
-![Version](https://img.shields.io/badge/version-2.12.26%2B100-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+**New here?** Install the APK (below), grant All-files access, tap
+**Start server** → **Pair assistant**, then run the three bootstrap commands.
+That's the whole setup — no developer tools needed.
 
-> **Current release:** [`v2.12.26+100`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.26%2B100)
-> — download `Latchkey-v2.12.26+100.apk` from Releases, verify with `SHA256SUMS`, then follow
+![Version](https://img.shields.io/badge/version-2.12.27%2B101-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+
+> **Current release:** [`v2.12.27+101`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.27%2B101)
+> — download `Latchkey-v2.12.27+101.apk` from Releases, verify with `SHA256SUMS`, then follow
 > [Quick start](#quick-start).
 
 The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
@@ -27,19 +32,19 @@ The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
 
 ## Status
 
-- Version: **2.12.26** (`versionCode=100`)
-- Download: GitHub Release `v2.12.26+100` — `Latchkey-v2.12.26+100.apk` and `Latchkey-v2.12.26+100-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
+- Version: **2.12.27** (`versionCode=101`)
+- Download: GitHub Release `v2.12.27+101` — `Latchkey-v2.12.27+101.apk` and `Latchkey-v2.12.27+101-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519 (`docs/release-public-key.pem`).
 - Versioning: `versionCode` is the global build number and must increase for every published APK; the build script refuses a reused code. See [`VERSIONS.md`](VERSIONS.md).
-- Developed and tested on Samsung `SM-S166V` (Android 16); any Android 8+ (API 26+) device with All-files access should work.
+- Works on Android 8+ (API 26+); tested on current Samsung phones — any device that can grant All-files access should work.
 
 > **Warning — rejected external builds:** `1.2.3-grok+19` and `1.3.0-C+20` found in older
 > archives are **not** part of this ledger and must not be installed (see `VERSIONS.md` →
 > "Rejected external builds"). The canonical `v1.3.0+20` is signed with the original debug key.
 
-Version bumps must update `next-version.properties`, `AndroidManifest.xml`, and
-`ServerRuntime.VERSION` together; builds are immutable and the build script refuses a
-reused `versionCode`.
+(Maintainers: version bumps sync `next-version.properties` +
+`AndroidManifest.xml` + `ServerRuntime.VERSION`; builds are immutable.
+Details in [`VERSIONS.md`](VERSIONS.md) and the Developer section below.)
 
 ## What it does
 
@@ -109,7 +114,7 @@ site (`index.html`, `info.md`, `info.json`, `toolbox.zip`, `pairing.json`) are p
 
 ### 1. Install the APK
 
-1. Download `Latchkey-v2.12.26+100.apk` from the [v2.12.26+100 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.26%2B100) and verify:
+1. Download `Latchkey-v2.12.27+101.apk` from the [v2.12.27+101 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.27%2B101) and verify:
 
    ```sh
    sha256sum -c SHA256SUMS
@@ -287,9 +292,9 @@ See [`docs/PROTOCOL.md`](docs/PROTOCOL.md) for the full wire format and operatio
 - Screenshots are allowed for UI review; the access key is masked by default and touch filtering protects against tapjacking.
 - Uncaught exceptions are redacted and written to app-private `crash.log`; only a summary reaches the activity log.
 
-## Build
+## For developers: building from source
 
-No Gradle. From a checkout:
+No Gradle (inspectable, offline pipeline). From a checkout:
 
 ```sh
 git clone https://github.com/DroidSpectre/LatchKey.git
@@ -320,7 +325,7 @@ Toolchain (override via environment variables):
 On-device publish target defaults to `/sdcard/Download/Latchkey/` when present; the APK is
 always left in `build/nogradle/`.
 
-## Tests
+## For developers: tests
 
 ```sh
 node tests/selftest.mjs
