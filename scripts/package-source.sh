@@ -22,7 +22,7 @@ cp -a "$ROOT/android/app/src/main" "$STAGE/android/app/src/"
 for dir in client scripts tests docs bin libs; do
   [ -d "$ROOT/$dir" ] && cp -a "$ROOT/$dir" "$STAGE/"
 done
-for file in README.md PLAN.md SECURITY.md VERSIONS.md SECURITY_REPORT.md \
+for file in README.md LICENSE NOTICE PLAN.md SECURITY.md VERSIONS.md SECURITY_REPORT.md \
             FULL_ACCESS_PROBE_REPORT.md next-version.properties; do
   [ -f "$ROOT/$file" ] && cp -a "$ROOT/$file" "$STAGE/"
 done
@@ -45,7 +45,7 @@ Included:
   tests/                  self-test and crypto interop harness
   docs/                   protocol and transport plans
   bin/                    latchkey launcher
-  README.md PLAN.md SECURITY.md VERSIONS.md SECURITY_REPORT.md
+  README.md LICENSE NOTICE PLAN.md SECURITY.md VERSIONS.md SECURITY_REPORT.md
   FULL_ACCESS_PROBE_REPORT.md
   next-version.properties
 

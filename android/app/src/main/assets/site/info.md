@@ -1,4 +1,4 @@
-# LatchKey 2.12.23+97
+# LatchKey 2.12.24+98
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,15 +17,15 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (79.3 KiB, SHA-256 `d5cecbe912d50c519c91b74177f2afdfbb5bd88d7fdd20c37baecc18fd8c6d01`).
+Download `/toolbox.zip` (79.3 KiB, SHA-256 `0127862039beeffe8661a329918b60fe3782fa3bfd25a742b70ef0055e77de50`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 7.8 KiB | `988f0be71e72ca17…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.3 KiB | `5d0108505c44b34d…` |
-| `SHA256SUMS` | 3.0 KiB | `9ec0095616a3f29c…` |
+| `README.md` | 1.3 KiB | `5360fac603910dbf…` |
+| `SHA256SUMS` | 3.0 KiB | `af29bb039c74a1fe…` |
 | `client/latchkey.mjs` | 66.5 KiB | `ae2e3ef0ab240e3e…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |
 | `diagnostics/README.md` | 1.5 KiB | `93709f4a5bf1f6f0…` |
