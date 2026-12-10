@@ -21,7 +21,7 @@
   "signing": {
     "keystore": "aetherix-explorer.keystore",
     "alias": "aetherix",
-    "storePass": "aetherix",
+    "storePass": "change-me",
     "keyPass": ""
   },
   "publish": {
