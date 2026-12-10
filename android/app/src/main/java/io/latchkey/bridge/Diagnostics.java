@@ -43,7 +43,6 @@ final class Diagnostics {
         checkServer(context, report);
         checkCryptoAndRpc(context, report);
         checkFileApi(context, report);
-        checkExplorerPrefs(context, report);
         checkLogs(context, report);
         checkPeers(context, report);
         checkBluetoothDetails(context, report);
@@ -264,22 +263,6 @@ final class Diagnostics {
         } catch (Exception failure) {
             return false;
         }
-    }
-
-    private static void checkExplorerPrefs(Context context, DiagnosticReport report) {
-        android.content.SharedPreferences prefs = context.getSharedPreferences(
-                "latchkey_ui", Context.MODE_PRIVATE);
-        boolean hidden = prefs.getBoolean("files_show_hidden", false);
-        String sort = prefs.getString("files_sort_mode", "name_asc");
-        String view = prefs.getString("files_view_mode", "list");
-        boolean validSort = Arrays.asList("none", "name_asc", "name_desc", "size_asc",
-                "size_desc", "date_asc", "date_desc", "type_asc", "type_desc").contains(sort);
-        boolean validView = "list".equals(view) || "grid".equals(view);
-        report.add("explorer.prefs", "Explorer preferences",
-                validSort && validView ? "PASS" : "FAIL",
-                "hidden=" + hidden + ", sort=" + sort + ", view=" + view);
-        report.add("explorer.rail_order", "Explorer rail order", "WARN",
-                "order is pinned by selftest source checks");
     }
 
     private static void checkLogs(Context context, DiagnosticReport report) {

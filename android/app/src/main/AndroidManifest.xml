@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.latchkey.bridge"
-    android:versionCode="91"
-    android:versionName="2.12.17">
+    android:versionCode="96"
+    android:versionName="2.12.22">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
 

@@ -1,13 +1,14 @@
 # Latchkey Security Notes
 
-Status: `2.0.0+21` (build 21). Adds an opt-in LAN TLS bridge to the verified
-loopback bridge: QR pairing, ECDH/HKDF per-peer keys, a camera scanner, and a
-coordinator proxy in the Node client. **LAN peers have full file access in this
-build**, as approved by the user. The 1.3.0-C/LAN-QR review is in
-`docs/REVIEW_1.3.0-C-LAN-QR.md`; its defects were addressed and its open
-questions are resolved in the addendum. On-device LAN verification is still
-pending. Build 21 was rebuilt before distribution after fixing the client-id
-length and inbound peer-id bugs; the earlier 21 artifacts were withheld.
+Status: `2.12.22+96` (current). The loopback bridge now also carries opt-in
+LAN TLS and Bluetooth RFCOMM peer transports, per-client policies
+(`Full`, `Read only`, `No delete`, `No proxy`), and peer capabilities
+(`All`, `Read only`, `Read + write`). LAN pairing uses QR or six-digit codes
+with ECDH P-256 + HKDF-SHA256 per-peer keys; Bluetooth pairing is
+address-bound with notification/dialog approval. The 1.3.0-C/LAN-QR review is
+in `docs/REVIEW_1.3.0-C-LAN-QR.md`. On-device LAN/Bluetooth verification has
+been performed across the 2.x line (see `VERSIONS.md`); two-phone transfers
+still require physical devices to re-verify per release.
 
 ## Threat model
 

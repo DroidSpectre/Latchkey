@@ -73,7 +73,7 @@ final class BtProxy {
             Json.put(out, "status", PeerStatus.OFFLINE);
             return out;
         }
-        long timeout = request.optLong("timeout", 2500L);
+        long timeout = request.optLong("timeout", 5000L);
         timeout = Math.max(1000L, Math.min(timeout, 8000L));
         JSONObject ping = Json.obj();
         Json.put(ping, "v", 1);
@@ -85,11 +85,11 @@ final class BtProxy {
                     peer.address, key, peer.clientId, ping,
                     (int) timeout, (int) timeout);
             Json.put(out, "status", response.optBoolean("ok", false)
-                    ? PeerStatus.ONLINE : PeerStatus.OFFLINE);
+                    ? PeerStatus.ONLINE : PeerStatus.UNKNOWN);
         } catch (BluetoothClient.PairingException failure) {
             String code = failure.code == null ? "" : failure.code;
-            Json.put(out, "status", "remote_unauthorized".equals(code)
-                    ? PeerStatus.UNKNOWN : PeerStatus.OFFLINE);
+            Json.put(out, "status", "remote_offline".equals(code)
+                    ? PeerStatus.OFFLINE : PeerStatus.UNKNOWN);
         } finally {
             Arrays.fill(key, (byte) 0);
         }
@@ -139,9 +139,11 @@ final class BtProxy {
         try {
             JSONObject response = BluetoothClient.rpc(
                     BluetoothAdapter.getDefaultAdapter(), peer.address, key, peer.clientId, inner);
+            PeerStatus.record("bt", peerId, PeerStatus.ONLINE);
             return response;
         } catch (BluetoothClient.PairingException failure) {
             String code = failure.code == null ? "" : failure.code;
+            noteRpcStatus(peerId, code);
             if (code.matches("[A-Z][A-Z0-9_]{1,31}")) {
                 throw new RpcError(code, failure.getMessage());
             }
@@ -161,5 +163,21 @@ final class BtProxy {
         } finally {
             Arrays.fill(key, (byte) 0);
         }
+    }
+
+    private static void noteRpcStatus(String peerId, String code) {
+        if ("remote_offline".equals(code)) {
+            PeerStatus.record("bt", peerId, PeerStatus.OFFLINE);
+            return;
+        }
+        if ("rpc_timeout".equals(code) || "io_error".equals(code)
+                || "bad_frame".equals(code) || "bad_response".equals(code)
+                || "response_mismatch".equals(code) || "encrypt_failed".equals(code)
+                || "bt_off".equals(code) || "bt_permission".equals(code)
+                || code.length() == 0) {
+            PeerStatus.invalidate("bt", peerId);
+            return;
+        }
+        PeerStatus.record("bt", peerId, PeerStatus.ONLINE);
     }
 }

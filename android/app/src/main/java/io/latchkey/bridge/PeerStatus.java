@@ -6,7 +6,10 @@ import android.os.Looper;
 
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -21,8 +24,16 @@ final class PeerStatus {
 
     private static final Map<String, String> CACHE = new HashMap<String, String>();
     private static final Map<String, Long> CACHE_AT = new HashMap<String, Long>();
-    private static final long PROBE_MS = 2500L;
+    private static final Map<String, Boolean> IN_FLIGHT = new HashMap<String, Boolean>();
+    private static final Map<String, List<Callback>> WAITERS =
+            new HashMap<String, List<Callback>>();
     private static final long FRESH_MS = 300000L;
+    private static final long BT_ONLINE_FRESH_MS = 300000L;
+    private static final long BT_FAILURE_FRESH_MS = 10000L;
+    private static final long PROBE_MS = 5000L;
+    private static final int MAX_IN_FLIGHT = 4;
+    private static int inFlightCount;
+    private static long version;
 
     private PeerStatus() {
     }
@@ -31,17 +42,55 @@ final class PeerStatus {
         String idKey = key(type, id);
         CACHE.put(idKey, status);
         CACHE_AT.put(idKey, System.currentTimeMillis());
+        version++;
+    }
+
+    static synchronized long version() {
+        return version;
     }
 
     static synchronized String cached(String type, String id) {
         return CACHE.get(key(type, id));
     }
 
+    static synchronized long checkedAt(String type, String id) {
+        Long at = CACHE_AT.get(key(type, id));
+        return at == null ? 0L : at;
+    }
+
     static synchronized boolean fresh(String type, String id) {
         String idKey = key(type, id);
         if (!CACHE.containsKey(idKey)) return false;
         Long at = CACHE_AT.get(idKey);
-        return at != null && System.currentTimeMillis() - at < FRESH_MS;
+        if (at == null) return false;
+        String status = CACHE.get(idKey);
+        long ttl;
+        if ("lan".equals(type)) {
+            ttl = FRESH_MS;
+        } else {
+            ttl = ONLINE.equals(status) ? BT_ONLINE_FRESH_MS : BT_FAILURE_FRESH_MS;
+        }
+        return System.currentTimeMillis() - at < ttl;
+    }
+
+    static synchronized void invalidate(String type, String id) {
+        String idKey = key(type, id);
+        CACHE.remove(idKey);
+        CACHE_AT.remove(idKey);
+        version++;
+    }
+
+    static synchronized void clearType(String type) {
+        String prefix = type + ":";
+        Iterator<Map.Entry<String, String>> cache = CACHE.entrySet().iterator();
+        while (cache.hasNext()) {
+            if (cache.next().getKey().startsWith(prefix)) cache.remove();
+        }
+        Iterator<String> times = CACHE_AT.keySet().iterator();
+        while (times.hasNext()) {
+            if (times.next().startsWith(prefix)) times.remove();
+        }
+        version++;
     }
 
     static void probeAsyncIfStale(final Context context, final String type, final String id,
@@ -49,11 +98,7 @@ final class PeerStatus {
         if (fresh(type, id)) {
             final String status = cached(type, id);
             if (callback != null && status != null) {
-                new Handler(Looper.getMainLooper()).post(new Runnable() {
-                    public void run() {
-                        callback.onResult(status);
-                    }
-                });
+                post(callback, status);
             }
             return;
         }
@@ -67,7 +112,9 @@ final class PeerStatus {
 
     static String effective(String type, String id, long lastSeen) {
         String value = cached(type, id);
-        if (value != null) return value;
+        if (value != null) {
+            return "lan".equals(type) || fresh(type, id) ? value : UNKNOWN;
+        }
         return "lan".equals(type) ? fromLastSeen(lastSeen) : UNKNOWN;
     }
 
@@ -86,16 +133,43 @@ final class PeerStatus {
     static void probeAsync(final Context context, final String type, final String id,
                            final Callback callback) {
         final Context app = context.getApplicationContext();
+        final String idKey = key(type, id);
+        synchronized (PeerStatus.class) {
+            if (IN_FLIGHT.containsKey(idKey)) {
+                List<Callback> waiters = WAITERS.get(idKey);
+                if (waiters == null) {
+                    waiters = new ArrayList<Callback>();
+                    WAITERS.put(idKey, waiters);
+                }
+                if (callback != null) waiters.add(callback);
+                return;
+            }
+            if (inFlightCount >= MAX_IN_FLIGHT) {
+                post(callback, effective(type, id, 0L));
+                return;
+            }
+            IN_FLIGHT.put(idKey, Boolean.TRUE);
+            inFlightCount++;
+        }
         new Thread(new Runnable() {
             public void run() {
-                final String status = probe(app, type, id);
-                record(type, id, status);
-                if (callback != null) {
-                    new Handler(Looper.getMainLooper()).post(new Runnable() {
-                        public void run() {
-                            callback.onResult(status);
-                        }
-                    });
+                String status = UNKNOWN;
+                try {
+                    status = probe(app, type, id);
+                } catch (Exception ignored) {
+                }
+                List<Callback> waiters;
+                synchronized (PeerStatus.class) {
+                    record(type, id, status);
+                    IN_FLIGHT.remove(idKey);
+                    inFlightCount = Math.max(0, inFlightCount - 1);
+                    waiters = WAITERS.remove(idKey);
+                }
+                post(callback, status);
+                if (waiters != null) {
+                    for (int i = 0; i < waiters.size(); i++) {
+                        post(waiters.get(i), status);
+                    }
                 }
             }
         }, "latchkey-peer-status").start();
@@ -114,9 +188,20 @@ final class PeerStatus {
                     : BtProxy.handle(context, "bt-status", request);
             String status = response.optString("status", UNKNOWN);
             return ONLINE.equals(status) ? ONLINE : (OFFLINE.equals(status) ? OFFLINE : UNKNOWN);
+        } catch (RpcError failure) {
+            return "BT_OFFLINE".equals(failure.code) ? OFFLINE : UNKNOWN;
         } catch (Exception failure) {
-            return OFFLINE;
+            return UNKNOWN;
         }
+    }
+
+    private static void post(final Callback callback, final String status) {
+        if (callback == null) return;
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            public void run() {
+                callback.onResult(status);
+            }
+        });
     }
 
     private static String key(String type, String id) {
