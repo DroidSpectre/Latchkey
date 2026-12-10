@@ -25,8 +25,8 @@ git ls-remote origin refs/heads/main refs/tags/<tag>   # post-push proof
 ## `gh` CLI (API operations)
 
 ```bash
-gh auth status                        # who/what scopes
-gh auth login --web                   # browser device flow (human approves)
+gh auth status                        # who/what scopes (token masked)
+gh auth login -h github.com -p https -w   # device flow: prints XXXX-XXXX code
 gh auth setup-git                     # let git use gh credentials over HTTPS (optional)
 gh repo view <owner>/<repo>           # metadata + README
 gh pr list / gh pr create …           # pull requests
@@ -34,12 +34,28 @@ gh release create <tag> <assets…>     # only after checksum proof (skill Gate 
 gh api repos/<owner>/<repo>/branches/main --jq .protected   # protection state
 ```
 
+**Authenticating without giving the agent private info (verified flow):**
+
+1. Agent runs `gh auth login -h github.com -p https -w` and shows you the
+   one-time code (e.g. `0B70-9ACA`) + `https://github.com/login/device`.
+2. **Split-screen tip (works on phones):** open OpenCode and your browser
+   side-by-side, enter the code, sign in, and click **Authorize** while the
+   agent's `gh` process is still polling. Codes live ~15 minutes; a detached
+   background `gh` dies when its launching shell exits, so authorize promptly
+   and watch for “Authentication complete.”
+3. Agent verifies with `gh auth status` (token stays masked as `gho_****`).
+   Tokens land in `~/.config/gh/hosts.yml` (or OS keyring) — never in chat,
+   repos, or `opencode.json`.
+
+Headless alternative (you generate it, you supply it): fine-grained PAT via
+`GH_TOKEN` env or `{file:...}` interpolation — agent never types it.
 Scopes: classic PAT minimum `repo, read:org, gist` (+`workflow` to push
 `.github/workflows/*`); fine-grained PATs preferred — scope to the single
 repo, Contents/Pull requests/Issues as needed, short expiry. Headless:
 `GH_TOKEN=<pat> gh …` with the token supplied by *your* shell env, never
 typed by the agent. Refresh missing scopes:
-`gh auth refresh --scopes repo,workflow`.
+`gh auth refresh --scopes repo,workflow`. Prefer `--expiring` credentials
+where offered (auto-refreshing; reduces leak window) — `gh auth login --expiring`.
 
 ## Git identity
 

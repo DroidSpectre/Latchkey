@@ -55,3 +55,30 @@ There are exactly three surfaces, with different powers and risks:
   Actions runners; secrets stay in Actions secrets.
 - **Reading code/docs** → plain HTTPS/`gh repo view`; no push rights
   needed. Prefer least-privilege: read-only keys/tokens for read-only work.
+
+## Can the phone app itself be the GitHub portal? (LatchKey idea, assessed)
+
+Short answer: **a sign-in *button* yes; an embedded password page no.**
+GitHub's own guidance (OAuth best practices + RFC 8252) is unambiguous:
+
+- **Never** collect GitHub passwords inside an app-owned `WebView` — the
+  host app can read every keystroke/cookie, there is no address bar to
+  verify the origin, SSO breaks, and Google flags WebView OAuth outright.
+  GitHub docs likewise warn that device-flow codes can be phished, so
+  authorization must happen on the real `github.com` origin.
+- **Safe pattern:** the app opens the *system browser* (or a Chrome Custom
+  Tab / Auth Tab) to `github.com/login/device` (device flow) or the OAuth
+  authorize URL **with PKCE + `state`**, receives only a token on return,
+  stores it in Android Keystore, and shows status. No client secret ships
+  in the APK (device flow needs only the public `client_id`; enable
+  “Device flow” on your OAuth App in Developer settings). Treat the
+  returned token as a *public-client* token: spoofable client_id, so scope
+  it minimally (`repo` only if pushes via HTTPS are truly needed).
+- **SSH from the app:** there is no JGit/SSH transport in LatchKey today,
+  and adding one means shipping an SSH stack + key management that
+  duplicates what the agent host already does far better (`ssh` binary +
+  `~/.ssh/id_*`). Recommendation: keep git-over-SSH on the agent host;
+  if a portal is ever built, limit it to *read/status + browser authorize*
+  (repo lists, release checks) and hand pushes to the guarded agent flow.
+  This toolkit deliberately does **not** recommend embedding credentials
+  in LatchKey.

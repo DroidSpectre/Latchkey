@@ -1,7 +1,7 @@
 {
   "app": "latchkey",
-  "version": "2.12.24",
-  "versionCode": 98,
+  "version": "2.12.25",
+  "versionCode": 99,
   "loopback": "first free loopback port from 39401, 39402, 39408, 39409, 39410",
   "website": "/",
   "formats": {
@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 81180,
-    "sha256": "0127862039beeffe8661a329918b60fe3782fa3bfd25a742b70ef0055e77de50"
+    "size": 83192,
+    "sha256": "c9c55901131e5f7be70bac3115ed60cd3d019d964dd6e111649704779f8968d2"
   },
   "endpoints": [
     {
@@ -158,12 +158,12 @@
     {
       "path": "README.md",
       "size": 1307,
-      "sha256": "5360fac603910dbf9ce3e3bae1f58a842ef168231c561f3418653c7c1e86e87e"
+      "sha256": "a2fb4faedddb37cd80f58530b2864f0d6137f3022a2b203b5b0f2d495b8ba415"
     },
     {
       "path": "SHA256SUMS",
       "size": 3100,
-      "sha256": "af29bb039c74a1fe16f5535998af158a44f7c6927f067f61696b9b8d177ee323"
+      "sha256": "962886317bd06c191ce8bad2880da37da94e4532e710fde65abaec2e07a7bfc4"
     },
     {
       "path": "client/latchkey.mjs",
@@ -202,13 +202,13 @@
     },
     {
       "path": "github-toolkit/01-agent-model.md",
-      "size": 3391,
-      "sha256": "929ccca0dd95b6ed264ffc5c1a0279ab958ef7f4d543b8f0e2999a5974bf4d65"
+      "size": 5066,
+      "sha256": "dcbcbaf9e252a8bc8307c64b7fc93737a0b70c0aab82be8cd2e8c9d4745510b5"
     },
     {
       "path": "github-toolkit/02-what-you-provide.md",
-      "size": 2485,
-      "sha256": "0197d2360fcc7842d4b945c3dd35fa75643a4c60d716a224395262cc74a99ace"
+      "size": 3447,
+      "sha256": "d9b7fd6be52f5a7c5261efe4ef3268447e53b0a07487c1238256c6f4e9438d58"
     },
     {
       "path": "github-toolkit/03-ssh-keys.md",
@@ -217,8 +217,8 @@
     },
     {
       "path": "github-toolkit/04-using-ssh-and-gh.md",
-      "size": 3115,
-      "sha256": "4166082d930d79edf8238016f3b7b13b5ccf327d7d3d810a9e6c80d45184cbd2"
+      "size": 4156,
+      "sha256": "8258dec7dc9e5b309e7c453bb8894fc87f4b3baa63eec78031e94f4a1b08e75a"
     },
     {
       "path": "github-toolkit/05-daily-workflows.md",
@@ -232,8 +232,8 @@
     },
     {
       "path": "github-toolkit/07-troubleshooting.md",
-      "size": 3243,
-      "sha256": "bf515c1d8430fbaaf8fd4ec0a795305734cf17edc959edf41e25e632ef38a851"
+      "size": 3440,
+      "sha256": "5736eb8265f1ad4ac8183dddd63602b0ee944310d4d835a91a5b0baa7757fc21"
     },
     {
       "path": "github-toolkit/README.md",
@@ -247,8 +247,8 @@
     },
     {
       "path": "github-toolkit/skill/github-guardrails/SKILL.md",
-      "size": 13101,
-      "sha256": "ff25ab4415855612c6216fe4c71e6f5a34669fa8eab87712d29a4b5c33820eb9"
+      "size": 13347,
+      "sha256": "31e0fa60499fba8b2e8acdd83a2dafa999d08a170a50caf956b2742b67595728"
     },
     {
       "path": "github-toolkit/skill/github-guardrails/references/github-settings-checklist.md",

@@ -7,7 +7,7 @@ Copy this checklist into your first GitHub session with an agent.
 | # | Item | How | Why |
 |---|---|---|---|
 | 1 | **SSH public-key registration** | Agent generates keypair (03); you paste **only** the `.pub` line into github.com → Settings → SSH and GPG keys → New SSH key | Lets the agent `git push` over SSH |
-| 2 | **`gh` approval** (if `gh` needed) | Run/approve `gh auth login` in your browser; enter the device code if prompted | Browser OAuth credential stored by `gh`; agent never sees your password |
+| 2 | **`gh` approval** (if `gh` needed) | Agent starts `gh auth login -w` and shows you the one-time code; **you** open https://github.com/login/device in *your* browser, enter the code, and Authorize. Agent never sees your password | Browser OAuth credential stored by `gh` (`~/.config/gh/hosts.yml`); agent never sees your credentials. **Split-screen tip (proven on Android):** put OpenCode and your browser side-by-side so you can read the code the agent printed and authorize while its poller is still running — codes expire in ~15 min (`expires_in` 900) and background `gh` processes die with their shell tool call, so authorize promptly while you watch it complete |
 | 3 | **PAT — only via env/file, only if needed** | Create a *fine-grained* PAT scoped to the one repo; export it as `GITHUB_PERSONAL_ACCESS_TOKEN` / `GH_TOKEN` in the shell **before** launching the agent, or place it in a `0600` file outside the repo | GitHub MCP / headless `gh`. Set expiry (≤90 days), least scopes |
 | 4 | **Approval per remote write** | Reply `APPROVE` (or corrections) to the agent's Gate 4 plan block | History/destructive ops need a recorded human decision |
 | 5 | **Settings toggles only you can do** | Branch protection, push protection, default branch (browser UI) | API/agent cannot silently weaken your own protection |
@@ -15,7 +15,13 @@ Copy this checklist into your first GitHub session with an agent.
 
 ## You never provide
 
-- Passwords, PATs, OAuth codes, or 2FA codes **in chat**.
+- Passwords, PATs, or 2FA codes **in chat**. (The one-time *device* code
+  `XXXX-XXXX` printed by `gh auth login` is safe to show the agent — it is
+  not a credential; entering it at github.com/login/device is the whole flow.
+  Still, authorize only codes *you* just requested in this session, and verify
+  the authorizing app prompts look right — device codes can be phished, which
+  is why GitHub warns before you authorize unknown devices. Enable 2FA/passkeys:
+  with 2FA or a passkey, GitHub skips the new-device email verification.)
 - Private SSH keys (`.pub` only; private key stays on the agent host).
 - Recovery phrases, browser cookies, or `~/.config/gh/hosts.yml` contents.
 - “Just commit my token so it works forever” — tokens in repos leak

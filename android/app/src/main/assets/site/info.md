@@ -1,4 +1,4 @@
-# LatchKey 2.12.24+98
+# LatchKey 2.12.25+99
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,15 +17,15 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (79.3 KiB, SHA-256 `0127862039beeffe8661a329918b60fe3782fa3bfd25a742b70ef0055e77de50`).
+Download `/toolbox.zip` (81.2 KiB, SHA-256 `c9c55901131e5f7be70bac3115ed60cd3d019d964dd6e111649704779f8968d2`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 7.8 KiB | `988f0be71e72ca17…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.3 KiB | `5360fac603910dbf…` |
-| `SHA256SUMS` | 3.0 KiB | `af29bb039c74a1fe…` |
+| `README.md` | 1.3 KiB | `a2fb4faedddb37cd…` |
+| `SHA256SUMS` | 3.0 KiB | `962886317bd06c19…` |
 | `client/latchkey.mjs` | 66.5 KiB | `ae2e3ef0ab240e3e…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |
 | `diagnostics/README.md` | 1.5 KiB | `93709f4a5bf1f6f0…` |
@@ -33,16 +33,16 @@ It extracts to `latchkey-toolbox/`.
 | `diagnostics/report-schema.md` | 1.5 KiB | `eb8c077d00009608…` |
 | `docs/MCP.md` | 1.3 KiB | `ad00ae1a61b881d1…` |
 | `docs/release-public-key.pem` | 113 B | `508600266bbde61d…` |
-| `github-toolkit/01-agent-model.md` | 3.3 KiB | `929ccca0dd95b6ed…` |
-| `github-toolkit/02-what-you-provide.md` | 2.4 KiB | `0197d2360fcc7842…` |
+| `github-toolkit/01-agent-model.md` | 4.9 KiB | `dcbcbaf9e252a8bc…` |
+| `github-toolkit/02-what-you-provide.md` | 3.4 KiB | `d9b7fd6be52f5a7c…` |
 | `github-toolkit/03-ssh-keys.md` | 3.4 KiB | `1b9fa51b5c70a4d6…` |
-| `github-toolkit/04-using-ssh-and-gh.md` | 3.0 KiB | `4166082d930d79ed…` |
+| `github-toolkit/04-using-ssh-and-gh.md` | 4.1 KiB | `8258dec7dc9e5b30…` |
 | `github-toolkit/05-daily-workflows.md` | 4.0 KiB | `0158af0bd13c4b16…` |
 | `github-toolkit/06-security-and-emergencies.md` | 3.2 KiB | `e5e41f3fc0e15c1b…` |
-| `github-toolkit/07-troubleshooting.md` | 3.2 KiB | `bf515c1d8430fbaa…` |
+| `github-toolkit/07-troubleshooting.md` | 3.4 KiB | `5736eb8265f1ad4a…` |
 | `github-toolkit/README.md` | 4.5 KiB | `189340eb999b7639…` |
 | `github-toolkit/skill/INSTALL-AND-USE.md` | 3.1 KiB | `fe9815b58cc11215…` |
-| `github-toolkit/skill/github-guardrails/SKILL.md` | 12.8 KiB | `ff25ab4415855612…` |
+| `github-toolkit/skill/github-guardrails/SKILL.md` | 13.0 KiB | `31e0fa60499fba8b…` |
 | `github-toolkit/skill/github-guardrails/references/github-settings-checklist.md` | 2.1 KiB | `df727d31ddda8c77…` |
 | `github-toolkit/skill/github-guardrails/references/push-recipes.md` | 3.0 KiB | `815c5a8f61e43c19…` |
 | `github-toolkit/skill/github-guardrails/scripts/pre-push-check.sh` | 2.4 KiB | `1cf42f82c74d2fbd…` |
