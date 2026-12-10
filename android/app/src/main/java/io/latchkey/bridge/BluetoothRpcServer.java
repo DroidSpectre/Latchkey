@@ -79,6 +79,7 @@ final class BluetoothRpcServer implements Runnable, Closeable {
         while (running) {
             try {
                 final BluetoothSocket socket = server.accept();
+                if (socket == null) break;
                 active.add(socket);
                 EventLog.info("bluetooth", "bt_accept", "accepted RFCOMM socket");
                 try {
@@ -102,6 +103,7 @@ final class BluetoothRpcServer implements Runnable, Closeable {
                 break;
             }
         }
+        running = false;
         state("stopped");
         EventLog.info("bluetooth", "stopped", "Bluetooth listener stopped");
     }

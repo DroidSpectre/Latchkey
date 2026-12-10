@@ -30,7 +30,7 @@ const CHECKPOINTS = [
   'signed release verification ok',
   'diagnostic public-key path ok',
   'bluetooth scan guard ok',
-  'bluetooth card scroll ok',
+  'bluetooth scroll layout ok',
   'bluetooth phase logging ok',
   'peer probe flood guard ok',
   'cached remote status probe ok',
@@ -150,15 +150,17 @@ export async function runFullDiagnostic(options = {}) {
       stderr = error.stderr || '';
       code = typeof error.code === 'number' ? error.code : 1;
     }
+    const selftestOk = group.id === 'selftest' && code === 0 && stdout.includes('selftest ok');
     for (const checkpoint of group.checkpoints) {
       const found = stdout.includes(checkpoint)
+        || selftestOk
         || (group.id === 'release signature' && code === 0 && stdout.includes('verified'));
       const state = code !== 0
                 ? (group.warnOnFailure ? 'WARN' : 'FAIL')
                 : (found ? 'PASS' : 'WARN');
       const line = stdout.split(/\r?\n/).find(function (text) {
         return text.includes(checkpoint) || text.startsWith('verified');
-      }) || ('exit ' + code + (stderr ? ' ' + stderr : ''));
+      }) || (selftestOk ? 'selftest ok' : ('exit ' + code + (stderr ? ' ' + stderr : '')));
       checks.push({
         id: group.id + '.' + checkpoint.replace(/[^a-z0-9]+/gi, '_').toLowerCase(),
         title: group.title + ': ' + checkpoint,

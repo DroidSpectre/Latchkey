@@ -44,6 +44,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -169,15 +170,22 @@ public final class MainActivity extends Activity {
     // Bluetooth
     private TextView btStatus;
     private TextView btSummary;
+    private TextView btPairedSummary;
     private TextView btScanState;
     private TextView btPeersCount;
     private LinearLayout btPeersContainer;
     private LinearLayout btNearbyContainer;
     private Button homeBtDiscoverable;
     private Button homeBtScan;
+    private Button homeBtRefresh;
+    private ProgressBar homeBtProgress;
+    private ProgressBar homeBtScanProgress;
+    private Button btPeerRefresh;
     private android.widget.Switch btToggle;
     private boolean syncingSwitches;
     private boolean btScanning;
+    private boolean btRefreshing;
+    private long lastPeerStatusVersion;
     private BroadcastReceiver btReceiver;
     private BluetoothDevice pendingBondDevice;
     private String btDialogId;
@@ -233,6 +241,7 @@ public final class MainActivity extends Activity {
         updateKeyViews();
         handleIntent(getIntent());
         refresh();
+        refreshBluetoothPeers();
     }
 
     @Override
@@ -309,6 +318,7 @@ public final class MainActivity extends Activity {
             LatchkeyService.ensureBt(this);
         }
         refresh();
+        if (activePage == PAGE_SECURITY) refreshBluetoothPeers();
         handler.post(this::showCurrentBluetoothPairing);
         handler.postDelayed(this::checkPendingBond, 800L);
         handler.postDelayed(ticker, 1000L);
@@ -632,7 +642,7 @@ public final class MainActivity extends Activity {
     // ---------------------------------------------------------------- pages
 
     private View buildHomePage() {
-        Page page = newPage("Home", Ui.TEAL, homeAccordion);
+        Page page = newPage("Home", Ui.TEAL, homeAccordion, true);
         LinearLayout server = statusCard();
         makeCollapsible(server, "Start server", true);
         page.body.addView(Ui.section(this, "Start server"), topParams(10));
@@ -653,7 +663,7 @@ public final class MainActivity extends Activity {
     }
 
     private View buildSecurityPage() {
-        Page page = newPage("Security", Ui.RED, securityAccordion);
+        Page page = newPage("Security", Ui.RED, securityAccordion, true);
         LinearLayout clients = clientsCard();
         makeCollapsible(securityAccordion, clients, "Paired clients", true);
         page.body.addView(Ui.section(this, "Paired clients & keys"), topParams(4));
@@ -722,6 +732,10 @@ public final class MainActivity extends Activity {
     }
 
     private Page newPage(String eyebrow, int accent, Accordion accordion) {
+        return newPage(eyebrow, accent, accordion, false);
+    }
+
+    private Page newPage(String eyebrow, int accent, Accordion accordion, boolean scrollable) {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         if (styleMode == ThemePalette.STYLE_SOFT) {
@@ -737,8 +751,19 @@ public final class MainActivity extends Activity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 18));
-        root.addView(body, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (scrollable) {
+            ScrollView scroll = new ScrollView(this);
+            scroll.setFillViewport(true);
+            scroll.setClipToPadding(false);
+            scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            scroll.addView(body, new ScrollView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(scroll, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        } else {
+            root.addView(body, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
         if (Build.VERSION.SDK_INT >= 28) root.setAccessibilityHeading(true);
         root.setContentDescription(eyebrow + " page");
         return new Page(root, body);
@@ -753,10 +778,17 @@ public final class MainActivity extends Activity {
         btPeersCount = Ui.pill(this, "0 PHONES", Ui.TEAL,
                 Ui.withAlpha(Ui.TEAL, 16), Ui.BORDER);
         titleRow.addView(btPeersCount);
+        btPeerRefresh = Ui.button(this, "Refresh", Ui.KIND_SECONDARY, Ui.TEAL, true);
+        btPeerRefresh.setContentDescription("Check paired Bluetooth phones");
+        btPeerRefresh.setOnClickListener(v -> refreshBtPeerStatuses());
+        LinearLayout.LayoutParams peerRefreshParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 38));
+        peerRefreshParams.leftMargin = Ui.dp(this, 6);
+        titleRow.addView(btPeerRefresh, peerRefreshParams);
         card.addView(titleRow);
 
         TextView description = Ui.text(this,
-                "Phones paired from this device. Tap a phone to forget the Latchkey pairing.",
+                "Phones paired from this device. Tap Refresh to check them, or a phone to forget the Latchkey pairing.",
                 12f, Ui.MUTED, Ui.sans());
         description.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 7));
         card.addView(description);
@@ -1025,11 +1057,7 @@ public final class MainActivity extends Activity {
         card.addView(titleRow);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        ScrollView cardScroll = new ScrollView(this);
-        cardScroll.setFillViewport(false);
-        cardScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        cardScroll.setContentDescription("Bluetooth pairing details");
-        cardScroll.addView(body);
+        body.setContentDescription("Bluetooth pairing details");
         TextView description = Ui.text(this,
                 "Turn sharing on, then make this phone discoverable to receive a scan or scan to find another phone. "
                         + "For file access both ways, pair from both phones.",
@@ -1045,6 +1073,32 @@ public final class MainActivity extends Activity {
         btSummary.setLineSpacing(0f, 1.12f);
         btSummary.setPadding(0, Ui.dp(this, 5), 0, 0);
         body.addView(btSummary);
+
+        LinearLayout summaryRow = row();
+        summaryRow.setGravity(Gravity.CENTER_VERTICAL);
+        summaryRow.setPadding(0, Ui.dp(this, 8), 0, 0);
+        btPairedSummary = Ui.text(this, "", 12f, Ui.MUTED, Ui.sans());
+        btPairedSummary.setLineSpacing(0f, 1.12f);
+        summaryRow.addView(btPairedSummary, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        homeBtProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
+        homeBtProgress.setIndeterminate(true);
+        if (homeBtProgress.getIndeterminateDrawable() != null) {
+            homeBtProgress.getIndeterminateDrawable().setTint(Ui.VIOLET);
+        }
+        homeBtProgress.setVisibility(View.GONE);
+        LinearLayout.LayoutParams spinnerParams = new LinearLayout.LayoutParams(
+                Ui.dp(this, 20), Ui.dp(this, 20));
+        spinnerParams.leftMargin = Ui.dp(this, 6);
+        summaryRow.addView(homeBtProgress, spinnerParams);
+        homeBtRefresh = Ui.button(this, "Refresh", Ui.KIND_SECONDARY, Ui.VIOLET, true);
+        homeBtRefresh.setContentDescription("Check paired Bluetooth phones");
+        homeBtRefresh.setOnClickListener(v -> refreshBtPeerStatuses());
+        LinearLayout.LayoutParams refreshParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 38));
+        refreshParams.leftMargin = Ui.dp(this, 6);
+        summaryRow.addView(homeBtRefresh, refreshParams);
+        body.addView(summaryRow);
 
         btToggle = new android.widget.Switch(this);
         btToggle.setText("Bluetooth server");
@@ -1076,14 +1130,27 @@ public final class MainActivity extends Activity {
         scanParams.leftMargin = Ui.dp(this, 3);
         actions.addView(homeBtScan, scanParams);
         body.addView(actions);
+        LinearLayout scanStateRow = row();
+        scanStateRow.setGravity(Gravity.CENTER_VERTICAL);
+        scanStateRow.setPadding(0, Ui.dp(this, 8), 0, 0);
+        homeBtScanProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
+        homeBtScanProgress.setIndeterminate(true);
+        if (homeBtScanProgress.getIndeterminateDrawable() != null) {
+            homeBtScanProgress.getIndeterminateDrawable().setTint(Ui.TEAL);
+        }
+        homeBtScanProgress.setVisibility(View.GONE);
+        scanStateRow.addView(homeBtScanProgress, new LinearLayout.LayoutParams(
+                Ui.dp(this, 16), Ui.dp(this, 16)));
         btScanState = Ui.text(this, "", 10.5f, Ui.MUTED, Ui.sans());
-        btScanState.setPadding(0, Ui.dp(this, 8), 0, 0);
-        body.addView(btScanState);
+        btScanState.setPadding(Ui.dp(this, 5), 0, 0, 0);
+        scanStateRow.addView(btScanState, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        body.addView(scanStateRow);
         btNearbyContainer = new LinearLayout(this);
         btNearbyContainer.setOrientation(LinearLayout.VERTICAL);
         body.addView(btNearbyContainer);
-        card.addView(cardScroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 360)));
+        card.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return card;
     }
 
@@ -2231,7 +2298,11 @@ public final class MainActivity extends Activity {
         updateClientViews();
         updateLanViews();
         refreshBluetooth();
-        refreshBluetoothPeers();
+        long peerVersion = PeerStatus.version();
+        if (peerVersion != lastPeerStatusVersion) {
+            lastPeerStatusVersion = peerVersion;
+            if (activePage == PAGE_SECURITY) refreshBluetoothPeers();
+        }
         if (activePage == PAGE_AUDIT) updateAuditView();
     }
 
@@ -2501,6 +2572,10 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, "Bluetooth scan already running", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (btRefreshing) {
+            Toast.makeText(this, "Wait for the Bluetooth check to finish", Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             if (adapter.isDiscovering()) adapter.cancelDiscovery();
             btDevices.clear();
@@ -2533,10 +2608,14 @@ public final class MainActivity extends Activity {
                     renderNearbyDevices();
                 } else if (BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(action)) {
                     btScanning = false;
+                    renderNearbyDevices();
                     refreshBluetooth();
                 } else if (BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(action)) {
                     onBondStateChanged(intent);
                 } else if (BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)) {
+                    PeerStatus.clearType("bt");
+                    updateBtPairedSummary();
+                    refreshBluetoothPeers();
                     refreshBluetooth();
                 }
             }
@@ -2885,9 +2964,9 @@ public final class MainActivity extends Activity {
         if (homeBtDiscoverable != null) {
             homeBtDiscoverable.setEnabled(ready);
             homeBtDiscoverable.setAlpha(ready ? 1f : 0.45f);
-            homeBtScan.setEnabled(scanReady);
-            homeBtScan.setAlpha(scanReady ? 1f : 0.45f);
         }
+        updateBtBusyControls(scanReady);
+        updateBtPairedSummary();
 
         if (btPermissionState != null) {
             if (permissions) {
@@ -2901,6 +2980,104 @@ public final class MainActivity extends Activity {
                 btPermissionAction.setText("Grant");
             }
         }
+    }
+
+    private void updateBtBusyControls(boolean scanReady) {
+        if (homeBtScan == null) return;
+        boolean busy = btScanning || btRefreshing;
+        boolean enabled = scanReady && !busy;
+        homeBtScan.setEnabled(enabled);
+        homeBtScan.setAlpha(enabled ? 1f : 0.45f);
+        if (homeBtScanProgress != null) {
+            homeBtScanProgress.setVisibility(btScanning ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void updateBtPairedSummary() {
+        if (btPairedSummary == null) return;
+        List<BtPeerStore.Peer> peers = BtPeerStore.list(this);
+        int online = 0;
+        int known = 0;
+        long checkedAt = 0L;
+        for (int i = 0; i < peers.size(); i++) {
+            String id = peers.get(i).id;
+            String status = PeerStatus.effective("bt", id, 0L);
+            if (!PeerStatus.UNKNOWN.equals(status)) known++;
+            if (PeerStatus.ONLINE.equals(status)) online++;
+            checkedAt = Math.max(checkedAt, PeerStatus.checkedAt("bt", id));
+        }
+        String text;
+        if (btRefreshing) {
+            text = "Paired phones: " + peers.size() + " \u00b7 checking\u2026";
+        } else if (peers.isEmpty()) {
+            text = "No paired phones yet. Pair one with Scan nearby.";
+        } else if (checkedAt <= 0L || known == 0) {
+            text = "Paired phones: " + peers.size() + " \u00b7 status unknown";
+        } else {
+            text = "Paired phones: " + peers.size() + " \u00b7 " + online
+                    + " online \u00b7 checked " + btCheckedAgo(checkedAt);
+        }
+        if (!text.contentEquals(btPairedSummary.getText())) btPairedSummary.setText(text);
+
+        boolean ready = !peers.isEmpty() && !btRefreshing && !btScanning;
+        String label = btRefreshing ? "Refreshing\u2026" : "Refresh";
+        if (homeBtRefresh != null) {
+            homeBtRefresh.setEnabled(ready);
+            homeBtRefresh.setAlpha(ready ? 1f : 0.45f);
+            if (!label.contentEquals(homeBtRefresh.getText())) homeBtRefresh.setText(label);
+        }
+        if (btPeerRefresh != null) {
+            btPeerRefresh.setEnabled(ready);
+            btPeerRefresh.setAlpha(ready ? 1f : 0.45f);
+            if (!label.contentEquals(btPeerRefresh.getText())) btPeerRefresh.setText(label);
+        }
+        if (homeBtProgress != null) {
+            homeBtProgress.setVisibility(btRefreshing ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private String btCheckedAgo(long checkedAt) {
+        long age = Math.max(0L, System.currentTimeMillis() - checkedAt);
+        if (age < 1000L) return "just now";
+        if (age < 60000L) return (age / 1000L) + "s ago";
+        if (age < 3600000L) return (age / 60000L) + "m ago";
+        return (age / 3600000L) + "h ago";
+    }
+
+    private void refreshBtPeerStatuses() {
+        if (btRefreshing) return;
+        if (btScanning) {
+            Toast.makeText(this, "Wait for the Bluetooth scan to finish", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final List<BtPeerStore.Peer> peers = BtPeerStore.list(this);
+        if (peers.isEmpty()) {
+            updateBtPairedSummary();
+            Toast.makeText(this, "Pair a Bluetooth phone first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        btRefreshing = true;
+        updateBtPairedSummary();
+        refreshBluetooth();
+        refreshBluetoothPeers();
+        refreshBtPeerStatusAt(peers, 0);
+    }
+
+    private void refreshBtPeerStatusAt(final List<BtPeerStore.Peer> peers, final int index) {
+        if (index >= peers.size()) {
+            btRefreshing = false;
+            refreshBluetoothPeers();
+            refreshBluetooth();
+            return;
+        }
+        final BtPeerStore.Peer peer = peers.get(index);
+        PeerStatus.probeAsync(this, "bt", peer.id, new PeerStatus.Callback() {
+            public void onResult(String status) {
+                refreshBluetoothPeers();
+                updateBtPairedSummary();
+                refreshBtPeerStatusAt(peers, index + 1);
+            }
+        });
     }
 
     private void refreshBluetoothPeers() {
@@ -2920,6 +3097,8 @@ public final class MainActivity extends Activity {
             btPeersContainer.addView(empty);
         }
         btPeersCount.setText(peers.size() == 1 ? "1 PHONE" : peers.size() + " PHONES");
+        lastPeerStatusVersion = PeerStatus.version();
+        updateBtPairedSummary();
     }
 
     private View btPeerRow(final BtPeerStore.Peer peer) {
@@ -2949,12 +3128,6 @@ public final class MainActivity extends Activity {
                 PeerStatus.color(PeerStatus.effective("bt", peerId, 0L)), Ui.sans());
         state.setPadding(0, Ui.dp(this, 1), 0, 0);
         copy.addView(state);
-        PeerStatus.probeAsyncIfStale(this, "bt", peerId, new PeerStatus.Callback() {
-            public void onResult(String status) {
-                state.setText(PeerStatus.label(status));
-                state.setTextColor(PeerStatus.color(status));
-            }
-        });
         row.addView(copy, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button caps = Ui.button(this, "Caps: " + PeerCaps.label(peer.caps),
                 Ui.KIND_SECONDARY, Ui.TEAL, true);

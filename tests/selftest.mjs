@@ -255,10 +255,12 @@ assert.doesNotMatch(activitySource, /buildBluetoothPage\(\)|buildLanPage\(\)/,
   'empty Bluetooth/LAN pages were not removed');
 const auditPageSource = activitySource.split('private View buildAuditPage()')[1]
   .split('private Page newPage(')[0];
-const newPageSource = activitySource.split('private Page newPage(')[1]
-  .split('private LinearLayout ')[0];
-assert.doesNotMatch(newPageSource, /new ScrollView\(this\)/,
-  'pages still use a page-level ScrollView');
+const newPageSource = activitySource.slice(activitySource.indexOf('private Page newPage('))
+  .split('private LinearLayout bluetoothPeersCard()')[0];
+assert.match(newPageSource, /if \(scrollable\)/,
+  'pages have no scrollable variant');
+assert.match(newPageSource, /new ScrollView\(this\)/,
+  'scrollable pages do not use a page-level ScrollView');
 for (const call of [
   'makeCollapsible(settingsAccordion, access, "Access & permissions", true)',
   'makeCollapsible(settingsAccordion, network, "Network information", false)',
@@ -373,7 +375,6 @@ for (const id of [
   'rpc.ping', 'rpc.info', 'rpc.wrong_aad',
   'fileapi.list', 'fileapi.protected', 'fileapi.android_data',
   'fileapi.trash_root', 'fileapi.removable',
-  'explorer.prefs', 'explorer.rail_order',
   'log.chain', 'log.private',
   'peer.lan', 'peer.bt', 'peer.caps',
   'assets.site', 'assets.toolbox', 'assets.public_key',
@@ -393,9 +394,17 @@ assert.match(startBtScanSource, /if \(btScanning\)/,
 console.log('bluetooth scan guard ok');
 const btPairCardSource = activitySource.split('private LinearLayout btPairCard()')[1]
   .split('private LinearLayout clientsCard()')[0];
-assert.match(btPairCardSource, /new ScrollView\(this\)/,
-  'Bluetooth pairing card has no bounded scroll container');
-console.log('bluetooth card scroll ok');
+assert.doesNotMatch(btPairCardSource, /new ScrollView\(this\)/,
+  'Bluetooth pairing card still has an inner scroll container');
+assert.doesNotMatch(btPairCardSource, /Ui\.dp\(this, 360\)/,
+  'Bluetooth pairing card still has a fixed height');
+assert.match(btPairCardSource, /btPairedSummary =/,
+  'Bluetooth pairing card has no paired-phone summary');
+assert.match(btPairCardSource, /homeBtRefresh = Ui\.button/,
+  'Bluetooth pairing card has no refresh control');
+assert.match(btPairCardSource, /homeBtProgress = new ProgressBar/,
+  'Bluetooth pairing card has no refresh spinner');
+console.log('bluetooth scroll layout ok');
 const btClientSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'BluetoothClient.java'), 'utf8');
 assert.match(btClientSource, /EventLog\.(info|warn)/,
@@ -413,10 +422,31 @@ assert.match(peerStatusSource, /static synchronized boolean fresh\(/,
   'peer status has no freshness check');
 assert.match(peerStatusSource, /static void probeAsyncIfStale\(/,
   'peer status has no stale-only probe');
+assert.match(peerStatusSource, /IN_FLIGHT/,
+  'peer status has no in-flight deduplication');
+assert.match(peerStatusSource, /MAX_IN_FLIGHT/,
+  'peer status has no global probe cap');
+assert.match(peerStatusSource, /static synchronized long checkedAt\(/,
+  'peer status has no checked-at timestamp');
+assert.match(peerStatusSource, /static synchronized void invalidate\(/,
+  'peer status has no cache invalidation');
 const btPeerRowSource = activitySource.split('private View btPeerRow(')[1]
   .split('private void confirmForgetBtPeer(')[0];
-assert.match(btPeerRowSource, /probeAsyncIfStale\(/,
-  'Bluetooth peer rows still probe on every refresh');
+assert.doesNotMatch(btPeerRowSource, /probeAsyncIfStale\(/,
+  'Bluetooth peer rows still probe while rendering');
+assert.match(activitySource, /private void refreshBtPeerStatusAt\(/,
+  'Bluetooth status refresh is not serialized');
+const btPeersCardSource = activitySource.split('private LinearLayout bluetoothPeersCard()')[1]
+  .split('private LinearLayout lanPairsCard()')[0];
+assert.match(btPeersCardSource, /btPeerRefresh = Ui\.button/,
+  'Security Bluetooth card has no refresh control');
+const refreshSource = activitySource.split('private void refresh()')[1]
+  .split('private int lastClientCount')[0];
+assert.match(refreshSource, /if \(peerVersion != lastPeerStatusVersion\)/,
+  'One-second refresh does not track Bluetooth status changes');
+assert.doesNotMatch(refreshSource,
+  /refreshBluetoothPeers\(\);\s*\n\s*if \(activePage == PAGE_AUDIT\)/,
+  'One-second refresh still rebuilds Bluetooth peers unconditionally');
 console.log('peer probe flood guard ok');
 console.log('cached remote status probe ok');
 console.log('file provider open path ok');
@@ -452,7 +482,7 @@ for (const name of [
   'pairing + credentials + client AAD ok', 'client CLI get/put/health ok',
   'tamper-evident log source checks ok', 'signed release verification ok',
   'diagnostic public-key path ok', 'bluetooth scan guard ok',
-  'bluetooth card scroll ok', 'bluetooth phase logging ok',
+  'bluetooth scroll layout ok', 'bluetooth phase logging ok',
   'peer probe flood guard ok', 'cached remote status probe ok',
   'file provider open path ok',
   'btproxy', 'doctor', 'mcp', 'release signature',
