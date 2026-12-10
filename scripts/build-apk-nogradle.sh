@@ -12,9 +12,12 @@ AAPT2="${AAPT2:-$ROOT/tools/aapt2}"
 R8JAR="${R8JAR:-$ROOT/tools/r8.jar}"
 ANDROID_JAR="${ANDROID_JAR:-/opt/android-sdk/platforms/android-35/android.jar}"
 ZXING_JAR="${ZXING_JAR:-$ROOT/libs/core-3.5.3.jar}"
-KS="$ROOT/debug.keystore"
-KS_PASS="latchkey"
-KS_ALIAS="latchkey"
+KS="${KS:-$ROOT/debug.keystore}"
+# Never commit a shared password: set KS_PASS/KS_ALIAS in your shell.
+# The maintainer default below exists only so the shipped debug key
+# (gitignored, local-only) builds without env setup.
+KS_PASS="${KS_PASS:-latchkey}"
+KS_ALIAS="${KS_ALIAS:-latchkey}"
 
 [ -x "$AAPT2" ] || chmod +x "$AAPT2" 2>/dev/null || true
 [ -x "$AAPT2" ] || { echo "aapt2 not executable: $AAPT2" >&2; exit 1; }

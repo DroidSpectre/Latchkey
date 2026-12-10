@@ -13,10 +13,10 @@ exposed to your network unless you explicitly enable it.
 **Start server** → **Pair assistant**, then run the three bootstrap commands.
 That's the whole setup — no developer tools needed.
 
-![Version](https://img.shields.io/badge/version-2.12.27%2B101-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![Version](https://img.shields.io/badge/version-2.12.28%2B102-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
 
-> **Current release:** [`v2.12.27+101`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.27%2B101)
-> — download `Latchkey-v2.12.27+101.apk` from Releases, verify with `SHA256SUMS`, then follow
+> **Current release:** [`v2.12.28+102`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.28%2B102)
+> — download `Latchkey-v2.12.28+102.apk` from Releases, verify with `SHA256SUMS`, then follow
 > [Quick start](#quick-start).
 
 The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
@@ -32,8 +32,8 @@ The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
 
 ## Status
 
-- Version: **2.12.27** (`versionCode=101`)
-- Download: GitHub Release `v2.12.27+101` — `Latchkey-v2.12.27+101.apk` and `Latchkey-v2.12.27+101-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
+- Version: **2.12.28** (`versionCode=102`)
+- Download: GitHub Release `v2.12.28+102` — `Latchkey-v2.12.28+102.apk` and `Latchkey-v2.12.28+102-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519 (`docs/release-public-key.pem`).
 - Versioning: `versionCode` is the global build number and must increase for every published APK; the build script refuses a reused code. See [`VERSIONS.md`](VERSIONS.md).
 - Works on Android 8+ (API 26+); tested on current Samsung phones — any device that can grant All-files access should work.
@@ -114,7 +114,7 @@ site (`index.html`, `info.md`, `info.json`, `toolbox.zip`, `pairing.json`) are p
 
 ### 1. Install the APK
 
-1. Download `Latchkey-v2.12.27+101.apk` from the [v2.12.27+101 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.27%2B101) and verify:
+1. Download `Latchkey-v2.12.28+102.apk` from the [v2.12.28+102 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.28%2B102) and verify:
 
    ```sh
    sha256sum -c SHA256SUMS
@@ -317,10 +317,10 @@ Toolchain (override via environment variables):
 | `ZXING_JAR` | `libs/core-3.5.3.jar` (vendored, Apache-2.0) | QR pairing |
 
 `aapt2`/`r8.jar` are **not** committed; install the Android SDK build-tools and point
-`AAPT2`/`R8JAR` at them, or drop copies in `tools/`. The debug signing key
-(`debug.keystore`, password `latchkey`) is local-only and gitignored — create your own with
-`keytool` or copy one in; the build expects it at the repo root (`KS` in
-`scripts/build-apk-nogradle.sh`). Node.js 18+ and `zip` are required on the host.
+`AAPT2`/`R8JAR` at them, or drop copies in `tools/`. The debug signing key is
+**local-only and gitignored** — create your own with `keytool` and never commit it
+(`KS`/`KS_PASS`/`KS_ALIAS` in `scripts/build-apk-nogradle.sh`; choose your own
+password, do not publish it). Node.js 18+ and `zip` are required on the host.
 
 On-device publish target defaults to `/sdcard/Download/Latchkey/` when present; the APK is
 always left in `build/nogradle/`.
