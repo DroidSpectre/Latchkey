@@ -88,6 +88,7 @@ const expectedEntries = [
   'latchkey-toolbox/github-toolkit/05-daily-workflows.md',
   'latchkey-toolbox/github-toolkit/06-security-and-emergencies.md',
   'latchkey-toolbox/github-toolkit/07-troubleshooting.md',
+  'latchkey-toolbox/github-toolkit/08-email-history-scrub-plan.md',
   'latchkey-toolbox/github-toolkit/README.md',
   'latchkey-toolbox/github-toolkit/skill/INSTALL-AND-USE.md',
   'latchkey-toolbox/github-toolkit/skill/github-guardrails/SKILL.md',

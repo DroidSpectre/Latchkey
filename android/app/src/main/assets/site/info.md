@@ -1,4 +1,4 @@
-# LatchKey 2.12.30+104
+# LatchKey 2.12.31+105
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,15 +17,15 @@ not a general web server and serves no user files.
 
 ## Toolbox
 
-Download `/toolbox.zip` (93.3 KiB, SHA-256 `1af52fddc5af111141c93eb0b32b4c4bd9963d95979acf8e1afcc3c47969bdcf`).
+Download `/toolbox.zip` (101.1 KiB, SHA-256 `ffa932b6e80959afd7ed4a8cf60f86c85b0321bc7e71f076661acad303044e94`).
 It extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 7.8 KiB | `988f0be71e72ca17…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.4 KiB | `d195238854ff771a…` |
-| `SHA256SUMS` | 3.7 KiB | `decdba2a62ec44f8…` |
+| `README.md` | 1.4 KiB | `70bbd1721f0e97ef…` |
+| `SHA256SUMS` | 3.8 KiB | `6c221b1ab64d9f3b…` |
 | `build-pipeline/README.md` | 4.8 KiB | `5c0cdbe0fec45e0e…` |
 | `build-pipeline/build-apk.sh` | 8.3 KiB | `f02f10ff76bf3589…` |
 | `build-pipeline/build.json.example` | 955 B | `2cdeb522be26bd01…` |
@@ -47,12 +47,13 @@ It extracts to `latchkey-toolbox/`.
 | `github-toolkit/05-daily-workflows.md` | 4.0 KiB | `0158af0bd13c4b16…` |
 | `github-toolkit/06-security-and-emergencies.md` | 3.2 KiB | `e5e41f3fc0e15c1b…` |
 | `github-toolkit/07-troubleshooting.md` | 3.4 KiB | `5736eb8265f1ad4a…` |
-| `github-toolkit/README.md` | 4.5 KiB | `44829a9250a37962…` |
-| `github-toolkit/skill/INSTALL-AND-USE.md` | 3.1 KiB | `fe9815b58cc11215…` |
-| `github-toolkit/skill/github-guardrails/SKILL.md` | 16.3 KiB | `a40246d305aba63f…` |
+| `github-toolkit/08-email-history-scrub-plan.md` | 4.3 KiB | `713cb097204498a3…` |
+| `github-toolkit/README.md` | 4.4 KiB | `06aff3ec7be85d34…` |
+| `github-toolkit/skill/INSTALL-AND-USE.md` | 3.1 KiB | `2f8070d20cbe163f…` |
+| `github-toolkit/skill/github-guardrails/SKILL.md` | 24.3 KiB | `fdda25faa034273d…` |
 | `github-toolkit/skill/github-guardrails/references/github-settings-checklist.md` | 2.1 KiB | `df727d31ddda8c77…` |
 | `github-toolkit/skill/github-guardrails/references/push-recipes.md` | 4.2 KiB | `f91236b485fcdcd3…` |
-| `github-toolkit/skill/github-guardrails/scripts/pre-push-check.sh` | 2.9 KiB | `736274ac1c5c8cf3…` |
+| `github-toolkit/skill/github-guardrails/scripts/pre-push-check.sh` | 8.6 KiB | `0cffe0f70bab6a35…` |
 | `micro-powers.json` | 2.1 KiB | `482c137c2d0acfe7…` |
 | `micro-powers/SKILL.md` | 7.7 KiB | `af21fe1414d9e2f3…` |
 | `micro-powers/modules/micro-debug/SKILL.md` | 2.9 KiB | `085aef3685841994…` |

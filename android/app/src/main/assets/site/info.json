@@ -1,7 +1,7 @@
 {
   "app": "latchkey",
-  "version": "2.12.30",
-  "versionCode": 104,
+  "version": "2.12.31",
+  "versionCode": 105,
   "loopback": "first free loopback port from 39401, 39402, 39408, 39409, 39410",
   "website": "/",
   "formats": {
@@ -14,8 +14,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 95572,
-    "sha256": "1af52fddc5af111141c93eb0b32b4c4bd9963d95979acf8e1afcc3c47969bdcf"
+    "size": 103479,
+    "sha256": "ffa932b6e80959afd7ed4a8cf60f86c85b0321bc7e71f076661acad303044e94"
   },
   "endpoints": [
     {
@@ -163,12 +163,12 @@
     {
       "path": "README.md",
       "size": 1395,
-      "sha256": "d195238854ff771aa9c682c6a68f2e480ee2d3d5fde4d569df125ed15fbab9af"
+      "sha256": "70bbd1721f0e97ef79cb968ca398db8b991b51eb0b6f575bb2eabe5ea4576640"
     },
     {
       "path": "SHA256SUMS",
-      "size": 3815,
-      "sha256": "decdba2a62ec44f8b2ec096da2c214546d569bae2d5ace417bfd01838b7273b8"
+      "size": 3927,
+      "sha256": "6c221b1ab64d9f3b033b06e52abb39485c269351549af9f6c0ef80b82560171c"
     },
     {
       "path": "build-pipeline/README.md",
@@ -276,19 +276,24 @@
       "sha256": "5736eb8265f1ad4ac8183dddd63602b0ee944310d4d835a91a5b0baa7757fc21"
     },
     {
+      "path": "github-toolkit/08-email-history-scrub-plan.md",
+      "size": 4380,
+      "sha256": "713cb097204498a32539a4c8f753ff23249fd79afd7bc8490d22c195bdf25cc8"
+    },
+    {
       "path": "github-toolkit/README.md",
-      "size": 4557,
-      "sha256": "44829a9250a37962cb1c3bb6c853f556297b81bf82b05415b9c59a4ec05872cc"
+      "size": 4538,
+      "sha256": "06aff3ec7be85d34c9a6593770ac119aae8c861bdf16be4fa284f3f4638b5e86"
     },
     {
       "path": "github-toolkit/skill/INSTALL-AND-USE.md",
       "size": 3125,
-      "sha256": "fe9815b58cc1121516ad7599ceccc818ed9fd9f0c8ac01b7deca001f1e821600"
+      "sha256": "2f8070d20cbe163f823d7b75a3edf61c277e167c71abe1a01f916017014573fb"
     },
     {
       "path": "github-toolkit/skill/github-guardrails/SKILL.md",
-      "size": 16675,
-      "sha256": "a40246d305aba63f3e76686292338c01429e7e1d7cb26ace2b88d8fe5085bbb9"
+      "size": 24881,
+      "sha256": "fdda25faa034273d3bbe84fcce431ba8924fc183da926394896c69f8e5e48778"
     },
     {
       "path": "github-toolkit/skill/github-guardrails/references/github-settings-checklist.md",
@@ -302,8 +307,8 @@
     },
     {
       "path": "github-toolkit/skill/github-guardrails/scripts/pre-push-check.sh",
-      "size": 2920,
-      "sha256": "736274ac1c5c8cf3c50527ea755343df46889e9c7b545c11b36ee06e9ee30001"
+      "size": 8802,
+      "sha256": "0cffe0f70bab6a3567a862e0bab3ac0bd2d95d37c96c6994a89b250e1aecd11a"
     },
     {
       "path": "micro-powers.json",
