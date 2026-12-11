@@ -121,17 +121,37 @@ const coreModule = {
 fs.rmSync(buildDir, { recursive: true, force: true });
 fs.mkdirSync(toolboxRoot, { recursive: true });
 
+// --- Two-archive split (Dec 2026) -------------------------------------------
+// FRONT (unauthenticated): client-kit.zip — client, adapter, AGENT.md, short
+//   README. Everything a fresh agent needs to discover + pair. Nothing else.
+// BEHIND (paired key required, served via encrypted RPC op `toolbox`):
+//   BUILD.md, build-pipeline/, github-toolkit/, micro-powers/, diagnostics/,
+//   MCP docs, release public key, verifier. Never touches shared storage.
+const FRONT_FILES = new Set([
+  'AGENT.md',
+  'README-front.md',
+  'client/latchkey.mjs',
+  'client/mcp-adapter.mjs',
+]);
+const kitRoot = path.join(stageRoot, 'latchkey-client-kit');
+
 const staged = [];
 function stage(rel, content) {
   const target = path.join(toolboxRoot, rel);
   write(target, content);
   staged.push(rel);
 }
+function stageKit(rel, content) {
+  write(path.join(kitRoot, rel), content);
+}
 
 stage('AGENT.md', read(path.join(agentDir, 'AGENT.md')));
+stageKit('AGENT.md', read(path.join(agentDir, 'AGENT.md')));
 stage('BUILD.md', read(path.join(docsDir, 'BUILD_PIPELINE.md')));
 stage('client/latchkey.mjs', read(path.join(root, 'client', 'latchkey.mjs')));
+stageKit('client/latchkey.mjs', read(path.join(root, 'client', 'latchkey.mjs')));
 stage('client/mcp-adapter.mjs', read(path.join(root, 'client', 'mcp-adapter.mjs')));
+stageKit('client/mcp-adapter.mjs', read(path.join(root, 'client', 'mcp-adapter.mjs')));
 stage('diagnostics/README.md', read(path.join(root, 'diagnostics', 'README.md')));
 stage('diagnostics/full-diagnostic.mjs', read(path.join(root, 'diagnostics', 'full-diagnostic.mjs')));
 stage('diagnostics/report-schema.md', read(path.join(root, 'diagnostics', 'report-schema.md')));
@@ -184,23 +204,25 @@ const microPowersManifest = {
 stage('micro-powers.json', JSON.stringify(microPowersManifest, null, 2) + '\n');
 
 const readme = [
-  '# LatchKey toolbox',
+  '# LatchKey toolbox (paired archive)',
   '',
   'Version: ' + version + ' (build ' + versionCode + ')',
   '',
-  'This archive is the complete single-agent toolkit served by LatchKey.',
+  'This is the full toolkit. It is only served to paired clients, over the',
+  'encrypted RPC channel (`latchkey toolbox`). A fresh agent starts from',
+  'the public `client-kit.zip` instead.',
   'It contains no keys, tokens, credentials, or user files.',
   '',
   '## Contents',
   '',
-  '- `AGENT.md` — LatchKey discovery, pairing, commands, and limits',
+  '- `AGENT.md` — discovery, pairing, commands, and limits',
   '- `BUILD.md` — the no-Gradle Android build guide',
   '- `client/latchkey.mjs` — dependency-free Node client',
   '- `diagnostics/` — offline CLI/Agent diagnostic and report schema',
   '- `micro-powers/SKILL.md` — core workflow',
   '- `micro-powers/modules/*/SKILL.md` — optional add-ons',
   '- `micro-powers.json` — machine-readable module index',
-  '- `github-toolkit/` — GitHub-as-agent guide + bundled github-guardrails skill v2',
+  '- `github-toolkit/` — GitHub-as-agent guide + bundled github-guardrails skill',
   '- `build-pipeline/` — reusable no-Gradle build pipeline (generic builder + examples)',
   '- `SHA256SUMS` — checksums for every file above',
   '',
@@ -211,7 +233,7 @@ const readme = [
   '3. Install the skills by copying each SKILL.md into a skills directory',
   '   using its archive path (for example `.opencode/skills/micro-powers/SKILL.md`).',
   '4. Run `node client/latchkey.mjs pair --clipboard` after the app shows a pairing link.',
-  '5. Use `node client/latchkey.mjs ls /sdcard` without a key after pairing.',
+  '5. Run `node client/latchkey.mjs ls /sdcard` — no key prompt after pairing.',
   '',
   'The live human/agent guide is at the LatchKey loopback server:',
   '`http://127.0.0.1:<port>/` (first free from 39401, 39402, 39408, 39409, 39410), `/?format=md`, and `/?format=json`.',
@@ -219,17 +241,53 @@ const readme = [
 ].join('\n');
 stage('README.md', readme);
 
-for (const rel of staged.slice()) {
-  const full = path.join(toolboxRoot, rel);
-  fs.utimesSync(full, fixedTime, fixedTime);
-}
+// --- Front README: short, non-technical (no recipes/skills/pipeline) ---
+const frontReadme = [
+  '# LatchKey client kit',
+  '',
+  'Version: ' + version + ' (build ' + versionCode + ')',
+  '',
+  'This is the small starter kit. It lets an AI assistant on this device',
+  'find LatchKey, connect to it safely, and start working. It contains',
+  'no passwords, keys, or personal files.',
+  '',
+  '## What is inside',
+  '',
+  '- `client/latchkey.mjs` — the program your assistant runs',
+  '- `AGENT.md` — step-by-step instructions for connecting and pairing',
+  '- `README.md` — this page',
+  '',
+  '## How to use it',
+  '',
+  '1. Unzip this kit somewhere your assistant can reach.',
+  '2. Follow `AGENT.md` — it walks through connecting and pairing.',
+  '3. After pairing, your assistant can fetch more tools on request',
+  '   (`latchkey toolbox`). Those extra tools are kept behind pairing',
+  '   on purpose, so they are not lying around in the open.',
+  '',
+  'Questions? The guide on the LatchKey start screen explains the rest.',
+  '',
+].join('\n');
+stageKit('README-front.md', frontReadme);
 
-const checksumLines = staged
-  .slice()
-  .sort()
-  .map((rel) => sha256(fs.readFileSync(path.join(toolboxRoot, rel))) + '  ' + rel);
-stage('SHA256SUMS', checksumLines.join('\n') + '\n');
+// Checksums per archive (front manifest covers front files only).
+function writeSums(baseRoot, rels) {
+  const lines = rels.slice().sort().map((rel) =>
+    sha256(fs.readFileSync(path.join(baseRoot, rel))) + '  ' + rel);
+  write(path.join(baseRoot, 'SHA256SUMS'), lines.join('\n') + '\n');
+  return lines;
+}
+for (const rel of staged.slice()) {
+  fs.utimesSync(path.join(toolboxRoot, rel), fixedTime, fixedTime);
+}
+const kitFiles = walk(kitRoot).sort();
+for (const rel of kitFiles) {
+  fs.utimesSync(path.join(kitRoot, rel), fixedTime, fixedTime);
+}
+writeSums(toolboxRoot, staged);
+writeSums(kitRoot, walk(kitRoot).filter((r) => r !== 'SHA256SUMS'));
 fs.utimesSync(path.join(toolboxRoot, 'SHA256SUMS'), fixedTime, fixedTime);
+fs.utimesSync(path.join(kitRoot, 'SHA256SUMS'), fixedTime, fixedTime);
 
 const zipPath = path.join(buildDir, 'toolbox.zip');
 const zipFiles = walk(toolboxRoot).map((rel) => 'latchkey-toolbox/' + rel);
@@ -238,6 +296,13 @@ const zip = fs.readFileSync(zipPath);
 const zipHash = sha256(zip);
 const zipSize = zip.length;
 
+const kitZipPath = path.join(buildDir, 'client-kit.zip');
+const kitZipFiles = walk(kitRoot).map((rel) => 'latchkey-client-kit/' + rel);
+execFileSync('zip', ['-X', '-q', kitZipPath, ...kitZipFiles], { cwd: stageRoot });
+const kitZip = fs.readFileSync(kitZipPath);
+const kitHash = sha256(kitZip);
+const kitSize = kitZip.length;
+
 const files = walk(toolboxRoot).sort().map((rel) => {
   const data = fs.readFileSync(path.join(toolboxRoot, rel));
   return {
@@ -245,6 +310,10 @@ const files = walk(toolboxRoot).sort().map((rel) => {
     size: data.length,
     sha256: sha256(data),
   };
+});
+const kitFilesInfo = walk(kitRoot).sort().map((rel) => {
+  const data = fs.readFileSync(path.join(kitRoot, rel));
+  return { path: rel, size: data.length, sha256: sha256(data) };
 });
 
 const routes = [
@@ -255,8 +324,8 @@ const routes = [
   },
   {
     method: 'GET',
-    path: '/toolbox.zip',
-    description: 'Single archive: client, AGENT.md, BUILD.md, micro-powers, GitHub toolkit, build pipeline, checksums',
+    path: '/client-kit.zip',
+    description: 'Public starter kit: client, adapter, AGENT.md, short README (no pairing needed)',
   },
   {
     method: 'GET',
@@ -271,23 +340,18 @@ const routes = [
   {
     method: 'POST',
     path: '/rpc',
-    description: 'Encrypted file and control operations',
+    description: 'Encrypted file and control operations (full toolbox via op "toolbox" after pairing)',
   },
 ];
 
 const docs = [
   { title: 'Agent guide', path: 'AGENT.md', description: 'Discovery, pairing, commands, transports, limits' },
-  { title: 'Build guide', path: 'BUILD.md', description: 'Complete no-Gradle Android build, use, porting, verification' },
-  { title: 'Toolbox README', path: 'README.md', description: 'Archive contents and quick start' },
-  { title: 'GitHub toolkit', path: 'github-toolkit/README.md', description: 'Using GitHub as an agent: SSH keys, gh, MCP, guardrails skill' },
-  { title: 'GitHub guardrails skill', path: 'github-toolkit/skill/github-guardrails/SKILL.md', description: 'Push gates, secrets, approvals, releases (bundled v2)' },
-  { title: 'Reusable build pipeline', path: 'build-pipeline/README.md', description: 'Project-agnostic no-Gradle builder + fetch-tools guide' },
-  { title: 'Micro-powers core', path: coreModule.installPath, description: coreDescription },
-  ...modules.map((module) => ({
-    title: module.name,
-    path: module.installPath,
-    description: module.description,
-  })),
+  { title: 'Client-kit README', path: 'README-front.md', description: 'Short starter-kit overview (public)' },
+  { title: 'Toolbox README (paired)', path: 'README.md', description: 'Full archive contents and quick start (behind pairing)' },
+  { title: 'Build guide (paired)', path: 'BUILD.md', description: 'Complete no-Gradle Android build, use, porting, verification' },
+  { title: 'GitHub toolkit (paired)', path: 'github-toolkit/README.md', description: 'Using GitHub as an agent: SSH keys, gh, MCP, guardrails skill' },
+  { title: 'GitHub guardrails skill (paired)', path: 'github-toolkit/skill/github-guardrails/SKILL.md', description: 'Push gates, secrets, approvals, releases (bundled v3.1)' },
+  { title: 'Reusable build pipeline (paired)', path: 'build-pipeline/README.md', description: 'Project-agnostic no-Gradle builder + fetch-tools guide' },
 ];
 
 const info = {
@@ -302,18 +366,28 @@ const info = {
     json: '/?format=json',
   },
   health: '/health',
+  clientKit: {
+    url: '/client-kit.zip',
+    filename: 'client-kit.zip',
+    root: 'latchkey-client-kit/',
+    size: kitSize,
+    sha256: kitHash,
+    pairing: 'none (public starter kit)',
+  },
   toolbox: {
     url: '/toolbox.zip',
     filename: 'toolbox.zip',
     root: 'latchkey-toolbox/',
     size: zipSize,
     sha256: zipHash,
+    pairing: 'required (encrypted RPC op "toolbox" after pairing; direct GET refused)',
   },
   endpoints: routes,
   docs,
   microPowers: microPowersManifest,
   files,
-  note: 'Discovery metadata and public assets only; contains no token, key, credential, or user file.',
+  clientKitFiles: kitFilesInfo,
+  note: 'Discovery metadata and public client kit only; full toolbox requires pairing. No token, key, credential, or user file.',
 };
 
 const infoJson = JSON.stringify(info, null, 2) + '\n';
@@ -330,37 +404,40 @@ const infoMd = `# LatchKey ${version}+${versionCode}
 
 Loopback: ${info.loopback}
 
-LatchKey exposes a small discovery surface and one downloadable toolbox. It is
-not a general web server and serves no user files.
+LatchKey exposes a small discovery surface, one public starter kit, and a
+paired full toolbox. It is not a general web server and serves no user files.
 
 ## Routes
 
 ${mdTable(routes.map((r) => ['`' + r.method + '`', '`' + r.path + '`', r.description]), ['Method', 'Path', 'Purpose'])}
 
-## Toolbox
+## Client kit (public — no pairing needed)
 
-Download \`/toolbox.zip\` (${sizeText(zipSize)}, SHA-256 \`${zipHash}\`).
-It extracts to \`latchkey-toolbox/\`.
+Download \`/client-kit.zip\` (${sizeText(kitSize)}, SHA-256 \`${kitHash}\`).
+It extracts to \`latchkey-client-kit/\` and contains the client, adapter,
+agent guide, and a short README.
+
+${mdTable(kitFilesInfo.map((f) => ['`' + f.path + '`', sizeText(f.size), '`' + f.sha256.slice(0, 16) + '…`']), ['Path', 'Size', 'SHA-256'])} 
+
+## Full toolbox (paired only)
+
+After pairing, fetch it over the encrypted channel: \`node client/latchkey.mjs toolbox\`.
+(\`/toolbox.zip\` direct GET is refused without pairing.)
+Full archive: ${sizeText(zipSize)}, SHA-256 \`${zipHash}\`, extracts to \`latchkey-toolbox/\`.
 
 ${mdTable(files.map((f) => ['`' + f.path + '`', sizeText(f.size), '`' + f.sha256.slice(0, 16) + '…`']), ['Path', 'Size', 'SHA-256'])} 
-
-## Micro-powers
-
-Core: \`${coreModule.installPath}\` (~${coreModule.tokens} tokens). No subagents.
-Load one module only when its trigger applies.
-
-${mdTable(modules.map((m) => ['`' + m.name + '`', '`' + m.installPath + '`', '~' + m.tokens, m.description]), ['Module', 'Path', 'Tokens', 'Use'])} 
 
 ## Quick start
 
 1. Install LatchKey, grant All files access, and start the server.
 2. Open \`/\` in a browser, or fetch \`/?format=md\` for this guide.
-3. Download \`/toolbox.zip\` and extract it.
+3. Download \`/client-kit.zip\` and extract it.
 4. Pair with \`node client/latchkey.mjs pair --clipboard\`.
-5. Run \`node client/latchkey.mjs ls /sdcard\`.
+5. Run \`node client/latchkey.mjs ls /sdcard\`; fetch the full toolkit with
+   \`node client/latchkey.mjs toolbox\` when needed.
 
-The clipboard is the only pairing-token channel. These routes expose no token,
-key, credential, or file content.
+The clipboard is the only pairing-token channel. Public routes expose no
+token, key, credential, or file content.
 `;
 
 const moduleRows = modules.map((m) => `
@@ -371,6 +448,13 @@ const moduleRows = modules.map((m) => `
       </tr>`).join('');
 
 const fileRows = files.map((f) => `
+      <tr>
+        <td><code>${esc(f.path)}</code></td>
+        <td>${esc(sizeText(f.size))}</td>
+        <td><code>${esc(f.sha256)}</code></td>
+      </tr>`).join('');
+
+const kitFileRows = kitFilesInfo.map((f) => `
       <tr>
         <td><code>${esc(f.path)}</code></td>
         <td>${esc(sizeText(f.size))}</td>
@@ -479,7 +563,7 @@ const html = `<!doctype html>
       single-agent toolkit. No cloud service, no subagents, no secrets in these pages.</p>
     </div>
     <div>
-      <a class="button" href="/toolbox.zip">Download toolbox</a>
+      <a class="button" href="/client-kit.zip">Download client kit</a>
       <a class="button secondary" href="/?format=md">Agent Markdown</a>
       <a class="button secondary" href="/?format=json">JSON</a>
     </div>
@@ -506,18 +590,29 @@ const html = `<!doctype html>
     </tbody>
   </table>
 
-  <h2>Toolbox</h2>
-  <p><a href="/toolbox.zip"><strong>toolbox.zip</strong></a> is the single download:
-  ${esc(sizeText(zipSize))}, SHA-256 <code>${esc(zipHash)}</code>. It extracts to
-  <code>latchkey-toolbox/</code> and contains the client, guides, micro-powers,
-  and checksums.</p>
+  <h2>Client kit (public)</h2>
+  <p><a href="/client-kit.zip"><strong>client-kit.zip</strong></a> — the starter kit anyone may
+  download without pairing: ${esc(sizeText(kitSize))}, SHA-256
+  <code>${esc(kitHash)}</code>. Extracts to <code>latchkey-client-kit/</code>.</p>
+  <table>
+    <thead><tr><th>Path</th><th>Size</th><th>SHA-256</th></tr></thead>
+    <tbody>${kitFileRows}
+    </tbody>
+  </table>
+
+  <h2>Full toolbox (paired only)</h2>
+  <p>After pairing, fetch it over the encrypted channel:
+  <code>node client/latchkey.mjs toolbox</code>. Direct
+  <code>/toolbox.zip</code> GET is refused without pairing.
+  Full archive: ${esc(sizeText(zipSize))}, SHA-256 <code>${esc(zipHash)}</code>,
+  extracts to <code>latchkey-toolbox/</code>.</p>
   <table>
     <thead><tr><th>Path</th><th>Size</th><th>SHA-256</th></tr></thead>
     <tbody>${fileRows}
     </tbody>
   </table>
 
-  <h2>Micro-powers</h2>
+  <h2>Micro-powers (paired)</h2>
   <p>Core: <code>${esc(coreModule.installPath)}</code> (~${coreModule.tokens} tokens).
   Load one module only when its trigger applies. No subagents.</p>
   <table>
@@ -554,8 +649,12 @@ write(path.join(siteDir, 'index.html'), html);
 write(path.join(siteDir, 'info.md'), infoMd);
 write(path.join(siteDir, 'info.json'), infoJson);
 write(path.join(siteDir, 'toolbox.zip'), zip);
+write(path.join(siteDir, 'client-kit.zip'), kitZip);
 fs.mkdirSync(path.join(siteDir, 'docs'), { recursive: true });
 write(path.join(siteDir, 'docs', 'release-public-key.pem'),
   read(path.join(root, 'docs', 'release-public-key.pem')));
+write(path.join(siteDir, 'docs', 'clientkit-public-key.pem'),
+  read(path.join(root, 'docs', 'clientkit-public-key.pem')));
 
-console.log('discovery: site + toolbox.zip (' + zipSize + ' bytes, ' + zipHash + ')');
+console.log('discovery: site + client-kit.zip (' + kitSize + ' bytes, ' + kitHash
+  + ') + toolbox.zip-behind-wall (' + zipSize + ' bytes, ' + zipHash + ')');

@@ -998,6 +998,41 @@ async function commandHealth(ctx, args) {
     + ` • up ${formatDuration(health.uptimeMs)} • ${safe(health.requests)} requests\n`);
 }
 
+async function commandToolbox(ctx, args) {
+  // Behind-wall archive (Dec 2026 two-archive split): the full toolbox is
+  // served only over the encrypted RPC channel to paired clients. This
+  // command fetches it, verifies size+SHA-256 against the server's own
+  // values, and writes it atomically (temp + rename, mode 0600).
+  const output = takeOption(args, ['-o', '--output'], 'toolbox.zip');
+  const result = await rpcCall(ctx, 'toolbox', {}, 120000);
+  if (!result || typeof result.data !== 'string') {
+    throw new Error('server returned no toolbox data');
+  }
+  const bytes = Buffer.from(result.data, 'base64');
+  const digest = crypto.createHash('sha256').update(bytes).digest('hex');
+  if (result.size !== bytes.length) {
+    throw new Error(`toolbox size mismatch: server ${result.size}, got ${bytes.length}`);
+  }
+  if (result.sha256 !== digest) {
+    throw new Error(`toolbox sha256 mismatch: server ${result.sha256}, got ${digest}`);
+  }
+  const dir = path.dirname(path.resolve(output));
+  const tmpPath = path.join(dir, '.latchkey-toolbox-' + crypto.randomBytes(8).toString('hex') + '.tmp');
+  const fd = fs.openSync(tmpPath, 'wx', 0o600);
+  try {
+    writeAll(fd, bytes);
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.renameSync(tmpPath, output);
+  if (ctx.json) {
+    printJson({ output, size: bytes.length, sha256: digest });
+    return;
+  }
+  process.stdout.write(`toolbox saved • ${formatSize(bytes.length)} • sha256 ${digest.slice(0, 16)}… • ${output}\n`);
+}
+
 async function commandPing(ctx, args) {
   const result = await rpcCall(ctx, 'ping');
   if (ctx.json) {
@@ -1572,6 +1607,7 @@ async function commandWelcome(ctx) {
     '               [--dirs-only|--files-only] [--hidden] [--case-sensitive]',
     '  logs [--verify|--tail N|--since ms|--min-level LEVEL|--cat name] [-o file]',
     '                                    read the persistent activity log',
+    '  toolbox [-o file]                fetch the full paired toolbox (encrypted)',
     '  welcome                          show a welcome page with app information',
     '',
     'Global options:',
@@ -1923,6 +1959,7 @@ async function main() {
     case 'peer-revoke': await commandPeerRevoke(ctx, rest); break;
     case 'bt-peers': await commandBtPeers(ctx, rest); break;
     case 'bt-revoke': await commandBtRevoke(ctx, rest); break;
+    case 'toolbox': await commandToolbox(ctx, rest); break;
     case 'welcome': await commandWelcome(ctx); break;
     default:
       throw new Error('unknown command: ' + command + ' (try --help)');

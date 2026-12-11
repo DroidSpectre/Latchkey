@@ -44,7 +44,7 @@ const props = Object.fromEntries(
 const siteDir = path.join(root, 'android', 'app', 'src', 'main', 'assets', 'site');
 const agentDir = path.join(root, 'android', 'app', 'src', 'main', 'assets', 'agent');
 const toolboxPath = path.join(siteDir, 'toolbox.zip');
-for (const name of ['index.html', 'info.md', 'info.json', 'toolbox.zip']) {
+for (const name of ['index.html', 'info.md', 'info.json', 'toolbox.zip', 'client-kit.zip']) {
   assert.ok(fs.statSync(path.join(siteDir, name)).size > 0, name + ' is empty');
 }
 const info = JSON.parse(fs.readFileSync(path.join(siteDir, 'info.json'), 'utf8'));
@@ -52,7 +52,7 @@ assert.equal(info.version, props.versionName);
 assert.equal(info.versionCode, Number(props.versionCode));
 assert.deepEqual(info.endpoints.map((route) => route.method + ' ' + route.path), [
   'GET /',
-  'GET /toolbox.zip',
+  'GET /client-kit.zip',
   'GET /health',
   'POST /pair',
   'POST /rpc',
@@ -60,10 +60,41 @@ assert.deepEqual(info.endpoints.map((route) => route.method + ' ' + route.path),
 const toolbox = fs.readFileSync(toolboxPath);
 assert.equal(info.toolbox.size, toolbox.length);
 assert.equal(info.toolbox.sha256, crypto.createHash('sha256').update(toolbox).digest('hex'));
+const clientKitPath = path.join(siteDir, 'client-kit.zip');
+const clientKit = fs.readFileSync(clientKitPath);
+assert.equal(info.clientKit.size, clientKit.length, 'client-kit size mismatch');
+assert.equal(info.clientKit.sha256, crypto.createHash('sha256').update(clientKit).digest('hex'),
+  'client-kit sha256 mismatch');
+const kitEntries = execFileSync('unzip', ['-Z1', clientKitPath], { encoding: 'utf8' })
+  .trim().split(/\r?\n/).filter(Boolean);
+const expectedKitEntries = [
+  'latchkey-client-kit/AGENT.md',
+  'latchkey-client-kit/README-front.md',
+  'latchkey-client-kit/SHA256SUMS',
+  'latchkey-client-kit/client/latchkey.mjs',
+  'latchkey-client-kit/client/mcp-adapter.mjs',
+];
+assert.deepEqual(kitEntries.slice().sort(), expectedKitEntries.slice().sort(),
+  'client-kit entries drifted');
+for (const entry of kitEntries) {
+  assert.ok(!/(github-toolkit|build-pipeline|micro-powers|diagnostics|BUILD\.md)/.test(entry),
+    'behind-wall content leaked into client kit: ' + entry);
+}
+const kitSums = execFileSync('unzip', ['-p', clientKitPath, 'latchkey-client-kit/SHA256SUMS'],
+  { encoding: 'utf8' }).trim().split(/\r?\n/);
+for (const line of kitSums) {
+  const m = line.match(/^([0-9a-f]{64})  (.+)$/);
+  assert.ok(m, 'malformed client-kit SHA256SUMS line: ' + line);
+  const body = execFileSync('unzip', ['-p', clientKitPath, 'latchkey-client-kit/' + m[2]]);
+  assert.equal(crypto.createHash('sha256').update(body).digest('hex'), m[1],
+    'client-kit ' + m[2] + ' does not match SHA256SUMS');
+}
 assert.match(fs.readFileSync(path.join(siteDir, 'index.html'), 'utf8'),
   new RegExp(props.versionName.replace(/\./g, '\\.') + '\\+' + props.versionCode));
 assert.match(fs.readFileSync(path.join(siteDir, 'info.md'), 'utf8'),
   new RegExp('/toolbox\\.zip'));
+assert.match(fs.readFileSync(path.join(siteDir, 'info.md'), 'utf8'),
+  new RegExp('/client-kit\\.zip'));
 assert.ok(fs.readFileSync(path.join(agentDir, 'AGENT.md'), 'utf8').includes('Full diagnostic'),
   'AGENT.md does not mention the full diagnostic');
 
@@ -144,7 +175,7 @@ for (const [entry, expectedHash] of Object.entries(expectedFiles)) {
 }
 const rpcSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main',
   'java', 'io', 'latchkey', 'bridge', 'RpcServer.java'), 'utf8');
-for (const route of ['/health', '/toolbox.zip', '/pair', '/rpc']) {
+for (const route of ['/health', '/client-kit.zip', '/toolbox.zip', '/pair', '/rpc']) {
   assert.ok(rpcSource.includes('"' + route + '"'), 'RpcServer is missing ' + route);
 }
 assert.doesNotMatch(rpcSource, /\/agent\.md|\/build\.md|\/micro-powers\.md/,

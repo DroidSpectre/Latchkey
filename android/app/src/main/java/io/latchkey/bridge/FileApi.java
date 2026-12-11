@@ -81,9 +81,11 @@ final class FileApi {
     private final Context context;
     private final String keyFingerprint;
     private final String[] appPrivatePrefixes;
+    private final AgentAssets agentAssets;
 
     FileApi(Context context, String keyFingerprint) {
         this.context = context.getApplicationContext();
+        this.agentAssets = new AgentAssets(context);
         this.keyFingerprint = keyFingerprint;
         List<String> privatePaths = new ArrayList<String>();
         addPrivatePath(privatePaths, this.context.getDataDir());
@@ -132,6 +134,19 @@ final class FileApi {
         }
         if ("hash".equals(op)) {
             return hash(request);
+        }
+        if ("toolbox".equals(op)) {
+            // Behind-wall archive (Dec 2026 two-archive split). Reached only
+            // after RPC auth succeeds (paired key or legacy key), so the
+            // 106 KB asset travels inside the AES-GCM envelope as base64.
+            // The client verifies size+sha256 against the discovery manifest.
+            byte[] body = agentAssets.toolbox();
+            JSONObject out = Json.obj();
+            Json.put(out, "filename", "toolbox.zip");
+            Json.put(out, "size", body.length);
+            Json.put(out, "sha256", hex(sha256Bytes(body)));
+            Json.put(out, "data", Base64.getEncoder().encodeToString(body));
+            return out;
         }
         throw new RpcError("BAD_OP", "unknown op: " + op);
     }
@@ -776,6 +791,14 @@ final class FileApi {
                 return FileVisitResult.TERMINATE;
             }
             return FileVisitResult.CONTINUE;
+        }
+    }
+
+    private static byte[] sha256Bytes(byte[] data) throws IOException {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(data);
+        } catch (Exception failure) {
+            throw new IOException("SHA-256 is unavailable", failure);
         }
     }
 

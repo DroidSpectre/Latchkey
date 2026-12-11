@@ -18,15 +18,18 @@ public final class AgentAssets {
     public static final String SITE_MD_ASSET = "site/info.md";
     public static final String SITE_JSON_ASSET = "site/info.json";
     public static final String TOOLBOX_ASSET = "site/toolbox.zip";
+    public static final String CLIENT_KIT_ASSET = "site/client-kit.zip";
     public static final String SITE_INDEX_NAME = "index.html";
     public static final String SITE_MD_NAME = "info.md";
     public static final String SITE_JSON_NAME = "info.json";
     public static final String TOOLBOX_NAME = "toolbox.zip";
+    public static final String CLIENT_KIT_NAME = "client-kit.zip";
     public static final String PAIRING_NAME = "pairing.json";
     public static final String WEBSITE_URL = "/";
     public static final String HEALTH_URL = "/health";
     public static final String INFO_URL = "/?format=json";
     public static final String TOOLBOX_URL = "/toolbox.zip";
+    public static final String CLIENT_KIT_URL = "/client-kit.zip";
 
     private final Context context;
 
@@ -50,6 +53,10 @@ public final class AgentAssets {
         return readBytes(TOOLBOX_ASSET);
     }
 
+    public byte[] clientKit() throws IOException {
+        return readBytes(CLIENT_KIT_ASSET);
+    }
+
     public static File publishDir(Context context) {
         return new File(Environment.getExternalStorageDirectory(), "Download/Latchkey");
     }
@@ -62,6 +69,10 @@ public final class AgentAssets {
         return new File(publishDir(context), TOOLBOX_NAME);
     }
 
+    public static File clientKitFile(Context context) {
+        return new File(publishDir(context), CLIENT_KIT_NAME);
+    }
+
     public static void publish(Context context) throws IOException {
         File dir = publishDir(context);
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
@@ -70,7 +81,10 @@ public final class AgentAssets {
         copyAsset(context, SITE_INDEX_ASSET, new File(dir, SITE_INDEX_NAME));
         copyAsset(context, SITE_MD_ASSET, new File(dir, SITE_MD_NAME));
         copyAsset(context, SITE_JSON_ASSET, new File(dir, SITE_JSON_NAME));
-        copyAsset(context, TOOLBOX_ASSET, new File(dir, TOOLBOX_NAME));
+        // Two-archive split: ONLY the public client kit is published to shared
+        // storage. The full toolbox stays asset-only, served post-pairing over
+        // the encrypted RPC op "toolbox" (never at rest in public storage).
+        copyAsset(context, CLIENT_KIT_ASSET, new File(dir, CLIENT_KIT_NAME));
         writePairing(context, new File(dir, PAIRING_NAME));
     }
 
@@ -107,6 +121,7 @@ public final class AgentAssets {
         Json.put(meta, "health", HEALTH_URL);
         Json.put(meta, "website", WEBSITE_URL);
         Json.put(meta, "info", INFO_URL);
+        Json.put(meta, "clientKit", CLIENT_KIT_URL);
         Json.put(meta, "toolbox", TOOLBOX_URL);
         Json.put(meta, "pairing", "clipboard-link");
         Json.put(meta, "note", "discovery metadata only; contains no token or key");

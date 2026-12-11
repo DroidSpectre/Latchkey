@@ -11,6 +11,7 @@ build/
 *.tar.gz
 *.zip
 !android/app/src/main/assets/site/toolbox.zip
+!android/app/src/main/assets/site/client-kit.zip
 
 # Secrets & local signing material (never commit)
 *.keystore
@@ -22,6 +23,8 @@ release-signing.key
 *.pem
 !docs/release-public-key.pem
 !android/app/src/main/assets/site/docs/release-public-key.pem
+!docs/clientkit-public-key.pem
+!android/app/src/main/assets/site/docs/clientkit-public-key.pem
 pairing.json
 .env
 .env.*

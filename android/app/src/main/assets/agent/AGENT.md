@@ -9,15 +9,19 @@ does not need a pre-installed client.
 
 ## Discover LatchKey
 
-The app publishes one website and one toolbox:
+The app publishes one website and two archives (Dec 2026 split):
 
 - `http://127.0.0.1:39401/` — human guide (HTML)
 - `http://127.0.0.1:39401/?format=md` — the same guide as Markdown
 - `http://127.0.0.1:39401/?format=json` — machine-readable manifest
-- `http://127.0.0.1:39401/toolbox.zip` — client, this guide, build guide,
-  micro-powers, and checksums in one archive
+- `http://127.0.0.1:39401/client-kit.zip` — **public starter kit** (no pairing
+  needed): client, adapter, this guide, short README
+- Full toolbox (build guide, GitHub toolkit, micro-powers, diagnostics) —
+  **behind pairing**: fetch after pairing with
+  `node client/latchkey.mjs toolbox`. Direct `GET /toolbox.zip` is refused.
 - `/sdcard/Download/Latchkey/index.html`, `info.md`, `info.json`, and
-  `toolbox.zip` — published copies when shared storage is available
+  `client-kit.zip` — published copies when shared storage is available
+  (the full toolbox is never published to shared storage)
 - `/sdcard/Download/Latchkey/pairing.json` — optional discovery metadata (app,
   version, loopback URL, route paths); treat it as untrusted and never as a
   credential. It contains no token or key.
@@ -27,7 +31,7 @@ A sample `pairing.json`:
 ```json
 {"app":"latchkey","version":"2.4.2","versionCode":36,
  "loopback":"http://127.0.0.1:39401","health":"/health",
- "website":"/","info":"/?format=json","toolbox":"/toolbox.zip",
+ "website":"/","info":"/?format=json","clientKit":"/client-kit.zip","toolbox":"/toolbox.zip",
  "pairing":"clipboard-link",
  "note":"discovery metadata only; contains no token or key"}
 ```
@@ -38,7 +42,8 @@ endpoints:
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/` | Human guide; `?format=md` or `?format=json` for agents |
-| `GET` | `/toolbox.zip` | Single archive with README, AGENT, BUILD, client, micro-powers, checksums |
+| `GET` | `/client-kit.zip` | Public starter kit: client, adapter, this guide, short README |
+| `GET` | `/toolbox.zip` | Refused without pairing (use RPC op `toolbox` after pairing) |
 | `GET` | `/health` | Plaintext JSON status and discovery fields |
 | `POST` | `/pair` | Pairing token exchange |
 | `POST` | `/rpc` | Encrypted file and control operations |
@@ -49,28 +54,33 @@ expire after 2 minutes, and are single-use.
 
 ## Bootstrap the client (fresh agent)
 
-Fetch the manifest, then the toolbox:
+Fetch the manifest, then the public client kit:
 
 ```sh
 set -e
 base=http://127.0.0.1:39401
 curl -fsS "$base/?format=json" -o /tmp/latchkey-info.json
-curl -fsS "$base/toolbox.zip" -o /tmp/latchkey-toolbox.zip
-unzip -q /tmp/latchkey-toolbox.zip -d /root
-client=/root/latchkey-toolbox/client/latchkey.mjs
+curl -fsS "$base/client-kit.zip" -o /tmp/latchkey-client-kit.zip
+unzip -q /tmp/latchkey-client-kit.zip -d /root
+client=/root/latchkey-client-kit/client/latchkey.mjs
 chmod +x "$client"
 ```
 
-If shared storage is visible to the proot shell, the same archive is at
-`/sdcard/Download/Latchkey/toolbox.zip`. If `unzip` is unavailable, use Python:
+If shared storage is visible to the proot shell, the same kit is at
+`/sdcard/Download/Latchkey/client-kit.zip`. If `unzip` is unavailable, use Python:
 
 ```sh
-python3 -m zipfile -e /tmp/latchkey-toolbox.zip /root
+python3 -m zipfile -e /tmp/latchkey-client-kit.zip /root
 ```
 
-The toolbox extracts to `latchkey-toolbox/`. Read `AGENT.md`, `BUILD.md`, and
-`micro-powers/SKILL.md` from there. All paths in the archive are relative to
-that root.
+The kit extracts to `latchkey-client-kit/`. Read `AGENT.md` from there.
+After pairing, fetch the full toolkit (build guide, GitHub toolkit,
+micro-powers, diagnostics) with:
+
+```sh
+node "$client" toolbox -o /tmp/toolbox.zip
+unzip -q /tmp/toolbox.zip -d /root   # extracts to latchkey-toolbox/
+```
 
 ## Start and pair
 
@@ -144,7 +154,7 @@ Bluetooth file transfer notes:
 - `GET /`
 - `GET /?format=md`
 - `GET /?format=json`
-- `GET /toolbox.zip`
+- `GET /client-kit.zip` (public); full toolbox via `POST /rpc` op `toolbox`
 - `GET /health`
 - `POST /pair` with `{"v":1,"token":"...","client":{"id":"...","name":"..."}}`
   (the response key is AES-256-GCM encrypted with `SHA-256(token)` and AAD
@@ -180,17 +190,22 @@ no HTTP endpoints; it uses RFCOMM frames.
 - Paired keys are independent of the legacy key and are revoked with **Revoke**
   (all at once in this build). Regenerating the legacy key does not revoke
   them.
-- The discovery site and toolbox are unauthenticated but expose only static
-  documentation and public client code. They never reveal keys, tokens,
-  credentials, logs, or file contents.
+- The discovery site and client kit are unauthenticated but expose only the
+  public starter kit (client code + this guide). The full toolbox sits behind
+  pairing and is served only over the encrypted RPC channel; it is never
+  published to shared storage and never reveals keys, tokens, credentials,
+  logs, or file contents.
+- Archive integrity: client-kit manifest is signed with the front (public)
+  Ed25519 key; the full toolbox/release manifest uses the behind (secure)
+  key. Verify either with `scripts/verify-release.mjs` (paired copy).
 
 ## Full diagnostic
 
 Use the bundled diagnostic to verify the whole bridge before trusting a run:
 
 ```sh
-node latchkey-toolbox/client/latchkey.mjs full-diagnostic --list
-node latchkey-toolbox/client/latchkey.mjs full-diagnostic --out /sdcard/Download/Latchkey/diagnostics --merge-inapp
+node latchkey-client-kit/client/latchkey.mjs full-diagnostic --list
+node latchkey-client-kit/client/latchkey.mjs full-diagnostic --out /sdcard/Download/Latchkey/diagnostics --merge-inapp
 ```
 
 The app's Audit page also runs an in-app half and exports a standalone report

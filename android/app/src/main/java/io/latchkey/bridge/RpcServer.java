@@ -349,13 +349,24 @@ final class RpcServer {
                     return;
                 }
 
-                if ("GET".equals(method) && "/toolbox.zip".equals(route)) {
-                    op = "toolbox";
+                if ("GET".equals(method) && "/client-kit.zip".equals(route)) {
+                    op = "client-kit";
                     path = route;
-                    byte[] body = agentAssets.toolbox();
+                    byte[] body = agentAssets.clientKit();
                     sendBinary(200, "application/zip", body);
                     outbound = body.length;
                     ok = true;
+                    return;
+                }
+
+                if ("GET".equals(method) && "/toolbox.zip".equals(route)) {
+                    // Behind-wall archive: plaintext GET is never served.
+                    // Paired clients fetch it via the encrypted RPC op
+                    // "toolbox" (see FileApi). Refuse with 403 + hint.
+                    op = "toolbox-refused";
+                    path = route;
+                    status = 403;
+                    sendText(403, "{\"ok\":false,\"error\":\"toolbox requires pairing\",\"hint\":\"run: latchkey toolbox (after pairing)\"}");
                     return;
                 }
 
@@ -530,6 +541,7 @@ final class RpcServer {
             Json.put(out, "agent", "discovery-site");
             Json.put(out, "website", AgentAssets.WEBSITE_URL);
             Json.put(out, "info", AgentAssets.INFO_URL);
+            Json.put(out, "clientKit", AgentAssets.CLIENT_KIT_URL);
             Json.put(out, "toolbox", AgentAssets.TOOLBOX_URL);
             return out.toString();
         }

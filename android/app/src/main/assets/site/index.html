@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LatchKey 2.12.33+107</title>
+<title>LatchKey 2.12.34+108</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -80,13 +80,13 @@
 <main>
   <header>
     <div>
-      <div class="tag">LatchKey 2.12.33+107</div>
+      <div class="tag">LatchKey 2.12.34+108</div>
       <h1>A keyed door to this device.</h1>
       <p class="lead">Loopback discovery, a no-Gradle build guide, and a compact
       single-agent toolkit. No cloud service, no subagents, no secrets in these pages.</p>
     </div>
     <div>
-      <a class="button" href="/toolbox.zip">Download toolbox</a>
+      <a class="button" href="/client-kit.zip">Download client kit</a>
       <a class="button secondary" href="/?format=md">Agent Markdown</a>
       <a class="button secondary" href="/?format=json">JSON</a>
     </div>
@@ -117,8 +117,8 @@
       </tr>
       <tr>
         <td><code>GET</code></td>
-        <td><code>/toolbox.zip</code></td>
-        <td>Single archive: client, AGENT.md, BUILD.md, micro-powers, GitHub toolkit, build pipeline, checksums</td>
+        <td><code>/client-kit.zip</code></td>
+        <td>Public starter kit: client, adapter, AGENT.md, short README (no pairing needed)</td>
       </tr>
       <tr>
         <td><code>GET</code></td>
@@ -133,23 +133,59 @@
       <tr>
         <td><code>POST</code></td>
         <td><code>/rpc</code></td>
-        <td>Encrypted file and control operations</td>
+        <td>Encrypted file and control operations (full toolbox via op &quot;toolbox&quot; after pairing)</td>
       </tr>
     </tbody>
   </table>
 
-  <h2>Toolbox</h2>
-  <p><a href="/toolbox.zip"><strong>toolbox.zip</strong></a> is the single download:
-  103.9 KiB, SHA-256 <code>2d0508816fc8d8c7d66e2a19b91d4e210d1a13fcbfc75d0cd8516a7c245b4617</code>. It extracts to
-  <code>latchkey-toolbox/</code> and contains the client, guides, micro-powers,
-  and checksums.</p>
+  <h2>Client kit (public)</h2>
+  <p><a href="/client-kit.zip"><strong>client-kit.zip</strong></a> — the starter kit anyone may
+  download without pairing: 23.5 KiB, SHA-256
+  <code>b1aa8bb614aaf6540e454023d413b2c2e063feb76e2f16f3e44700706d368740</code>. Extracts to <code>latchkey-client-kit/</code>.</p>
   <table>
     <thead><tr><th>Path</th><th>Size</th><th>SHA-256</th></tr></thead>
     <tbody>
       <tr>
         <td><code>AGENT.md</code></td>
-        <td>7.8 KiB</td>
-        <td><code>988f0be71e72ca17d2df5f6300975d6fd5e1a5fc7d473c22369a751b4954aa07</code></td>
+        <td>8.7 KiB</td>
+        <td><code>89efe37c60a5f8d6cf3b87a8ded4d0f1623fb494064211dc6d3868dab66a15ee</code></td>
+      </tr>
+      <tr>
+        <td><code>README-front.md</code></td>
+        <td>806 B</td>
+        <td><code>afb98e013a91cd4d3772c2e6e9620f327b2f03402508cb16e4e34886744537d7</code></td>
+      </tr>
+      <tr>
+        <td><code>SHA256SUMS</code></td>
+        <td>332 B</td>
+        <td><code>d42c984c125b68161b77a218614e04fef3a3f6e15b060399155257d4c54a1372</code></td>
+      </tr>
+      <tr>
+        <td><code>client/latchkey.mjs</code></td>
+        <td>68.1 KiB</td>
+        <td><code>3f9d929da6b05776495597c7e321a983b57ef16d943fcc91825e9487114cb97c</code></td>
+      </tr>
+      <tr>
+        <td><code>client/mcp-adapter.mjs</code></td>
+        <td>4.7 KiB</td>
+        <td><code>498e1c9151a2a487340d01adbba337222131894d838e009ac5aede9ce29bf6d9</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Full toolbox (paired only)</h2>
+  <p>After pairing, fetch it over the encrypted channel:
+  <code>node client/latchkey.mjs toolbox</code>. Direct
+  <code>/toolbox.zip</code> GET is refused without pairing.
+  Full archive: 104.7 KiB, SHA-256 <code>28589686101ec5db714580c3f84db929e36113103c2e4d9b9db1925413e95f21</code>,
+  extracts to <code>latchkey-toolbox/</code>.</p>
+  <table>
+    <thead><tr><th>Path</th><th>Size</th><th>SHA-256</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>AGENT.md</code></td>
+        <td>8.7 KiB</td>
+        <td><code>89efe37c60a5f8d6cf3b87a8ded4d0f1623fb494064211dc6d3868dab66a15ee</code></td>
       </tr>
       <tr>
         <td><code>BUILD.md</code></td>
@@ -158,13 +194,13 @@
       </tr>
       <tr>
         <td><code>README.md</code></td>
-        <td>1.4 KiB</td>
-        <td><code>26611043f068038891156a67403c47479484059555013f30e5afd7c8017af6c1</code></td>
+        <td>1.5 KiB</td>
+        <td><code>6688cb22e358f79723807dfc45dd5fb6cda9363267b8e3638c871e4283242f2e</code></td>
       </tr>
       <tr>
         <td><code>SHA256SUMS</code></td>
         <td>3.8 KiB</td>
-        <td><code>a743828450be9f18ebd1e1e8e01da00c46800fdd500bcd55f74d2e82b7b5e440</code></td>
+        <td><code>271b33842b289af8be8707efb83e259baee896a6bcc6b0f513e32f631b673d7d</code></td>
       </tr>
       <tr>
         <td><code>build-pipeline/README.md</code></td>
@@ -203,8 +239,8 @@
       </tr>
       <tr>
         <td><code>client/latchkey.mjs</code></td>
-        <td>66.5 KiB</td>
-        <td><code>ae2e3ef0ab240e3e48c81e2777ae8b9c247c40df6affe1d0888ef9ae39e8c4a8</code></td>
+        <td>68.1 KiB</td>
+        <td><code>3f9d929da6b05776495597c7e321a983b57ef16d943fcc91825e9487114cb97c</code></td>
       </tr>
       <tr>
         <td><code>client/mcp-adapter.mjs</code></td>
@@ -349,7 +385,7 @@
     </tbody>
   </table>
 
-  <h2>Micro-powers</h2>
+  <h2>Micro-powers (paired)</h2>
   <p>Core: <code>micro-powers/SKILL.md</code> (~1978 tokens).
   Load one module only when its trigger applies. No subagents.</p>
   <table>
@@ -393,59 +429,34 @@
         <td>Discovery, pairing, commands, transports, limits</td>
       </tr>
       <tr>
-        <td><code>BUILD.md</code></td>
-        <td>Build guide</td>
-        <td>Complete no-Gradle Android build, use, porting, verification</td>
+        <td><code>README-front.md</code></td>
+        <td>Client-kit README</td>
+        <td>Short starter-kit overview (public)</td>
       </tr>
       <tr>
         <td><code>README.md</code></td>
-        <td>Toolbox README</td>
-        <td>Archive contents and quick start</td>
+        <td>Toolbox README (paired)</td>
+        <td>Full archive contents and quick start (behind pairing)</td>
+      </tr>
+      <tr>
+        <td><code>BUILD.md</code></td>
+        <td>Build guide (paired)</td>
+        <td>Complete no-Gradle Android build, use, porting, verification</td>
       </tr>
       <tr>
         <td><code>github-toolkit/README.md</code></td>
-        <td>GitHub toolkit</td>
+        <td>GitHub toolkit (paired)</td>
         <td>Using GitHub as an agent: SSH keys, gh, MCP, guardrails skill</td>
       </tr>
       <tr>
         <td><code>github-toolkit/skill/github-guardrails/SKILL.md</code></td>
-        <td>GitHub guardrails skill</td>
-        <td>Push gates, secrets, approvals, releases (bundled v2)</td>
+        <td>GitHub guardrails skill (paired)</td>
+        <td>Push gates, secrets, approvals, releases (bundled v3.1)</td>
       </tr>
       <tr>
         <td><code>build-pipeline/README.md</code></td>
-        <td>Reusable build pipeline</td>
+        <td>Reusable build pipeline (paired)</td>
         <td>Project-agnostic no-Gradle builder + fetch-tools guide</td>
-      </tr>
-      <tr>
-        <td><code>micro-powers/SKILL.md</code></td>
-        <td>Micro-powers core</td>
-        <td>Compact single-agent workflow toolkit distilled from Superpowers. Use for multi-step feature, bug, review, or delivery work. Core covers router, brainstorm, plan, execute, verify; load add-on modules for debugging, TDD, review, delivery, or skill authoring. No subagents.</td>
-      </tr>
-      <tr>
-        <td><code>micro-powers/modules/micro-debug/SKILL.md</code></td>
-        <td>micro-debug</td>
-        <td>Systematic single-agent debugging. Use for any bug, failing test, build failure, or unexpected behavior before proposing a fix. Root cause first, then one minimal fix, then proof.</td>
-      </tr>
-      <tr>
-        <td><code>micro-powers/modules/micro-tdd/SKILL.md</code></td>
-        <td>micro-tdd</td>
-        <td>Test-driven development for a single agent. Use before implementing any feature, bug fix, refactor, or behavior change. Failing test first, minimal code, refactor only while green.</td>
-      </tr>
-      <tr>
-        <td><code>micro-powers/modules/micro-review/SKILL.md</code></td>
-        <td>micro-review</td>
-        <td>Single-agent code review and review reception. Use before declaring a task complete, before merging, or when receiving review feedback. No subagents: review your own diff and verify feedback before implementing it.</td>
-      </tr>
-      <tr>
-        <td><code>micro-powers/modules/micro-deliver/SKILL.md</code></td>
-        <td>micro-deliver</td>
-        <td>Finish and deliver a single-agent change. Use when implementation is complete, tests pass, and you need to decide how to integrate, publish, or hand off the work.</td>
-      </tr>
-      <tr>
-        <td><code>micro-powers/modules/micro-skill/SKILL.md</code></td>
-        <td>micro-skill</td>
-        <td>Optional guide for writing or editing an agent skill. Use when creating reusable process documentation, not for normal feature work. Single agent: test the skill manually with pressure prompts; do not require subagents.</td>
       </tr>
     </tbody>
   </table>
@@ -457,7 +468,7 @@
   remain encrypted RPC, not this website.</p>
 
   <footer>
-    LatchKey 2.12.33+107 · <a href="/health">live health</a> ·
+    LatchKey 2.12.34+108 · <a href="/health">live health</a> ·
     <a href="/?format=md">Markdown</a> ·
     <a href="/?format=json">JSON manifest</a>
   </footer>

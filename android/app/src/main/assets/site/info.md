@@ -1,31 +1,46 @@
-# LatchKey 2.12.33+107
+# LatchKey 2.12.34+108
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
-LatchKey exposes a small discovery surface and one downloadable toolbox. It is
-not a general web server and serves no user files.
+LatchKey exposes a small discovery surface, one public starter kit, and a
+paired full toolbox. It is not a general web server and serves no user files.
 
 ## Routes
 
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/` | Human HTML guide; use ?format=md or ?format=json for agents |
-| `GET` | `/toolbox.zip` | Single archive: client, AGENT.md, BUILD.md, micro-powers, GitHub toolkit, build pipeline, checksums |
+| `GET` | `/client-kit.zip` | Public starter kit: client, adapter, AGENT.md, short README (no pairing needed) |
 | `GET` | `/health` | Plaintext JSON status and discovery fields |
 | `POST` | `/pair` | Plaintext pairing token exchange |
-| `POST` | `/rpc` | Encrypted file and control operations |
+| `POST` | `/rpc` | Encrypted file and control operations (full toolbox via op "toolbox" after pairing) |
 
-## Toolbox
+## Client kit (public — no pairing needed)
 
-Download `/toolbox.zip` (103.9 KiB, SHA-256 `2d0508816fc8d8c7d66e2a19b91d4e210d1a13fcbfc75d0cd8516a7c245b4617`).
-It extracts to `latchkey-toolbox/`.
+Download `/client-kit.zip` (23.5 KiB, SHA-256 `b1aa8bb614aaf6540e454023d413b2c2e063feb76e2f16f3e44700706d368740`).
+It extracts to `latchkey-client-kit/` and contains the client, adapter,
+agent guide, and a short README.
 
 | Path | Size | SHA-256 |
 |---|---|---|
-| `AGENT.md` | 7.8 KiB | `988f0be71e72ca17…` |
+| `AGENT.md` | 8.7 KiB | `89efe37c60a5f8d6…` |
+| `README-front.md` | 806 B | `afb98e013a91cd4d…` |
+| `SHA256SUMS` | 332 B | `d42c984c125b6816…` |
+| `client/latchkey.mjs` | 68.1 KiB | `3f9d929da6b05776…` |
+| `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` | 
+
+## Full toolbox (paired only)
+
+After pairing, fetch it over the encrypted channel: `node client/latchkey.mjs toolbox`.
+(`/toolbox.zip` direct GET is refused without pairing.)
+Full archive: 104.7 KiB, SHA-256 `28589686101ec5db714580c3f84db929e36113103c2e4d9b9db1925413e95f21`, extracts to `latchkey-toolbox/`.
+
+| Path | Size | SHA-256 |
+|---|---|---|
+| `AGENT.md` | 8.7 KiB | `89efe37c60a5f8d6…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.4 KiB | `26611043f0680388…` |
-| `SHA256SUMS` | 3.8 KiB | `a743828450be9f18…` |
+| `README.md` | 1.5 KiB | `6688cb22e358f797…` |
+| `SHA256SUMS` | 3.8 KiB | `271b33842b289af8…` |
 | `build-pipeline/README.md` | 4.8 KiB | `5c0cdbe0fec45e0e…` |
 | `build-pipeline/build-apk.sh` | 9.3 KiB | `de03ad1aca02ef2d…` |
 | `build-pipeline/build.json.example` | 955 B | `2cdeb522be26bd01…` |
@@ -33,7 +48,7 @@ It extracts to `latchkey-toolbox/`.
 | `build-pipeline/examples/latchkey.build.json` | 1.0 KiB | `551827fcfa9365b0…` |
 | `build-pipeline/examples/sojourner.build.json` | 894 B | `9180ca169ba793eb…` |
 | `build-pipeline/fetch-tools.sh` | 1.7 KiB | `c9ad4117561e56fc…` |
-| `client/latchkey.mjs` | 66.5 KiB | `ae2e3ef0ab240e3e…` |
+| `client/latchkey.mjs` | 68.1 KiB | `3f9d929da6b05776…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |
 | `diagnostics/README.md` | 1.5 KiB | `93709f4a5bf1f6f0…` |
 | `diagnostics/full-diagnostic.mjs` | 6.9 KiB | `c6120fd5aeace886…` |
@@ -63,26 +78,14 @@ It extracts to `latchkey-toolbox/`.
 | `micro-powers/modules/micro-tdd/SKILL.md` | 2.2 KiB | `1f2e7998c3ba4a79…` |
 | `scripts/verify-release.mjs` | 3.4 KiB | `ffdb87f1af3806a2…` | 
 
-## Micro-powers
-
-Core: `micro-powers/SKILL.md` (~1978 tokens). No subagents.
-Load one module only when its trigger applies.
-
-| Module | Path | Tokens | Use |
-|---|---|---|---|
-| `micro-debug` | `micro-powers/modules/micro-debug/SKILL.md` | ~735 | Systematic single-agent debugging. Use for any bug, failing test, build failure, or unexpected behavior before proposing a fix. Root cause first, then one minimal fix, then proof. |
-| `micro-tdd` | `micro-powers/modules/micro-tdd/SKILL.md` | ~568 | Test-driven development for a single agent. Use before implementing any feature, bug fix, refactor, or behavior change. Failing test first, minimal code, refactor only while green. |
-| `micro-review` | `micro-powers/modules/micro-review/SKILL.md` | ~656 | Single-agent code review and review reception. Use before declaring a task complete, before merging, or when receiving review feedback. No subagents: review your own diff and verify feedback before implementing it. |
-| `micro-deliver` | `micro-powers/modules/micro-deliver/SKILL.md` | ~500 | Finish and deliver a single-agent change. Use when implementation is complete, tests pass, and you need to decide how to integrate, publish, or hand off the work. |
-| `micro-skill` | `micro-powers/modules/micro-skill/SKILL.md` | ~602 | Optional guide for writing or editing an agent skill. Use when creating reusable process documentation, not for normal feature work. Single agent: test the skill manually with pressure prompts; do not require subagents. | 
-
 ## Quick start
 
 1. Install LatchKey, grant All files access, and start the server.
 2. Open `/` in a browser, or fetch `/?format=md` for this guide.
-3. Download `/toolbox.zip` and extract it.
+3. Download `/client-kit.zip` and extract it.
 4. Pair with `node client/latchkey.mjs pair --clipboard`.
-5. Run `node client/latchkey.mjs ls /sdcard`.
+5. Run `node client/latchkey.mjs ls /sdcard`; fetch the full toolkit with
+   `node client/latchkey.mjs toolbox` when needed.
 
-The clipboard is the only pairing-token channel. These routes expose no token,
-key, credential, or file content.
+The clipboard is the only pairing-token channel. Public routes expose no
+token, key, credential, or file content.
