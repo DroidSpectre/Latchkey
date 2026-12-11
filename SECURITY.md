@@ -135,6 +135,12 @@ still require physical devices to re-verify per release.
 - 100% security is not achievable; this list is the final risk register.
 - All files access grants the app access to user-visible files; it does not
   grant cross-app private data.
+- `android:requestLegacyExternalStorage="true"` is a conscious deviation,
+  required by the all-files bridge product (`MANAGE_EXTERNAL_STORAGE` needs
+  it on targetSdk 30+). Exit trigger: remove when a SAF/MediaStore-mediated
+  access mode ships; until then it is the accepted residual above, reviewed
+  at each major version. `usesCleartextTraffic` is explicitly `false`;
+  loopback HTTP is exempt by platform default and carries no user data.
 - The legacy key is masked in the UI by default (tap the field to reveal) and
   can be copied; screenshots and the recents thumbnail can capture the UI, so
   treat the key like a password.
