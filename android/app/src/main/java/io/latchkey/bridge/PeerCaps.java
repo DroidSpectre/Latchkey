@@ -46,7 +46,8 @@ final class PeerCaps {
         if ("ping".equals(op) || "info".equals(op) || "health".equals(op)
                 || "ls".equals(op) || "list".equals(op)
                 || "stat".equals(op) || "read".equals(op)
-                || "search".equals(op) || "hash".equals(op)) {
+                || "search".equals(op) || "hash".equals(op)
+                || "toolbox".equals(op)) {
             return (caps & READ_OPS) != 0;
         }
         if ("write".equals(op) || "mkdir".equals(op) || "move".equals(op)

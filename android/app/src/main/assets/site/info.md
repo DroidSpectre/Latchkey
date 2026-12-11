@@ -1,4 +1,4 @@
-# LatchKey 2.12.34+108
+# LatchKey 2.12.35+109
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,15 +17,15 @@ paired full toolbox. It is not a general web server and serves no user files.
 
 ## Client kit (public — no pairing needed)
 
-Download `/client-kit.zip` (23.5 KiB, SHA-256 `b1aa8bb614aaf6540e454023d413b2c2e063feb76e2f16f3e44700706d368740`).
+Download `/client-kit.zip` (23.5 KiB, SHA-256 `3469157090a61f185760b7e20767244acc59bfe1883838a56f8d5658a6353cd7`).
 It extracts to `latchkey-client-kit/` and contains the client, adapter,
 agent guide, and a short README.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 8.7 KiB | `89efe37c60a5f8d6…` |
-| `README-front.md` | 806 B | `afb98e013a91cd4d…` |
-| `SHA256SUMS` | 332 B | `d42c984c125b6816…` |
+| `README-front.md` | 806 B | `e9d3a228d2e3faf5…` |
+| `SHA256SUMS` | 332 B | `6c033b53fe4e819d…` |
 | `client/latchkey.mjs` | 68.1 KiB | `3f9d929da6b05776…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` | 
 
@@ -33,14 +33,14 @@ agent guide, and a short README.
 
 After pairing, fetch it over the encrypted channel: `node client/latchkey.mjs toolbox`.
 (`/toolbox.zip` direct GET is refused without pairing.)
-Full archive: 104.7 KiB, SHA-256 `28589686101ec5db714580c3f84db929e36113103c2e4d9b9db1925413e95f21`, extracts to `latchkey-toolbox/`.
+Full archive: 104.7 KiB, SHA-256 `2ee54b9793aafae3c935302992b1e5231016555bb977147905e315725431626a`, extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 8.7 KiB | `89efe37c60a5f8d6…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.5 KiB | `6688cb22e358f797…` |
-| `SHA256SUMS` | 3.8 KiB | `271b33842b289af8…` |
+| `README.md` | 1.5 KiB | `57691e64218f742e…` |
+| `SHA256SUMS` | 3.8 KiB | `c17658889b39844e…` |
 | `build-pipeline/README.md` | 4.8 KiB | `5c0cdbe0fec45e0e…` |
 | `build-pipeline/build-apk.sh` | 9.3 KiB | `de03ad1aca02ef2d…` |
 | `build-pipeline/build.json.example` | 955 B | `2cdeb522be26bd01…` |
