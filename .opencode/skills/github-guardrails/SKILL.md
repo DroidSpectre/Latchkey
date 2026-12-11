@@ -3,7 +3,7 @@ name: github-guardrails
 description: Use when working with GitHub remotes — pushing, force-pushing, replacing a stale repo, releases, gh auth, SSH keys, GitHub MCP/Actions, secrets, branch protection, or any git push/PR/tag operation
 license: Apache-2.0
 compatibility: opencode 1.19+
-version: "3"
+version: "3.1"
 metadata:
   audience: maintainers
   workflow: github
@@ -13,7 +13,7 @@ metadata:
 
 ## Overview
 
-> **Skill v3 (Dec 2026):** exact-commit CI verdicts (GO / CONDITIONAL GO / NO-GO), tag-integrity + signature-state reporting, personal-email hardline (relay-only identity), BLOCK/FIX-FIRST/NOTE finding tiers, account-safety behavior, and a Known limitations section. Builds on v2 (twice-per-release scans, bare-key/short-token patterns, hit triage, new-repo/subset-tag recipes). See Gates 2–3, Release gate, Red Flags.
+> **Skill v3.1 (Dec 2026):** adds Gate 2b Actions-workflow audit (injection/privileged-trigger BLOCKs; permissions/pinning FIX-FIRST) and optional branch-protection drift baselines. Builds on v3.0 (exact-commit CI verdicts, tag-integrity + signature reporting, personal-email hardline, BLOCK/FIX-FIRST/NOTE tiers, account-safety, Known limitations) and v2 (twice-per-release scans, bare-key/short-token patterns, hit triage, new-repo/subset-tag recipes).
 
 
 Prose rules do not stop a rushed agent from running `git push --force`. This skill
@@ -98,6 +98,16 @@ Stop conditions: remote-only commits exist; working tree dirty with unstaged/unt
 files not in the plan; object-format mismatch; `git fetch` errors. Resolve by
 rebasing/merging or PR — never by overwriting silently.
 
+**Protection drift (Cycle C, optional baseline):** if the repo carries
+`.github/branch-protection.json` (a committed API snapshot of *expected*
+protection state), the checker diffs live state against it at Gate 1/6 and
+reports drift as FIX-FIRST with field-level detail. Snapshot with:
+`gh api repos/<owner>/<repo>/branches/<branch>/protection > .github/branch-protection.json`
+(commit it like code; changes to the baseline are reviewed changes). Absent
+baseline = info line only — “unprotected” is a legitimate solo state, reported
+never blocked. Drift is **never** a required check (a temporary relaxation
+that trips its own detector deadlocks merges); the Gate 4 human decides.
+
 ### Gate 2 — Secret & artifact scan (every push; twice for releases)
 
 Run **twice per release**: pre-finalization (staged tree, before tag/commit) and
@@ -132,6 +142,23 @@ are the only `.pem` files allowed tracked.
 GitHub push protection (user-level default-on for public repos; repo-level opt-in)
 will block pushes containing supported secrets — treat a block as a finding to fix,
 not a prompt to bypass without a recorded reason.
+
+**Gate 2b — Actions workflow audit (only when `.github/workflows/` exists).**
+Workflow files are trusted code with credentials; audit them like source.
+Text-level scan (`pre-push-check.sh` Gate 2b; deeper option: `zizmor` —
+offline static analyzer with SARIF output, fetched on demand, never bundled):
+- **BLOCK:** `${{ … }}` interpolation inside `run:` (script injection — pass
+  values via `env:`); `pull_request_target`/`workflow_run` combined with a
+  checkout (privileged context executing fork code = repo takeover).
+- **FIX-FIRST:** `permissions: write-all` or missing per-job permissions
+  (default `permissions: {}`); unpinned `uses:` refs (`@v4`/`@main` — pin the
+  full commit SHA; Dependabot with cooldown keeps pins current);
+  `actions/checkout` without `persist-credentials: false`.
+- **Creating a workflow:** start from the hardened shape — top-level
+  `permissions: {}`, per-job least-privilege grants, SHA-pinned actions,
+  `persist-credentials: false`, no privileged triggers. Reusable-workflow
+  indirection and runtime-generated matrices defeat text scans — say so in
+  the Gate 4 block instead of implying coverage.
 
 **Hit triage (never print matched values):** report file:line + pattern + match length
 only. Classify by context markers (`[REDACTED`, `change-me`, discussion framing) and

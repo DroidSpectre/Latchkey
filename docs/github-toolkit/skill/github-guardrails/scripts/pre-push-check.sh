@@ -12,12 +12,11 @@ warn() { printf 'WARN: %s\n' "$*"; }
 # · NOTE = informational/count-only. Findings print grouped BLOCK → FIX-FIRST
 # → NOTE via buffered sections (each line: file/class + one-line remedy).
 SEC_BLOCK=""; SEC_FIX=""; SEC_NOTE=""
-add_block() { SEC_BLOCK="${SEC_BLOCK}$1
-"; fail=1; }
-add_fix() { SEC_FIX="${SEC_FIX}$1
-"; }
-add_note() { SEC_NOTE="${SEC_NOTE}$1
-"; }
+NL="
+"
+add_block() { SEC_BLOCK="${SEC_BLOCK}$1${NL}"; fail=1; }
+add_fix() { SEC_FIX="${SEC_FIX}$1${NL}"; }
+add_note() { SEC_NOTE="${SEC_NOTE}$1${NL}"; }
 # Relay/placeholder identities are public-by-design, never personal leaks.
 is_relay() { printf '%s' "$1" | grep -qE '@([A-Za-z0-9-]+\.)*users\.noreply\.github\.com$|@[A-Za-z0-9-]+\.noreply\.github\.com$|@github\.com$|@local$'; }
 
@@ -102,6 +101,39 @@ esac
 for f in .gitignore; do
   [ -f "$f" ] || add_block "no .gitignore -- remedy: add one before first push"
 done
+# Cycle B (Gate 2b): Actions workflow audit — only when workflows exist.
+# BLOCK: script injection, privileged-trigger fork checkout.
+# FIX-FIRST: write-all/missing permissions, unpinned uses:, credential persist.
+# Text-level static scan (zizmor is the deeper option; see SKILL.md).
+WF_DIR=".github/workflows"
+if [ -d "$WF_DIR" ]; then
+  # BSD/GNU ls exits non-zero when one glob misses; collect each separately.
+  WF_FILES="$(ls "$WF_DIR"/*.yml 2>/dev/null; ls "$WF_DIR"/*.yaml 2>/dev/null; true)"
+  if [ -n "$WF_FILES" ]; then
+    say "Gate 2b: auditing $(printf '%s\n' "$WF_FILES" | grep -c . || true) workflow file(s) (text-level)"
+    # BLOCK: ${{ }} interpolation inside run: steps (injection surface).
+    INJ="$(grep -rnE '^\s*-?\s*run:.*\$\{\{' $WF_FILES 2>/dev/null | head -n 5 || true)"
+    [ -n "$INJ" ] && add_block "workflow script injection (BLOCK): $INJ -- remedy: pass values via env: variables"
+    # BLOCK: pull_request_target / workflow_run triggers (privileged context).
+    TRIG="$(grep -rnE 'pull_request_target|workflow_run' $WF_FILES 2>/dev/null | head -n 5 || true)"
+    if [ -n "$TRIG" ]; then
+      CO="$(grep -rnE 'actions/checkout' $WF_FILES 2>/dev/null | head -n 3 || true)"
+      [ -n "$CO" ] && add_block "privileged trigger + checkout (BLOCK): $TRIG // $CO -- remedy: never check out+run fork code under pull_request_target/workflow_run"
+      [ -z "$CO" ] && add_fix "FIX-FIRST: privileged trigger without checkout (review): $TRIG -- remedy: confirm no untrusted code runs; prefer workflow_call"
+    fi
+    # FIX-FIRST: write-all permissions.
+    WA="$(grep -rnE 'permissions:\s*write-all' $WF_FILES 2>/dev/null | head -n 5 || true)"
+    [ -n "$WA" ] && add_fix "FIX-FIRST: permissions write-all: $WA -- remedy: permissions: {} default, grant per-job least-privilege"
+    # FIX-FIRST: unpinned uses: (tag/branch refs; full SHA expected).
+    UNPIN="$(grep -rnE 'uses:\s*[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@(v[0-9]+|main|master|latest)\b' $WF_FILES 2>/dev/null | head -n 5 || true)"
+    [ -n "$UNPIN" ] && add_fix "FIX-FIRST: unpinned action refs: $UNPIN -- remedy: pin full commit SHA (+ Dependabot cooldown)"
+    # FIX-FIRST: checkout without persist-credentials: false.
+    PC="$(grep -rn 'persist-credentials' $WF_FILES 2>/dev/null || true)"
+    CO_N="$(grep -rln 'actions/checkout' $WF_FILES 2>/dev/null | wc -l | tr -d ' ')"
+    [ "$CO_N" != "0" ] && [ -z "$PC" ] && add_fix "FIX-FIRST: actions/checkout without persist-credentials: false -- remedy: set persist-credentials: false"
+    say "Gate 2b done (deeper audit option: zizmor, see SKILL.md)"
+  fi
+fi
 # Cycle A: exact-commit CI verdict hint (read-only; full verdict in SKILL Gate 3).
 # Derives owner/repo from the push remote; no-CI = CONDITIONAL GO + note.
 CI_VERDICT="CONDITIONAL GO"
@@ -120,6 +152,51 @@ else
   add_note "NOTE: CI verdict skipped (cannot resolve owner/repo) -- apply Gate 3 recipe manually"
 fi
 say "CI verdict hint: $CI_VERDICT"
+# Cycle C: branch-protection drift vs optional committed baseline.
+# Baseline (.github/branch-protection.json) = expected live state snapshot.
+# Absent baseline = info line only (current state may legitimately be
+# "unprotected" for solo direct-push workflows). Never a required check:
+# a relaxation-to-unblock deadlock must remain escapable via Gate 4.
+BASELINE=".github/branch-protection.json"
+if [ -f "$BASELINE" ]; then
+  if [ -n "$OWNER_REPO" ]; then
+    # NOTE: heredoc stdin would shadow the pipe; pass live JSON via argv file.
+    LIVE_TMP="$(mktemp)"
+    gh api "repos/$OWNER_REPO/branches/$BRANCH/protection" > "$LIVE_TMP" 2>/dev/null || echo '{}' > "$LIVE_TMP"
+    DRIFT="$(python3 - "$BASELINE" "$LIVE_TMP" <<'PYEOF' 2>/dev/null || echo ERR
+import json,sys
+def norm(d):
+    # Compare semantic fields only; ignore urls/timestamps/echo fields.
+    out={}
+    rsc=d.get('required_status_checks')
+    if rsc: out['required_status_checks']={'strict':rsc.get('strict'),'contexts':sorted(rsc.get('contexts') or [])}
+    rpr=d.get('required_pull_request_reviews')
+    if rpr: out['required_pull_request_reviews']={'count':rpr.get('required_approving_review_count'),'dismiss_stale':rpr.get('dismiss_stale_reviews'),'code_owner':rpr.get('require_code_owner_reviews')}
+    ea=d.get('enforce_admins')
+    if ea is not None: out['enforce_admins']=ea.get('enabled') if isinstance(ea,dict) else ea
+    out['allow_force_pushes']=(d.get('allow_force_pushes') or {}).get('enabled', False)
+    out['allow_deletions']=(d.get('allow_deletions') or {}).get('enabled', False)
+    return out
+try:
+    live=json.load(open(sys.argv[2])); base=json.load(open(sys.argv[1]))
+    # Baseline file may itself be a raw API snapshot: normalize both sides.
+    bl=norm(base); lv=norm(live)
+    diffs=[k for k in set(bl)|set(lv) if bl.get(k)!=lv.get(k)]
+    for k in sorted(diffs): print(f"{k}: baseline={bl.get(k)} live={lv.get(k)}")
+except Exception as e:
+    print("ERR")
+PYEOF
+)"
+    rm -f "$LIVE_TMP"
+    if [ "$DRIFT" = "ERR" ]; then add_fix "FIX-FIRST: protection baseline unreadable -- remedy: re-snapshot via gh api (see SKILL Gate 1)"
+    elif [ -n "$DRIFT" ]; then add_fix "FIX-FIRST: branch protection DRIFT vs baseline: $DRIFT -- remedy: restore settings or commit baseline change with reason (Gate 4)"
+    else say "branch protection matches baseline"; fi
+  else
+    add_note "NOTE: protection baseline present but owner/repo unresolved -- drift check skipped"
+  fi
+else
+  say "no protection baseline (.github/branch-protection.json absent) -- drift check info-only"
+fi
 # Grouped output: BLOCK -> FIX-FIRST -> NOTE (Cycle F ordering).
 if [ -n "$SEC_BLOCK" ]; then printf '== BLOCK (fix before push) ==\n%s' "$SEC_BLOCK"; fi
 if [ -n "$SEC_FIX" ]; then printf '== FIX-FIRST (fix before next release) ==\n%s' "$SEC_FIX"; fi

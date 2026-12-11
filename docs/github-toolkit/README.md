@@ -8,7 +8,7 @@ what to do when something goes wrong.
 This toolkit ships with LatchKey (`docs/github-toolkit/` in source,
 `github-toolkit/` in `toolbox.zip`). It contains **no keys, tokens, or
 credentials** — only procedures, templates, and the bundled
-`github-guardrails` v3 skill.
+`github-guardrails` v3.1 skill.
 
 > Companion docs: [`01-agent-model.md`](01-agent-model.md) ·
 > [`02-what-you-provide.md`](02-what-you-provide.md) ·
@@ -16,7 +16,7 @@ credentials** — only procedures, templates, and the bundled
 > [`05-daily-workflows.md`](05-daily-workflows.md) ·
 > [`06-security-and-emergencies.md`](06-security-and-emergencies.md) ·
 > [`07-troubleshooting.md`](07-troubleshooting.md) ·
-> [`skill/`](skill/) (bundled skill v3)
+> [`skill/`](skill/) (bundled skill v3.1)
 
 ## TL;DR
 
@@ -86,6 +86,6 @@ AI assistance in drafting should be disclosed per project policy
 
 ## Version
 
-Toolkit (bundled with LatchKey). Skill: `github-guardrails` v3.
+Toolkit (bundled with LatchKey). Skill: `github-guardrails` v3.1.
 If you change procedures, bump the skill version and re-run its
 pressure scenarios (see `skill/INSTALL-AND-USE.md` → “Updating the skill”).
