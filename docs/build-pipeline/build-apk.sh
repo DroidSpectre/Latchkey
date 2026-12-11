@@ -152,8 +152,26 @@ cp "$OUT_DIR/base.apk" "$OUT_DIR/unsigned.apk"
 (cd "$OUT_DIR" && zip -qj unsigned.apk dex/classes.dex)
 
 echo "[5/6] zipalign"
-"$ZIPALIGN" -f 4 "$OUT_DIR/unsigned.apk" "$OUT_DIR/aligned.apk"
-"$ZIPALIGN" -c 4 "$OUT_DIR/aligned.apk"
+# 16 KB guard (Dec 2026): native libs => align .so to 16 KiB (Play targetSdk
+# 35+ requirement). Pure-Java APKs unaffected. Requires zipalign with -P
+# (SDK build-tools >=35); Debian zipalign 0.9 lacks -P -> fail closed.
+# PIPELINE NOTE: ZIPALIGN resolution prefers PATH zipalign — if that is the
+# 0.9 build, set ZIPALIGN=$ANDROID_HOME/build-tools/36.0.0/zipalign (a real
+# binary, not a symlink) or fetch build-tools via fetch-tools.sh.
+if unzip -l "$OUT_DIR/unsigned.apk" 2>/dev/null | grep -qE '^\s*[0-9]+ .*lib/.*\.so$'; then
+  echo "native libs detected: requiring 16 KB alignment (-P 16)" >&2
+  if "$ZIPALIGN" -P 16 -f 4 "$OUT_DIR/unsigned.apk" "$OUT_DIR/aligned.apk" 2>/dev/null && \
+     "$ZIPALIGN" -c -P 16 4 "$OUT_DIR/aligned.apk"; then
+    echo "16 KB alignment OK"
+  else
+    echo "REFUSING: native libs present but 16 KB alignment unavailable/failed." >&2
+    echo "Set ZIPALIGN to SDK build-tools >=35 zipalign (see fetch-tools.sh), retry." >&2
+    exit 1
+  fi
+else
+  "$ZIPALIGN" -f 4 "$OUT_DIR/unsigned.apk" "$OUT_DIR/aligned.apk"
+  "$ZIPALIGN" -c 4 "$OUT_DIR/aligned.apk"
+fi
 
 echo "[6/6] sign + verify"
 [ -n "$KS_PASS" ] || { echo "signing.storePass empty: set it in build.json (local only, never commit) or KS_PASS env" >&2; exit 1; }

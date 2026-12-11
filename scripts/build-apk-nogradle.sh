@@ -18,6 +18,10 @@ KS="${KS:-$ROOT/debug.keystore}"
 # (gitignored, local-only) builds without env setup.
 KS_PASS="${KS_PASS:-latchkey}"
 KS_ALIAS="${KS_ALIAS:-latchkey}"
+# ZIPALIGN: SDK build-tools >=35 zipalign (supports -P 16). Defaults to PATH;
+# overridden when native libs appear (see [6/7] guard). Set explicitly when
+# the PATH zipalign is the Debian 0.9 build (no -P support).
+ZIPALIGN="${ZIPALIGN:-zipalign}"
 
 [ -x "$AAPT2" ] || chmod +x "$AAPT2" 2>/dev/null || true
 [ -x "$AAPT2" ] || { echo "aapt2 not executable: $AAPT2" >&2; exit 1; }
@@ -104,8 +108,23 @@ if [ ! -f "$KS" ]; then
 fi
 
 echo "[6/7] zipalign"
-zipalign -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
-zipalign -c 4 "$OUT/aligned.apk"
+# 16 KB guard (Dec 2026): if the APK ever ships native libs, they must be
+# 16 KiB-aligned (Play targetSdk 35+ requirement). Pure-Java APKs are
+# unaffected. Debian zipalign 0.9 lacks -P; fetch SDK zipalign >=35 then.
+if unzip -l "$OUT/unsigned.apk" 2>/dev/null | grep -qE '^\s*[0-9]+ .*lib/.*\.so$'; then
+  echo "native libs detected: requiring zipalign -P 16 (SDK build-tools >=35)" >&2
+  if "$ZIPALIGN" -P 16 -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk" 2>/dev/null && \
+     "$ZIPALIGN" -c -P 16 4 "$OUT/aligned.apk"; then
+    echo "16 KB alignment OK"
+  else
+    echo "REFUSING: native libs present but 16 KB alignment unavailable/failed." >&2
+    echo "Fetch SDK zipalign (>=35) via docs/build-pipeline/fetch-tools.sh, set ZIPALIGN, retry." >&2
+    exit 1
+  fi
+else
+  zipalign -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+  zipalign -c 4 "$OUT/aligned.apk"
+fi
 
 echo "[7/7] sign + verify"
 apksigner sign --ks "$KS" --ks-key-alias "$KS_ALIAS" \
