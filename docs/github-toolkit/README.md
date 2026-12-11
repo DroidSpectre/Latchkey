@@ -8,7 +8,7 @@ what to do when something goes wrong.
 This toolkit ships with LatchKey (`docs/github-toolkit/` in source,
 `github-toolkit/` in `toolbox.zip`). It contains **no keys, tokens, or
 credentials** — only procedures, templates, and the bundled
-`github-guardrails` v2 skill.
+`github-guardrails` v3 skill.
 
 > Companion docs: [`01-agent-model.md`](01-agent-model.md) ·
 > [`02-what-you-provide.md`](02-what-you-provide.md) ·
@@ -16,7 +16,7 @@ credentials** — only procedures, templates, and the bundled
 > [`05-daily-workflows.md`](05-daily-workflows.md) ·
 > [`06-security-and-emergencies.md`](06-security-and-emergencies.md) ·
 > [`07-troubleshooting.md`](07-troubleshooting.md) ·
-> [`skill/`](skill/) (bundled skill v2)
+> [`skill/`](skill/) (bundled skill v3)
 
 ## TL;DR
 
@@ -45,7 +45,7 @@ credentials** — only procedures, templates, and the bundled
 | [06-security-and-emergencies.md](06-security-and-emergencies.md) | Both | Secret hygiene, push protection, branch rules, leaked-key/token response, recovery |
 | [07-troubleshooting.md](07-troubleshooting.md) | Both | Symptom → cause → fix table (auth, non-fast-forward, protection, MCP 422…) |
 
-## Bundled skill: `github-guardrails` v1
+## Bundled skill: `github-guardrails` v3
 
 Location: [`skill/github-guardrails/`](skill/github-guardrails/) —
 `SKILL.md` (the gates), `references/` (push recipes + settings checklist),
@@ -86,6 +86,6 @@ AI assistance in drafting should be disclosed per project policy
 
 ## Version
 
-Toolkit v1 — bundled with LatchKey `v2.12.22+96`. Skill: `github-guardrails` v1.
+Toolkit (bundled with LatchKey). Skill: `github-guardrails` v3.
 If you change procedures, bump the skill version and re-run its
 pressure scenarios (see `skill/INSTALL-AND-USE.md` → “Updating the skill”).

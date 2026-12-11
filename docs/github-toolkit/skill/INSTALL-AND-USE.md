@@ -1,4 +1,4 @@
-# Installing and using the bundled `github-guardrails` v1 skill
+# Installing and using the bundled `github-guardrails` v3 skill
 
 Bundled copy: [`github-guardrails/`](github-guardrails/) in this toolkit
 (`SKILL.md` + `references/` + `scripts/pre-push-check.sh`).
@@ -47,7 +47,7 @@ to one of the locations above the same way.
   — tune to taste; the skill's gates still apply regardless (see
   `customize-opencode` built-in skill for schema).
 
-## What v1 does NOT do
+## What v3 does NOT do
 
 - It is **guidance + checker**, not a sandbox/plugin. Hard enforcement
   (command scoring, skill-approval hashing) would need an OpenCode

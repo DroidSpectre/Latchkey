@@ -3,7 +3,7 @@ name: github-guardrails
 description: Use when working with GitHub remotes — pushing, force-pushing, replacing a stale repo, releases, gh auth, SSH keys, GitHub MCP/Actions, secrets, branch protection, or any git push/PR/tag operation
 license: Apache-2.0
 compatibility: opencode 1.19+
-version: "2"
+version: "3"
 metadata:
   audience: maintainers
   workflow: github
@@ -13,7 +13,7 @@ metadata:
 
 ## Overview
 
-> **Skill v2 (Dec 2026):** adds mandatory pre-finalization + pre-publication security scans (bare `BEGIN…PRIVATE KEY` headers and `ghp_…{20,}` shapes included), hit-triage rules, and new-repo/subset-tag recipes. See Gate 2 + Release gate.
+> **Skill v3 (Dec 2026):** exact-commit CI verdicts (GO / CONDITIONAL GO / NO-GO), tag-integrity + signature-state reporting, personal-email hardline (relay-only identity), BLOCK/FIX-FIRST/NOTE finding tiers, account-safety behavior, and a Known limitations section. Builds on v2 (twice-per-release scans, bare-key/short-token patterns, hit triage, new-repo/subset-tag recipes). See Gates 2–3, Release gate, Red Flags.
 
 
 Prose rules do not stop a rushed agent from running `git push --force`. This skill
@@ -111,6 +111,17 @@ git ls-files | grep -E '\.(keystore|jks|pem|key)$|(^|/)credentials\.json$|(^|/)b
 # GH: 20+ chars catches truncated pasted placeholders; judge by context, never print value.
 grep -rInE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]+|sk-[A-Za-z0-9_-]{8,}|latchkey://pair\?' \
   --exclude-dir=.git --exclude-dir=build --exclude-dir=.opencode . || true
+# HARDLINE (Dec 2026): no personal email in committed bytes or NEW metadata.
+# Transcripts embed git Author:/committer lines verbatim; early Termux-era
+# commits carried proton addresses that marketers scrape from `git log`.
+# Relay addresses (@*.users.noreply.github.com) are public-by-design: exempt.
+# "Personal" = YOUR addresses (non-relay identities in this repo's history),
+# derived at check time — NEVER a committed blocklist (that leaks the address).
+# Tier 1 BLOCK: own address in tracked bytes. Tier 3 BLOCK: new commits
+# (remote..HEAD) with non-relay identity. Tier 2 WARN (count only): other
+# email shapes — third-party attribution in transcripts is legitimate content.
+git log --all --format='%ae|%ce' | sort -u   # derive own-address set; relay-only expected
+git log --format='%ae|%ce' origin/main..HEAD | sort -u  # NEW commits must be relay-only
 git check-ignore -v <suspect-path>  # confirm ignore actually matches
 ```
 
@@ -129,6 +140,19 @@ STOP the push until scrubbed — push protection does not distinguish. Fix at th
 redaction/extraction layer (widen patterns), rebuild affected artifacts, refresh
 stale content hashes only where scrub changed bytes (capped-view hashes are
 full-output hashes by design — do not blanket-refresh), then re-run both scans.
+Personal-email hits are tiered: **own address in bytes = BLOCK** (fix at the
+generator/extractor — widen the email pattern, regenerate views, refresh
+only scrub-touched hashes; never hand-edit generated JSONL to hide a hit);
+**new-commit non-relay identity = BLOCK** (switch identity, amend); **other
+email shapes = WARN count only** (third-party attribution in transcripts —
+e.g. `proot_me@googlegroups.com` upstream credits — is legitimate content;
+manual triage, not auto-scrub). Historical author/committer emails in old
+commits are a separate, breaking decision (filter-repo rewrite + Gate 4 per
+repo); the hardline's forward rule is that `git config user.email` and the
+`allowed_signers` principal use the GitHub noreply relay only, set globally
+on every agent host. The own-address set is always derived from history at
+check time — never committed as a blocklist file (that would publish the
+very address it protects).
 
 ### Gate 3 — Current-session verification
 
@@ -146,6 +170,25 @@ must agree everywhere the project syncs them (e.g. LatchKey:
 `next-version.properties` + `AndroidManifest.xml` + `ServerRuntime.VERSION` +
 discovery `info.json`).
 
+**Exact-commit CI evidence (Cycle A):** local tests prove *your* tree; remote CI
+proves *GitHub's*. If the repo has workflows, bind evidence to the candidate SHA —
+a green badge on any other commit is not evidence for this push (GitHub itself
+requires checks to pass on the latest SHA; earlier-SHA greens don't count):
+
+```bash
+gh api "repos/<owner>/<repo>/commits/<candidate-sha>/check-runs?per_page=100" \
+  --jq '.check_runs[] | [.name, .status, .conclusion, .head_sha] | @tsv'
+```
+
+Verdict (print in Gate 4): **GO** — every required check `completed/success` on the
+candidate SHA (newest attempt wins; a newer failed/pending attempt supersedes an
+older green — reruns replay the *original* event payload, so re-check freshness);
+identical git tree (`<sha>^{tree}`) from the associated PR head counts only when
+trees match exactly. **CONDITIONAL GO** — gaps named (pending check, no CI
+configured → local Gate 3 tests quoted instead — the normal state for repos
+without workflows). **NO-GO** — missing/failed/mismatched evidence, or any value
+that cannot be fetched (UNKNOWN = NO-GO, never pass). NO-GO stops the push.
+
 ### Gate 4 — Approval gate (before ANY remote write)
 
 Present this block and **wait for explicit human go-ahead**. Do not bundle it with
@@ -160,6 +203,7 @@ LOCAL-ONLY COMMITS: <n>
 FORCE REQUIRED: <no | yes — reason: unrelated history / rewritten history>
 BACKUP: <mirror-clone path or "none — human waived">
 TESTS (this session): <command + tail>
+CI EVIDENCE: <GO | CONDITIONAL GO (+named gaps) | NO-GO (+reason)>
 SECRETS SCAN: <clean | finding>
 Reply APPROVE to execute, or specify changes.
 ```
@@ -243,6 +287,21 @@ GitHub App on the repo + `.github/workflows/opencode.yml` + API-key secrets.
 - **Pre-publication scan:** re-run Gate 2 after Gate 1 fetch, on the exact bytes to be
   pushed. Zero hits required. Then present Gate 4 and wait for `APPROVE`.
 - Tag only an approved, tested, scanned commit: `git tag -a <tag> -m "…" <sha>`.
+- **Tag integrity (Cycle D), before pushing the tag:**
+  `git cat-file -t <tag>` must print `tag` (annotated). A lightweight tag is a
+  bare movable name — it cannot be signed and carries no tagger/date/message;
+  lightweight release tag = **BLOCK**, re-create annotated (`git tag -a`).
+  Peel check: `git rev-parse <tag>^{commit}` must equal the approved SHA, and
+  record the tag OID (`git rev-parse <tag>`) in the Gate 4/6 output — the OID
+  is the content-addressed identity; the ref name is mutable.
+- **Signature state (print honestly, never imply):** with SSH signing
+  configured (`gpg.format=ssh`, `tag.gpgSign=true`, signing key registered on
+  GitHub), `git verify-tag <tag>` should print `Good "git" signature …` and
+  GitHub shows “Verified”. State the result verbatim in Gate 4/6:
+  `signed+verified` or `unsigned`. Unsigned is acceptable when labeled;
+  claiming verification you didn't run is not. (Artifact *attestations*
+  require GitHub Actions builds — local/phone pipelines produce none; say so
+  instead of implying provenance. See Known limitations.)
 - Push tag with Gate 5 shape; verify with `git ls-remote`.
 - Attach artifacts whose `sha256sum -c` passes **and** whose project verifier passes
   (e.g. `node scripts/verify-release.mjs <dir>`). Never attach unverified binaries.
@@ -271,6 +330,29 @@ GitHub App on the repo + `.github/workflows/opencode.yml` + API-key secrets.
 - Hash-algorithm mismatch; push size errors (2 GiB / 100 MiB file limits).
 - Any request to paste, print, commit, or log a token/private key/password.
 
+## Account safety behavior (AUP / automation flags — Cycle G)
+
+GitHub's abuse detection is automated and its thresholds are **not published**.
+Patterns that look like abuse — regardless of intent — risk account hiding or
+suspension (Acceptable Use §4 Spam/Inauthentic, §9 Excessive Use; Terms §H API):
+
+- **Bulk bursts:** mass star/follow/fork/repo-create, search/scrape hammering,
+  hundreds of API calls in seconds. → Pace (≥0.5 s between calls), batch,
+  paginate; use `gh`/git (documented interfaces), never scrape HTML at scale.
+- **Rate-limit evasion:** token fan-out, unauthenticated scraping to dodge
+  quotas, retry-storms past 403/429. → Respect `x-ratelimit-*` headers;
+  on 403/429 stop and surface it — never multiply identities/tokens.
+- **Inauthentic mechanics:** automated account creation, rank manipulation,
+  crypto-mining, promo spam. → Never; machine accounts exist for pure
+  automation (one free personal + one machine max) — ask the human first.
+- **Stealth execution:** hidden-window/concealed-process patterns that trip
+  malware/PUA heuristics. → Run visibly; if a task needs elevation, say why.
+
+Consequence ladder: warning → content removal → account hidden from public
+view → suspension. Appeal/reinstatement is via GitHub Support. When a planned
+operation is bulk or unfamiliar, name the AUP risk in the Gate 4 block like
+any other finding — the human decides with eyes open.
+
 ## Quick Reference
 
 | Step | Command / artifact |
@@ -278,8 +360,10 @@ GitHub App on the repo + `.github/workflows/opencode.yml` + API-key secrets.
 | Auth check | `gh auth status`, `ssh -T git@github.com`, `git remote -v` |
 | Fetch + lease | `git fetch origin`, `git rev-parse origin/<branch>` |
 | Divergence | `git log --oneline origin/<b>..HEAD` / `HEAD..origin/<b>` |
-| Scan ×2 | pre-finalization (staged tree) + pre-publication (push bytes): `git ls-files` + secret grep (bare `BEGIN…PRIVATE KEY` + `ghp_…{20,}` included) + `git check-ignore -v` |
+| Scan ×2 | pre-finalization (staged tree) + pre-publication (push bytes): `git ls-files` + secret grep (bare `BEGIN…PRIVATE KEY` + `ghp_…{20,}` + personal-email hardline included) + `git check-ignore -v` |
 | Tests | repo's own test commands, quoted tail, this session |
+| CI evidence | `gh api …/commits/<sha>/check-runs` → GO / CONDITIONAL GO / NO-GO in Gate 4 |
+| Tag integrity | `cat-file -t` = `tag`; `rev-parse <tag>^{commit}` == approved SHA; signature state printed |
 | Approve | Gate 4 block, wait for `APPROVE` |
 | Push | `git push origin <b>` / `--force-with-lease` (approved only) |
 | Verify | `git ls-remote origin …` equals approved tip |
@@ -295,6 +379,40 @@ GitHub App on the repo + `.github/workflows/opencode.yml` + API-key secrets.
 - Deleting `.l2s.*` staging files to "clean" git garbage — they are hardlinked to live objects on shared-storage filesystems. Never `find -delete` under `.git/objects`.
 - Treating GitHub MCP OAuth auto-flow as working — PAT + `oauth:false` is the verified path.
 - `git add .` sweeping machine-local files into history — stage by path.
+
+## Known limitations
+
+- **Guidance + checker, not enforcement.** Prose gates and `pre-push-check.sh`
+  catch mistakes ages-of-time; they cannot physically stop a determined agent
+  or a human running raw commands. Hard enforcement needs hooks/plugins
+  (which complement, never replace, these gates) — audit any third-party
+  plugin before enabling; skills/plugins run with full agent permissions.
+- **Static scans only.** Gate 2 pattern matching sees text at rest, not
+  runtime behavior (generated configs, env-expanded values, binary blobs).
+  Out-of-band secrets (env-only tokens, split fragments) are invisible to it.
+- **Workflow audit is text-level (when present).** Reusable-workflow
+  indirection, runtime-generated matrices, and composite-action internals
+  defeat grep-only checks. Deeper option: `zizmor` (offline static analyzer,
+  SARIF output) — fetched on demand, never bundled. (Gate 2b session of v3.)
+- **No-CI repos rely on local evidence.** Without workflows, the Cycle A
+  verdict is CONDITIONAL GO by construction; local tests are the evidence.
+  Adding CI later activates exact-SHA checks automatically.
+- **Local builds produce no attestations.** SLSA provenance (GitHub
+  `actions/attest`) requires Actions builds; phone/local pipelines cannot
+  mint it. SSH-signed annotated tags + SHA-256 checksums are the local
+  pipeline's trust ceiling — labeled as such, never overstated.
+- **History rewrites don't erase.** Filtered commits stay reachable by SHA,
+  forks, and clones until GitHub purges (sensitive-data path only). Scrubbing
+  stops *future* readers of `main`; it is not retroactive deletion.
+- **Personal-email hardline is forward-looking.** Old author/committer
+  emails persist in history (see toolkit `08-email-history-scrub-plan.md`);
+  the checker warns on them, blocks only new occurrences.
+- **Branch protection is off by default.** Many solo repos run unprotected;
+  Gate 1 reports state, it does not conjure protection. Enabling it is a
+  human Settings decision (see settings checklist).
+- **MCP/Actions surfaces are opt-in and token-bound.** GitHub MCP needs a
+  PAT (`oauth:false`); the Actions agent needs the GitHub App + workflow
+  file + API secrets. Neither is validated by the checker beyond Gate 0.
 
 ## References
 
