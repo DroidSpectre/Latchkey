@@ -28,6 +28,36 @@ final class LanPairingManager {
     private static final SecureRandom RNG = new SecureRandom();
     private static final Map<String, Offer> OFFERS = new ConcurrentHashMap<String, Offer>();
 
+    // Per-source-IP claim limiter (Dec 2026 hardening): an attacker on the LAN
+    // can guess tokens without the loopback global lockout applying per-IP.
+    // Mirrors PairingManager: 5 failures -> 60 s lockout for that source only.
+    private static final int IP_MAX_FAILURES = 5;
+    private static final long IP_LOCKOUT_MS = 60000L;
+    private static final Map<String, Integer> IP_FAILURES = new ConcurrentHashMap<String, Integer>();
+    private static final Map<String, Long> IP_LOCKED_UNTIL = new ConcurrentHashMap<String, Long>();
+
+    static boolean ipLocked(String sourceIp) {
+        Long until = IP_LOCKED_UNTIL.get(sourceIp);
+        return until != null && System.currentTimeMillis() < until.longValue();
+    }
+
+    static void noteClaimFailure(String sourceIp, String reason) {
+        int count = IP_FAILURES.getOrDefault(sourceIp, 0) + 1;
+        IP_FAILURES.put(sourceIp, count);
+        EventLog.warn("lan", "claim-failed",
+                "source=" + sourceIp + " reason=" + reason + " failures=" + count);
+        if (count >= IP_MAX_FAILURES) {
+            IP_LOCKED_UNTIL.put(sourceIp, System.currentTimeMillis() + IP_LOCKOUT_MS);
+            IP_FAILURES.remove(sourceIp);
+            EventLog.warn("lan", "claim-lockout",
+                    "source=" + sourceIp + " locked for 60s");
+        }
+    }
+
+    static void noteClaimSuccess(String sourceIp) {
+        IP_FAILURES.remove(sourceIp);
+    }
+
     static final class Offer {
         final String code;
         final String offerId;
@@ -216,7 +246,11 @@ final class LanPairingManager {
         }
     }
 
-    static JSONObject acceptClaim(Context context, JSONObject request) throws LanException {
+    static JSONObject acceptClaim(Context context, JSONObject request, String sourceIp)
+            throws LanException {
+        if (ipLocked(sourceIp)) {
+            throw new ClaimException(429, "too many pairing attempts from this source; wait 60s");
+        }
         if (request.optInt("v", 0) != 1) {
             throw new ClaimException(400, "unsupported protocol version");
         }
@@ -241,12 +275,15 @@ final class LanPairingManager {
         Offer offer = OFFERS.get(offerId);
         if (offer == null || offer.expired()) {
             Arrays.fill(token, (byte) 0);
+            noteClaimFailure(sourceIp, "expired-or-used");
             throw new ClaimException(401, "pairing code is expired or already used");
         }
         if (!MessageDigest.isEqual(offer.token, token)) {
             Arrays.fill(token, (byte) 0);
+            noteClaimFailure(sourceIp, "invalid-token");
             throw new ClaimException(401, "invalid pairing token");
         }
+        noteClaimSuccess(sourceIp);
         Arrays.fill(token, (byte) 0);
         byte[] clientPoint = LanQrPayload.unb64(request.optString("pk", ""));
         ECPublicKey clientPublic;

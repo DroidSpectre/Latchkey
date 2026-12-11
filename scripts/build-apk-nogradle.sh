@@ -12,12 +12,27 @@ AAPT2="${AAPT2:-$ROOT/tools/aapt2}"
 R8JAR="${R8JAR:-$ROOT/tools/r8.jar}"
 ANDROID_JAR="${ANDROID_JAR:-/opt/android-sdk/platforms/android-35/android.jar}"
 ZXING_JAR="${ZXING_JAR:-$ROOT/libs/core-3.5.3.jar}"
+# Signing identity (Dec 2026 hardening): RELEASE builds MUST use the real
+# release keystore. Plain `sh build...` = dev build (local debug key, never
+# published). Publish with: RELEASE_BUILD=1 sh build... (fails closed if the
+# release keystore/password files are missing).
 KS="${KS:-$ROOT/debug.keystore}"
+KS_ALIAS="${KS_ALIAS:-latchkey}"
 # Never commit a shared password: set KS_PASS/KS_ALIAS in your shell.
 # The maintainer default below exists only so the shipped debug key
 # (gitignored, local-only) builds without env setup.
 KS_PASS="${KS_PASS:-latchkey}"
-KS_ALIAS="${KS_ALIAS:-latchkey}"
+RELEASE_KS="${RELEASE_KS:-$HOME/.config/latchkey/release.keystore}"
+RELEASE_KS_PASS_FILE="${RELEASE_KS_PASS_FILE:-$HOME/.config/latchkey/release-keystore.password}"
+RELEASE_KS_ALIAS="${RELEASE_KS_ALIAS:-latchkey-release}"
+if [ "${RELEASE_BUILD:-0}" = "1" ]; then
+  [ -f "$RELEASE_KS" ] || { echo "REFUSING release build: keystore missing: $RELEASE_KS" >&2; exit 1; }
+  [ -f "$RELEASE_KS_PASS_FILE" ] || { echo "REFUSING release build: password file missing: $RELEASE_KS_PASS_FILE" >&2; exit 1; }
+  KS="$RELEASE_KS"
+  KS_ALIAS="$RELEASE_KS_ALIAS"
+  KS_PASS="$(cat "$RELEASE_KS_PASS_FILE")"
+  echo "RELEASE BUILD: signer=$KS_ALIAS ($KS)"
+fi
 # ZIPALIGN: SDK build-tools >=35 zipalign (supports -P 16). Defaults to PATH;
 # overridden when native libs appear (see [6/7] guard). Set explicitly when
 # the PATH zipalign is the Debian 0.9 build (no -P support).

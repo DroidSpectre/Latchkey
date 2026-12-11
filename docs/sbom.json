@@ -4,31 +4,31 @@
     {
       "name": "android.jar",
       "version": "android-35",
-      "path": "/opt/android-sdk/platforms/android-35/android.jar",
+      "path": "$ANDROID_HOME/platforms/android-35/android.jar",
       "sha256": "4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b"
     },
     {
       "name": "core-3.5.3.jar",
       "version": "3.5.3",
-      "path": "/root/Latchkey/libs/core-3.5.3.jar",
+      "path": "libs/core-3.5.3.jar",
       "sha256": "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82"
     },
     {
       "name": "aapt2",
       "version": "2.20",
-      "path": "/root/Latchkey/tools/aapt2",
+      "path": "tools/aapt2",
       "sha256": "4c26df03aaffd2878b5e57390b6a7b889583e804cfa62b35c3ed179ba6d5954a"
     },
     {
       "name": "r8.jar",
       "version": "8.3.37",
-      "path": "/root/Latchkey/tools/r8.jar",
+      "path": "tools/r8.jar",
       "sha256": "59753e70a74f918389cc87f1b7d66b5c0862932559167425708ded159e3de439"
     },
     {
       "name": "node",
       "version": "v22.23.1",
-      "path": "/usr/local/bin/node",
+      "path": "$NODE",
       "sha256": "d8fa08f79c8198c5a5ccc9faa5a69803052703fc9513f99e7200e0ab42e1d799"
     }
   ]

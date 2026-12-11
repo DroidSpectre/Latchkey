@@ -1,7 +1,7 @@
 {
   "app": "latchkey",
-  "version": "2.12.36",
-  "versionCode": 110,
+  "version": "2.12.37",
+  "versionCode": 111,
   "loopback": "first free loopback port from 39401, 39402, 39408, 39409, 39410",
   "website": "/",
   "formats": {
@@ -14,16 +14,16 @@
     "url": "/client-kit.zip",
     "filename": "client-kit.zip",
     "root": "latchkey-client-kit/",
-    "size": 24094,
-    "sha256": "dda1a3a12c7f4d78f55979947107c8fa6ae756da5c28cfe007458a5bb42935a3",
+    "size": 24093,
+    "sha256": "7f8f4104322f8368a8518bf31d748673c9e7cf2a20890eb79c54bae86ccb474d",
     "pairing": "none (public starter kit)"
   },
   "toolbox": {
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 107243,
-    "sha256": "51dceb64fd52403faf0443652a04c7a98c6515590d5bcb47f0a3d99230509c57",
+    "size": 107241,
+    "sha256": "8f70238c6b854064d30d34d77d911da964a9f5af098900b3b265f031efc980fa",
     "pairing": "required (encrypted RPC op \"toolbox\" after pairing; direct GET refused)"
   },
   "endpoints": [
@@ -147,12 +147,12 @@
     {
       "path": "README.md",
       "size": 1513,
-      "sha256": "da65bc41705ae4cdddf977f1dc22afe60a5d6eac388b88b76f0c4b991addc713"
+      "sha256": "35e88232895026c1cf9cb39fe433d525011bf9e4a87f3bcccbe7be5fa8d0234e"
     },
     {
       "path": "SHA256SUMS",
       "size": 3927,
-      "sha256": "9f39e5bfa29008ce95b72917043959fddcc4c8e0a1808ce0a26018eacd3ae18f"
+      "sha256": "03877c314a307f0178cc214541137c40db653201b2b2df5d2ed5558965770513"
     },
     {
       "path": "build-pipeline/README.md",
@@ -344,12 +344,12 @@
     {
       "path": "README-front.md",
       "size": 806,
-      "sha256": "08b1236ae075b542b499cdd71c2531267ed9d3bdda253819584c2f3805dea94f"
+      "sha256": "319b3c5d5dce54e70170304e5df374ff123f813e59838e187552fbf5e71deae9"
     },
     {
       "path": "SHA256SUMS",
       "size": 332,
-      "sha256": "75ed45eae2805c759e271d352fae28c8fe0041799989f8ad577c51abd1a8122f"
+      "sha256": "907b2c4ab5b7248a34a8deb91cc60159b7180607accd8eb052078883cacec364"
     },
     {
       "path": "client/latchkey.mjs",

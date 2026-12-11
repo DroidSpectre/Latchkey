@@ -6,31 +6,38 @@ import { fileURLToPath } from 'node:url';
 
 export function buildSbom(root) {
   const base = path.resolve(root);
+  // Logical paths only (Dec 2026): absolute host paths break cross-machine
+  // reproducibility comparison. Hashes still cover the real files.
   const tools = [
     {
       name: 'android.jar',
       version: 'android-35',
-      path: '/opt/android-sdk/platforms/android-35/android.jar',
+      path: '$ANDROID_HOME/platforms/android-35/android.jar',
+      fsPath: '/opt/android-sdk/platforms/android-35/android.jar',
     },
     {
       name: 'core-3.5.3.jar',
       version: '3.5.3',
-      path: path.join(base, 'libs', 'core-3.5.3.jar'),
+      path: 'libs/core-3.5.3.jar',
+      fsPath: path.join(base, 'libs', 'core-3.5.3.jar'),
     },
     {
       name: 'aapt2',
       version: '2.20',
-      path: path.join(base, 'tools', 'aapt2'),
+      path: 'tools/aapt2',
+      fsPath: path.join(base, 'tools', 'aapt2'),
     },
     {
       name: 'r8.jar',
       version: '8.3.37',
-      path: path.join(base, 'tools', 'r8.jar'),
+      path: 'tools/r8.jar',
+      fsPath: path.join(base, 'tools', 'r8.jar'),
     },
     {
       name: 'node',
       version: process.version,
-      path: process.execPath,
+      path: '$NODE',
+      fsPath: process.execPath,
     },
   ];
   return {
@@ -39,7 +46,7 @@ export function buildSbom(root) {
       let sha256 = null;
       try {
         sha256 = crypto.createHash('sha256')
-          .update(fs.readFileSync(tool.path)).digest('hex');
+          .update(fs.readFileSync(tool.fsPath || tool.path)).digest('hex');
       } catch (error) {
         sha256 = null;
       }

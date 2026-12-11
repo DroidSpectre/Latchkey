@@ -192,7 +192,9 @@ final class LanServer implements Runnable {
         private void handleClaim(Socket socket, byte[] body) throws Exception {
             JSONObject request = new JSONObject(new String(body, StandardCharsets.UTF_8));
             try {
-                JSONObject response = LanPairingManager.acceptClaim(context, request);
+                String sourceIp = socket.getInetAddress() == null
+                        ? "unknown" : socket.getInetAddress().getHostAddress();
+                JSONObject response = LanPairingManager.acceptClaim(context, request, sourceIp);
                 LanHttp.writeResponse(socket.getOutputStream(), 200,
                         response.toString().getBytes(StandardCharsets.UTF_8));
             } catch (LanPairingManager.ClaimException failure) {
