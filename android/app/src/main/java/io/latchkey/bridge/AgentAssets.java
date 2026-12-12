@@ -57,6 +57,36 @@ public final class AgentAssets {
         return readBytes(CLIENT_KIT_ASSET);
     }
 
+    /**
+     * Behind-wall inventory for the paired `info` RPC (Dec 2026): file list
+     * of the full toolbox zip. Parsed from the asset's own zip central
+     * directory at call time — single source of truth, no duplication into
+     * the public manifest. Returns null on any parse failure (info() then
+     * simply omits the field).
+     */
+    public JSONObject toolboxInfo() {
+        try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(toolbox()))) {
+            org.json.JSONArray files = new org.json.JSONArray();
+            java.util.zip.ZipEntry entry;
+            while ((entry = zin.getNextEntry()) != null) {
+                if (entry.isDirectory()) continue;
+                JSONObject f = new JSONObject();
+                f.put("path", entry.getName());
+                f.put("size", entry.getSize());
+                files.put(f);
+            }
+            JSONObject out = new JSONObject();
+            out.put("filename", TOOLBOX_NAME);
+            out.put("root", "latchkey-toolbox/");
+            out.put("files", files);
+            out.put("note", "paired-only inventory; public manifest shows existence+hash only");
+            return out;
+        } catch (Exception failure) {
+            return null;
+        }
+    }
+
     public static File publishDir(Context context) {
         return new File(Environment.getExternalStorageDirectory(), "Download/Latchkey");
     }

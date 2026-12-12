@@ -383,9 +383,10 @@ const info = {
     pairing: 'required (encrypted RPC op "toolbox" after pairing; direct GET refused)',
   },
   endpoints: routes,
-  docs,
-  microPowers: microPowersManifest,
-  files,
+  // Public manifest lists ONLY front-of-wall docs. Behind-wall inventory
+  // (toolbox file list, paired docs, microPowers) is served post-pairing
+  // via the encrypted RPC `info` op — never advertised unauthenticated.
+  docs: docs.filter((d) => ['AGENT.md', 'README-front.md'].includes(d.path)),
   clientKitFiles: kitFilesInfo,
   note: 'Discovery metadata and public client kit only; full toolbox requires pairing. No token, key, credential, or user file.',
 };
@@ -424,8 +425,9 @@ ${mdTable(kitFilesInfo.map((f) => ['`' + f.path + '`', sizeText(f.size), '`' + f
 After pairing, fetch it over the encrypted channel: \`node client/latchkey.mjs toolbox\`.
 (\`/toolbox.zip\` direct GET is refused without pairing.)
 Full archive: ${sizeText(zipSize)}, SHA-256 \`${zipHash}\`, extracts to \`latchkey-toolbox/\`.
-
-${mdTable(files.map((f) => ['`' + f.path + '`', sizeText(f.size), '`' + f.sha256.slice(0, 16) + '…`']), ['Path', 'Size', 'SHA-256'])} 
+Its file inventory is intentionally NOT listed here — it is served
+post-pairing (the info RPC) so unauthenticated probes learn existence +
+integrity only, never contents.
 
 ## Quick start
 
@@ -605,21 +607,9 @@ const html = `<!doctype html>
   <code>node client/latchkey.mjs toolbox</code>. Direct
   <code>/toolbox.zip</code> GET is refused without pairing.
   Full archive: ${esc(sizeText(zipSize))}, SHA-256 <code>${esc(zipHash)}</code>,
-  extracts to <code>latchkey-toolbox/</code>.</p>
-  <table>
-    <thead><tr><th>Path</th><th>Size</th><th>SHA-256</th></tr></thead>
-    <tbody>${fileRows}
-    </tbody>
-  </table>
-
-  <h2>Micro-powers (paired)</h2>
-  <p>Core: <code>${esc(coreModule.installPath)}</code> (~${coreModule.tokens} tokens).
-  Load one module only when its trigger applies. No subagents.</p>
-  <table>
-    <thead><tr><th>Module</th><th>Use</th><th>Tokens</th></tr></thead>
-    <tbody>${moduleRows}
-    </tbody>
-  </table>
+  extracts to <code>latchkey-toolbox/</code>. Its inventory (build guides,
+  GitHub toolkit, skills) is served only post-pairing — this page shows
+  existence + integrity, never contents.</p>
 
   <h2>Documentation</h2>
   <table>

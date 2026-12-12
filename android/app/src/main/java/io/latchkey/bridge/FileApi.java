@@ -221,6 +221,15 @@ final class FileApi {
         Json.put(access, "write", shared.canWrite());
         Json.put(out, "access", access);
 
+        // Paired-only inventory (Dec 2026 manifest hardening): the public
+        // discovery manifest advertises existence + hashes only; the full
+        // file list rides this authenticated response.
+        try {
+            JSONObject tb = agentAssets.toolboxInfo();
+            if (tb != null) Json.put(out, "toolboxInventory", tb);
+        } catch (Exception ignored) {
+        }
+
         return out;
     }
 
