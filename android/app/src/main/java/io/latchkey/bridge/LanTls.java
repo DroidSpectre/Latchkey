@@ -43,7 +43,10 @@ final class LanTls {
             java.security.KeyStore keyStore = java.security.KeyStore.getInstance("AndroidKeyStore");
             keyStore.load(null);
             factory.init(keyStore, null);
-            SSLContext context = SSLContext.getInstance("TLS");
+            // H4 single-variable test (Dec 2026): pin TLSv1.2 server context.
+            // Sign-probe PASS proved the key signs; "TLS" generic context is
+            // the remaining suspect for the decode_error abort.
+            SSLContext context = SSLContext.getInstance("TLSv1.2");
             context.init(factory.getKeyManagers(), null, RNG);
             return context;
         } catch (Exception failure) {
