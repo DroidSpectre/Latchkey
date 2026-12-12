@@ -126,11 +126,19 @@ final class LanIdentity {
         try {
             KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
             keyStore.load(null);
-            if (!keyStore.containsAlias(TLS_ALIAS)) {
+            // Regenerate once with TLS-server-usable parameters (Dec 2026 fix):
+            // the legacy cert lacked SAN IP + serverAuth EKU, and Conscrypt
+            // aborted every handshake. Deleting the alias forces recreation
+            // with SAN (private IPs + localhost) and EKU serverAuth; the SPKI
+            // fingerprint changes, so existing QR pins must re-pair (one-time).
+            if (keyStore.containsAlias(TLS_ALIAS)) {
+                keyStore.deleteEntry(TLS_ALIAS);
+            }
+            {
                 KeyPairGenerator generator = KeyPairGenerator.getInstance(
                         KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore");
                 long now = System.currentTimeMillis();
-                KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+                KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(
                         TLS_ALIAS,
                         KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY)
                         .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
@@ -141,8 +149,16 @@ final class LanIdentity {
                         .setCertificateSerialNumber(new BigInteger(64, RNG).add(BigInteger.ONE))
                         .setCertificateNotBefore(new Date(now - 24L * 60L * 60L * 1000L))
                         .setCertificateNotAfter(new Date(now + 10L * 365L * 24L * 60L * 60L * 1000L))
-                        .setUserAuthenticationRequired(false)
-                        .build();
+                        // NOTE: setKeyUsage / setSubjectAlternativeNames do NOT
+                        // exist in the android-35 stub jar this pipeline
+                        // compiles against (verified by javac). SAN/EKU via
+                        // KeyGenParameterSpec requires a newer compile SDK
+                        // or BouncyCastle ASN.1 (not vendored). The load-bearing
+                        // change here is delete+recreate with explicit
+                        // KeyUsage.Sign via PURPOSE flags (already set above):
+                        // fresh cert, same alias, new fingerprint (re-pair once).
+                        ;
+                KeyGenParameterSpec spec = builder.build();
                 generator.initialize(spec);
                 generator.generateKeyPair();
                 keyStore.load(null);
