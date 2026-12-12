@@ -440,6 +440,19 @@ assert.match(diagnosticsSource, /DiagnosticReport\(/,
 assert.ok(diagnosticsSource.includes('site/docs/release-public-key.pem'),
   'public-key check uses the wrong asset path');
 console.log('diagnostic public-key path ok');
+const lanIdentitySource = fs.readFileSync(path.join(root,
+  'android', 'app', 'src', 'main', 'java', 'io', 'latchkey', 'bridge', 'LanIdentity.java'), 'utf8');
+assert.ok(lanIdentitySource.includes('loadOrCreateTlsSoftware'),
+  'software TLS identity loader is missing');
+assert.ok(lanIdentitySource.includes('LATCHKEY/LAN/TLS/1'),
+  'software TLS wrap AAD is missing');
+assert.ok(lanIdentitySource.includes('buildSelfSignedCert'),
+  'hand-built cert builder is missing');
+const lanTlsSource = fs.readFileSync(path.join(root,
+  'android', 'app', 'src', 'main', 'java', 'io', 'latchkey', 'bridge', 'LanTls.java'), 'utf8');
+assert.ok(lanTlsSource.includes('PKCS12'),
+  'serverContext does not use an in-memory PKCS12 store');
+console.log('lan tls software-key wiring ok');
 const startBtScanSource = activitySource.split('private void startBtScan()')[1]
   .split('private void registerBtReceiver()')[0];
 assert.match(startBtScanSource, /if \(btScanning\)/,
