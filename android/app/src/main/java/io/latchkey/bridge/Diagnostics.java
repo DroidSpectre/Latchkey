@@ -302,6 +302,14 @@ final class Diagnostics {
         report.add("bluetooth.sharing", "Bluetooth sharing", sharing ? "PASS" : "WARN",
                 sharing ? "RFCOMM server enabled" : "disabled");
         List<BtPeerStore.Peer> peers = BtPeerStore.list(context);
+        // Probe-on-diagnose (D-04): a diagnostic that only re-measures its own
+        // cache would WARN forever on an idle peer. Probe stale peers now
+        // (bounded by PeerStatus flush window), then judge freshness.
+        for (BtPeerStore.Peer peer : peers) {
+            if (!PeerStatus.fresh("bt", peer.id)) {
+                PeerStatus.probe(context, "bt", peer.id);
+            }
+        }
         int fresh = 0;
         for (BtPeerStore.Peer peer : peers) {
             if (PeerStatus.fresh("bt", peer.id)) fresh++;

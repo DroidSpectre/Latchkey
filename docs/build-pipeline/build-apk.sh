@@ -149,7 +149,7 @@ java -cp "$R8JAR" com.android.tools.r8.D8 --lib "$ANDROID_JAR" \
   $(find "$OUT_DIR/classes" -name '*.class') $(find "$ROOT/libs" -name '*.jar' 2>/dev/null || true)
 # merge dex into linked apk (absolute paths; run from OUT_DIR like the reference scripts)
 cp "$OUT_DIR/base.apk" "$OUT_DIR/unsigned.apk"
-(cd "$OUT_DIR" && zip -qj unsigned.apk dex/classes.dex)
+(cd "$OUT_DIR" && zip -Xqj unsigned.apk dex/classes.dex) # -X: no UT/ux extras (reproducibility, Dec 2026)
 
 echo "[5/6] zipalign"
 # 16 KB guard (Dec 2026): native libs => align .so to 16 KiB (Play targetSdk

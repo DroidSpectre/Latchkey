@@ -1736,6 +1736,7 @@ Commands:
   logs [--clear] [--tail N] [--since ms] [--min-level LEVEL] [--cat name] [-o file]
                                     read or clear the persistent activity log
   logs --pager                    read logs with a pager (less/more)
+  toolbox [-o file]                fetch the full paired toolbox (encrypted)
   peers                             list LAN peers known to the coordinator
   peer-revoke <peer-id>             revoke a LAN peer
   bt-peers                          list Bluetooth peers known to this phone

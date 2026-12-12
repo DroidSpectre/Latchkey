@@ -114,7 +114,7 @@ java -cp "$R8JAR" com.android.tools.r8.D8 \
 
 echo "[5/7] package + keystore"
 cp "$OUT/base.apk" "$OUT/unsigned.apk"
-(cd "$OUT" && zip -qj unsigned.apk dex/classes.dex)
+(cd "$OUT" && zip -Xqj unsigned.apk dex/classes.dex) # -X: no UT/ux extras (reproducibility, Dec 2026)
 if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -alias "$KS_ALIAS" \
     -storepass "$KS_PASS" -keypass "$KS_PASS" \
