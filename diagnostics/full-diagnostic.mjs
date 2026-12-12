@@ -181,10 +181,13 @@ export async function runFullDiagnostic(options = {}) {
     checks: checks,
   };
   if (options.mergeInapp) {
-    const dir = options.out || '/sdcard/Download/Latchkey/diagnostics';
+    // Canonical in-app export dir (MainActivity.writeDiagnosticReport):
+    // independent of --out. Previously --out shadowed the lookup, so
+    // --merge-inapp silently found nothing whenever --out was passed.
+    const dir = options.inappDir || '/sdcard/Download/Latchkey/diagnostics';
     const inApp = newestInAppReport(dir);
     if (inApp) report.inApp = inApp;
-    else report.inApp = { state: 'WARN', detail: 'no in-app report found' };
+    else report.inApp = { state: 'WARN', detail: 'no in-app report found in ' + dir };
   }
   if (options.out) writeReports(report, options.out);
   return report;

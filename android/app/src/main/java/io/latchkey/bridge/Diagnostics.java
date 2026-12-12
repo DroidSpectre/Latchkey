@@ -47,8 +47,9 @@ final class Diagnostics {
         checkPeers(context, report);
         checkBluetoothDetails(context, report);
         checkAssets(context, report);
-        report.add("diagnostics.mcp", "MCP adapter", "AGENT-ONLY",
-                "run the CLI full-diagnostic for MCP checks");
+        // MCP adapter is agent-facing only; covered by the CLI suite
+        // (mcp.mcp_serve). No stub row here: an AGENT-ONLY check would make
+        // GREEN unreachable in-app by construction (see DiagnosticReport).
         return report;
     }
 

@@ -876,18 +876,20 @@ async function commandFullDiagnostic(ctx, args) {
   let list = false;
   let mergeInapp = false;
   let out = '';
+  let inappDir = '';
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--list') list = true;
     else if (args[i] === '--merge-inapp') mergeInapp = true;
     else if (args[i] === '--out' && args[i + 1]) out = args[++i];
-    else throw new Error('usage: latchkey full-diagnostic [--list|--out <dir>|--merge-inapp]');
+    else if (args[i] === '--inapp-dir' && args[i + 1]) inappDir = args[++i];
+    else throw new Error('usage: latchkey full-diagnostic [--list|--out <dir>|--merge-inapp [--inapp-dir <dir>]]');
   }
   const module = await import('../diagnostics/full-diagnostic.mjs');
   if (list) {
     module.printCatalog();
     return;
   }
-  const report = await module.runFullDiagnostic({ out, mergeInapp });
+  const report = await module.runFullDiagnostic({ out, mergeInapp, inappDir: inappDir || undefined });
   if (ctx.json) {
     printJson(report);
     return;

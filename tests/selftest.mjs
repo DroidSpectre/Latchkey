@@ -432,7 +432,6 @@ for (const id of [
   'log.chain', 'log.private',
   'peer.lan', 'peer.bt', 'peer.caps',
   'assets.site', 'assets.toolbox', 'assets.public_key',
-  'diagnostics.mcp',
 ]) {
   assert.ok(diagnosticsSource.includes(id), 'in-app diagnostic is missing ' + id);
 }
