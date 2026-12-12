@@ -441,6 +441,15 @@ assert.match(diagnosticsSource, /DiagnosticReport\(/,
 assert.ok(diagnosticsSource.includes('site/docs/release-public-key.pem'),
   'public-key check uses the wrong asset path');
 console.log('diagnostic public-key path ok');
+assert.doesNotMatch(diagnosticsSource, /^import java\.net\.HttpURLConnection;/m,
+  'diagnostic health probe must use a raw socket (cleartext-policy false-FAIL)');
+assert.ok(diagnosticsSource.includes('GET /health HTTP/1.0'),
+  'raw-socket health probe request is missing');
+const peerStatusDiagSource = fs.readFileSync(path.join(root,
+  'android', 'app', 'src', 'main', 'java', 'io', 'latchkey', 'bridge', 'PeerStatus.java'), 'utf8');
+assert.ok(peerStatusDiagSource.includes('record(type, id, result)'),
+  'synchronous peer probe does not record its result (D-04)');
+console.log('diagnostic health + bt probe recording ok');
 const lanIdentitySource = fs.readFileSync(path.join(root,
   'android', 'app', 'src', 'main', 'java', 'io', 'latchkey', 'bridge', 'LanIdentity.java'), 'utf8');
 assert.ok(lanIdentitySource.includes('loadOrCreateTlsSoftware'),

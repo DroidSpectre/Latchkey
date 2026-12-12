@@ -182,17 +182,26 @@ final class PeerStatus {
         Json.put(request, "id", UUID.randomUUID().toString());
         Json.put(request, "ts", System.currentTimeMillis());
         Json.put(request, "timeout", PROBE_MS);
+        String result;
         try {
             JSONObject response = "lan".equals(type)
                     ? LanProxy.handle(context, "lan-status", request)
                     : BtProxy.handle(context, "bt-status", request);
             String status = response.optString("status", UNKNOWN);
-            return ONLINE.equals(status) ? ONLINE : (OFFLINE.equals(status) ? OFFLINE : UNKNOWN);
+            result = ONLINE.equals(status) ? ONLINE
+                    : (OFFLINE.equals(status) ? OFFLINE : UNKNOWN);
         } catch (RpcError failure) {
-            return "BT_OFFLINE".equals(failure.code) ? OFFLINE : UNKNOWN;
+            result = "BT_OFFLINE".equals(failure.code) ? OFFLINE : UNKNOWN;
         } catch (Exception failure) {
-            return UNKNOWN;
+            result = UNKNOWN;
         }
+        // Record every synchronous probe (Dec 2026 D-04 fix): probeAsync's
+        // thread wrapper used to be the only recorder, so the diagnostic's
+        // direct probe() calls never refreshed the cache and freshness
+        // WARNed forever on idle peers. probeAsync still records after
+        // calling probe() — duplicate record is idempotent.
+        record(type, id, result);
+        return result;
     }
 
     private static void post(final Callback callback, final String status) {

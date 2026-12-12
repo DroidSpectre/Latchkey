@@ -191,6 +191,12 @@ still require physical devices to re-verify per release.
   `handshake ok`. Two-phone QR pairing verified end-to-end on 125 (both
   directions: `paired-in` + `paired-out` with TLS 1.3 connect-ok, peer
   ping/info over LAN, `peer.lan … handshake=ok` on both devices).
+- Diagnostics honesty (126): the in-app `server.health` probe now uses a
+  raw socket instead of `HttpURLConnection` (the cleartext policy
+  false-FAILed a healthy loopback listener on one handset), and
+  synchronous peer probes now record their result, so
+  `bluetooth.status_cache` measures freshly-probed state instead of
+  reporting its own staleness (D-04 landed).
 - 1.3.0 UI port: `MainActivity.java` and `Ui.java` replaced; resources updated
   to the teal component kit; old layout/values-night resources removed. The
   1.2.3+19 backend was retained and then extended for LAN in 2.0.0.

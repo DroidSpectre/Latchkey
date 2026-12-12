@@ -14,9 +14,12 @@ transport · build · ci/release · UX
 
 ## Security / encryption
 
-### D-01 · Session-key layer on top of identity keys
+### D-01 · Session-key layer on top of identity keys — SUPERSEDED by 2.12.40+114
 - **Category:** encryption / security
-- **Deferred:** separate short-lived session keys derived from the long-term
+- **Landed:** 24 h HKDF day-session keys (`SessionKeys.java`, current+previous
+  window grace, single-flight transparent client retry, identity-key legacy
+  fallback). This row is retained for history; see SECURITY.md §Key model.
+- **Deferred (original):** separate short-lived session keys derived from the long-term
   per-client identity key (identity proves *who*, session proves *this
   connection, recently*). Today one key does both jobs.
 - **Why not now:** loopback-only posture + 120 s pair token + lockout +
@@ -49,9 +52,13 @@ transport · build · ci/release · UX
 
 ## Diagnostic
 
-### D-04 · Probe-on-diagnose for stale BT peer cache
+### D-04 · Probe-on-diagnose for stale BT peer cache — LANDED in 2.12.52+126
 - **Category:** diagnostic
-- **Deferred:** in-app diagnostic auto-probes stale BT peers before judging
+- **Landed:** synchronous `PeerStatus.probe()` now records its result, so the
+  diagnostic's probe-on-diagnose actually refreshes the cache it then judges
+  (previously only `probeAsync` recorded; sync probes were no-ops and the
+  WARN was permanent for idle peers).
+- **Deferred (original):** in-app diagnostic auto-probes stale BT peers before judging
   `bluetooth.status_cache` (currently WARNs forever-yellow for an unused
   stale peer: `0/1 fresh`).
 - **Why not:** cosmetic; user workaround exists (open BT peers card to

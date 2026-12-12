@@ -15,10 +15,10 @@ That's the whole setup — no developer tools needed.
 
 **New here? Start with [`README-ELI5.md`](README-ELI5.md)** — the plain-words version (no jargon). This README is the technical manual.
 
-![Version](https://img.shields.io/badge/version-2.12.41%2B115-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+![Version](https://img.shields.io/badge/version-2.12.51%2B125-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
 
-> **Current release:** [`v2.12.41+115`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.41%2B115)
-> — download `Latchkey-v2.12.41+115.apk` from Releases, verify with `SHA256SUMS`, then follow
+> **Current release:** [`v2.12.51+125`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.51%2B125)
+> — download `Latchkey-v2.12.51+125.apk` from Releases, verify with `SHA256SUMS`, then follow
 > [Quick start](#quick-start).
 
 The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
@@ -34,9 +34,9 @@ The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
 
 ## Status
 
-- Version: **2.12.41** (`versionCode=115`)
-- Download: GitHub Release `v2.12.41+115` — `Latchkey-v2.12.41+115.apk` and `Latchkey-v2.12.41+115-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
-- Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519 (`docs/release-public-key.pem`).
+- Version: **2.12.51** (`versionCode=125`)
+- Download: GitHub Release `v2.12.51+125` — `Latchkey-v2.12.51+125.apk` and `Latchkey-v2.12.51+125-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
+- Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the release key (`CN=Latchkey Release`), release artifacts signed with Ed25519 (`docs/release-public-key.pem`).
 - Versioning: `versionCode` is the global build number and must increase for every published APK; the build script refuses a reused code. See [`VERSIONS.md`](VERSIONS.md).
 - Works on Android 8+ (API 26+); tested on current Samsung phones — any device that can grant All-files access should work.
 
@@ -117,7 +117,7 @@ site (`index.html`, `info.md`, `info.json`, `client-kit.zip`, `pairing.json`) ar
 
 ### 1. Install the APK
 
-1. Download `Latchkey-v2.12.41+115.apk` from the [v2.12.41+115 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.41%2B115) and verify:
+1. Download `Latchkey-v2.12.51+125.apk` from the [v2.12.51+125 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.51%2B125) and verify:
 
    ```sh
    sha256sum -c SHA256SUMS
@@ -235,7 +235,7 @@ GitHub safely instead of improvising credentials and pushes:
 It also ships in `toolbox.zip` under `github-toolkit/` (checksummed in
 `SHA256SUMS`), so a fresh agent gets it with the client and no pre-install.
 
-### Bundled skill: `github-guardrails` v3.1
+### Bundled skill: `github-guardrails` v3.2
 
 [`docs/github-toolkit/skill/github-guardrails/`](docs/github-toolkit/skill/github-guardrails/SKILL.md)
 (+ project copy at [`.opencode/skills/github-guardrails/`](.opencode/skills/github-guardrails/SKILL.md))
@@ -245,7 +245,8 @@ bare `git push --force` is forbidden. Install and use instructions:
 [`docs/github-toolkit/skill/INSTALL-AND-USE.md`](docs/github-toolkit/skill/INSTALL-AND-USE.md)
 (copy to `~/.opencode/skills/` or `.opencode/skills/`, restart OpenCode,
 verify with `opencode debug skill`). The read-only checker ships as
-`scripts/pre-push-check.sh`.
+`scripts/pre-push-check.sh`; run its fixture suite with
+`scripts/selftest-guardrail.sh` after any checker edit.
 
 ## App pages
 
@@ -274,7 +275,7 @@ Home and Security use page-level scrolling; Audit and Settings use component-lev
 | Crypto | `Crypto.java`, `KeyStoreManager.java` | AES-256-GCM, encoding, Keystore wrapping |
 | Node client | `client/latchkey.mjs` | Dependency-free encrypted CLI |
 | GitHub toolkit | `docs/github-toolkit/` | Agent GitHub operating model (SSH/`gh`/MCP/Actions, emergencies) |
-| GitHub guardrails skill | `docs/github-toolkit/skill/github-guardrails/` (also `.opencode/skills/`) | Bundled v1 push gates, recipes, pre-push checker |
+| GitHub guardrails skill | `docs/github-toolkit/skill/github-guardrails/` (also `.opencode/skills/`) | Bundled v3.2 push gates, recipes, pre-push checker + self-test |
 | Discovery generator | `scripts/build-discovery.mjs` | Deterministic site and toolbox generation |
 | Build | `scripts/build-apk-nogradle.sh` | aapt2 + javac + D8 + zipalign + apksigner |
 | Tests | `tests/selftest.mjs`, `tests/btproxy.mjs`, `tests/BtFramesTest.java` | Crypto, CLI, site sync, frames, and proxy round trips |

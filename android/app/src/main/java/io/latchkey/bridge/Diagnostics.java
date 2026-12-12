@@ -12,11 +12,14 @@ import android.os.PowerManager;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.lang.reflect.Field;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
@@ -138,19 +141,44 @@ final class Diagnostics {
             report.add("server.health", "Health route", "SKIP", "server is stopped");
             return;
         }
-        HttpURLConnection connection = null;
+        // Raw-socket health probe (Dec 2026): HttpURLConnection is subject to
+        // the per-device cleartext policy (usesCleartextTraffic=false) and
+        // false-FAILed loopback health on one handset while the server was
+        // healthy. A plain socket to 127.0.0.1 measures the listener itself.
+        Socket socket = null;
         try {
-            connection = (HttpURLConnection) new URL(
-                    "http://127.0.0.1:" + port + "/health").openConnection();
-            connection.setConnectTimeout(1000);
-            connection.setReadTimeout(1000);
-            int status = connection.getResponseCode();
+            socket = new Socket();
+            socket.connect(new InetSocketAddress("127.0.0.1", port), 1000);
+            socket.setSoTimeout(1000);
+            OutputStream out = socket.getOutputStream();
+            out.write("GET /health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n"
+                    .getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(socket.getInputStream(),
+                            StandardCharsets.US_ASCII));
+            String statusLine = reader.readLine();
+            int status = -1;
+            if (statusLine != null && statusLine.startsWith("HTTP/")) {
+                String[] parts = statusLine.split(" ");
+                if (parts.length >= 2) {
+                    try {
+                        status = Integer.parseInt(parts[1]);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
             report.add("server.health", "Health route", status == 200 ? "PASS" : "FAIL",
-                    "HTTP " + status);
+                    status >= 0 ? "HTTP " + status : "no HTTP status line");
         } catch (Exception failure) {
             report.add("server.health", "Health route", "FAIL", message(failure));
         } finally {
-            if (connection != null) connection.disconnect();
+            if (socket != null) {
+                try {
+                    socket.close();
+                } catch (Exception ignored) {
+                }
+            }
         }
     }
 
