@@ -57,7 +57,7 @@ expect_absent "pem: public-key pem does NOT block" "docs/release-public-key.pem"
 echo "== fixture 2: latchkey pair placeholders are NOTE, real pair link BLOCKs =="
 mkfx pairtest
 printf 'see latchkey://pair?tok=SECRET&x=1 for docs\n' > README.md
-printf 'real? latchkey://pair?scope=loopback&v=1&id=deadbeefcafe1234&tok=AbCdEfGhIjKlMnOpQrStUvWx\n' > REAL.md
+PAIRQ='latchkey:'; printf 'real? %s//pair?scope=loopback&v=1&id=deadbeefcafe1234&tok=AbCdEfGhIjKlMnOpQrStUvWx\n' "$PAIRQ" > REAL.md
 commit_all; run_checker
 expect_contains "pair: placeholder classified NOTE" "placeholders only"
 expect_contains "pair: non-placeholder pair link BLOCKs" "possible pair-link secrets"

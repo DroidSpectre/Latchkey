@@ -22,8 +22,8 @@
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 112422,
-    "sha256": "10f7dcdfa3f6765a640fcda199379d56f3fb432d46d006e5cb75a68091fbfdb4",
+    "size": 112441,
+    "sha256": "1dc6db33b419082ccc2c12252a185dd0765cd4446de7c80e31952f066e35c25e",
     "pairing": "required (encrypted RPC op \"toolbox\" after pairing; direct GET refused)"
   },
   "endpoints": [
