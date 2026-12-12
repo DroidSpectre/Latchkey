@@ -192,6 +192,15 @@ final class EventLog {
     }
 
     static void log(String level, String cat, String event, String message, JSONObject data) {
+        // Verbosity gate (Dec 2026): per-request success chatter (cat http/rpc,
+        // event "<op> ok") is DEBUG, not INFO. Default log surface is then
+        // lifecycle + WARN/ERROR, extending the 8 MiB ring from hours to
+        // weeks under agent traffic. Failures stay WARN/ERROR (callers pass
+        // those levels explicitly; only INFO successes are demoted).
+        if ("INFO".equals(level) && ("http".equals(cat) || "rpc".equals(cat))
+                && event != null && event.endsWith(" ok")) {
+            level = DEBUG;
+        }
         JSONObject entry = new JSONObject();
         try {
             entry.put("t", System.currentTimeMillis());
@@ -577,6 +586,40 @@ final class EventLog {
         return out;
     }
 
+    // Export hygiene (Dec 2026): keep newest 3 exports, newest first, capped
+    // at 8 MiB total. Exports previously accumulated unboundedly in shared
+    // storage (each up to ~8 MiB).
+    private static final int MAX_EXPORTS = 3;
+    private static final long MAX_EXPORT_BYTES = 8L * 1024L * 1024L;
+
+    static void pruneExports(File directory) {
+        try {
+            File[] files = directory.listFiles();
+            if (files == null) return;
+            java.util.List<File> exports = new java.util.ArrayList<File>();
+            for (File f : files) {
+                if (f.isFile() && f.getName().startsWith("latchkey-events-")
+                        && f.getName().endsWith(".jsonl")) {
+                    exports.add(f);
+                }
+            }
+            exports.sort(new java.util.Comparator<File>() {
+                @Override public int compare(File a, File b) {
+                    return Long.compare(b.lastModified(), a.lastModified());
+                }
+            });
+            long total = 0L;
+            for (int i = 0; i < exports.size(); i++) {
+                File f = exports.get(i);
+                total += f.length();
+                if (i >= MAX_EXPORTS || total > MAX_EXPORT_BYTES) {
+                    f.delete();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     static long exportTo(File destination) throws Exception {
         File parent = destination.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
@@ -603,6 +646,8 @@ final class EventLog {
                 out.close();
             }
         }
+        File parentDir = destination.getParentFile();
+        if (parentDir != null) pruneExports(parentDir);
         return bytes;
     }
 
