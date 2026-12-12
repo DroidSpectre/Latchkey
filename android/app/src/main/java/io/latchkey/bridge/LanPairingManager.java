@@ -241,8 +241,14 @@ final class LanPairingManager {
             EventLog.info("lan", "paired-out", "paired with " + payload.name);
             return peer;
         } catch (LanException failure) {
+            EventLog.warn("lan", "claim-failed",
+                    "claim failed: " + failure.getMessage(),
+                    failData("claim", failure));
             throw failure;
         } catch (Exception failure) {
+            EventLog.warn("lan", "claim-failed",
+                    "claim failed: " + failure.getMessage(),
+                    failData("claim", failure));
             throw new LanException("could not complete LAN pairing", failure);
         } finally {
             Arrays.fill(pairKey, (byte) 0);
@@ -385,8 +391,14 @@ final class LanPairingManager {
             LanStore.touch(context, peerId, LanStore.DIR_OUT);
             return json;
         } catch (LanException failure) {
+            EventLog.warn("lan", "rpc-failed",
+                    "peer rpc failed op=" + op + ": " + failure.getMessage(),
+                    failData("rpc:" + op, failure));
             throw failure;
         } catch (Exception failure) {
+            EventLog.warn("lan", "rpc-failed",
+                    "peer rpc failed op=" + op + ": " + failure.getMessage(),
+                    failData("rpc:" + op, failure));
             throw new LanException("LAN request failed", failure);
         } finally {
             Arrays.fill(key, (byte) 0);
@@ -398,6 +410,14 @@ final class LanPairingManager {
                 }
             }
         }
+    }
+
+    private static JSONObject failData(String stage, Throwable failure) {
+        JSONObject data = Json.obj();
+        Json.put(data, "stage", stage);
+        Json.put(data, "exception", failure.getClass().getName());
+        Json.put(data, "cause", LanTls.causeChain(failure));
+        return data;
     }
 
     private static KeyPair ephemeralPair() throws LanException {

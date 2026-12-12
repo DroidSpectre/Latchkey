@@ -62,6 +62,13 @@ final class LanServer implements Runnable {
             Json.put(startData, "wantClientAuth", socket.getWantClientAuth());
             EventLog.info("lan", "start", "listening on " + candidate.hostAddress()
                     + ":" + LanNetwork.LAN_PORT, startData);
+            // Startup self-check (Dec 2026): one loopback handshake proves
+            // the listener serves TLS before any peer pairs. Result is
+            // logged so "did LAN ever work?" is answerable from logs alone.
+            String probe = LanTlsProbe.probe(this.context, candidate);
+            EventLog.info("lan", "start-probe",
+                    "startup handshake " + (probe.startsWith("ok") ? "ok" : "FAILED")
+                            + ": " + probe);
         } catch (LanException failure) {
             running = false;
             closeSocketQuietly();

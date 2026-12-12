@@ -283,8 +283,15 @@ final class Diagnostics {
     private static void checkPeers(Context context, DiagnosticReport report) {
         boolean lanEnabled = LatchkeyService.lanEnabled(context);
         List<LanStore.Peer> lan = LanStore.list(context);
-        report.add("peer.lan", "LAN peers", "PASS",
-                (lanEnabled ? "enabled" : "disabled") + ", " + lan.size() + " peer(s)");
+        // Honest LAN state (Dec 2026): "enabled" alone is not health — the
+        // TLS listener accepted TCP but aborted every handshake for years
+        // while this row said PASS. Reflect the handshake probe result.
+        String probeState = LanTlsProbe.lastState();
+        String lanState = !lanEnabled ? "PASS"
+                : ("FAIL".equals(probeState) ? "FAIL" : "PASS");
+        report.add("peer.lan", "LAN peers", lanState,
+                (lanEnabled ? "enabled" : "disabled") + ", " + lan.size() + " peer(s)"
+                        + ", handshake=" + probeState);
         List<BtPeerStore.Peer> bt = BtPeerStore.list(context);
         report.add("peer.bt", "Bluetooth peers", "PASS", bt.size() + " peer(s)");
         int invalid = 0;
@@ -363,6 +370,29 @@ final class Diagnostics {
             state = "FAIL";
         }
         report.add("lan.tls_sign_probe", "LAN TLS key sign probe", state, detail);
+        // Handshake self-probe: connect to our own LAN listener over the
+        // selected interface and complete a TLS handshake. This is the check
+        // whose absence let a dead handshake ship as PASS for years.
+        try {
+            LanNetwork.Candidate candidate = LanNetwork.select(context);
+            if (candidate == null) {
+                report.add("lan.handshake_probe", "LAN TLS handshake probe",
+                        "SKIP", "no LAN interface");
+            } else if (!LatchkeyService.lanEnabled(context)) {
+                report.add("lan.handshake_probe", "LAN TLS handshake probe",
+                        "SKIP", "LAN disabled");
+                LanTlsProbe.recordSkipped();
+            } else {
+                String hsDetail = LanTlsProbe.probe(context, candidate);
+                boolean hsOk = hsDetail.startsWith("ok");
+                report.add("lan.handshake_probe", "LAN TLS handshake probe",
+                        hsOk ? "PASS" : "FAIL", hsDetail);
+            }
+        } catch (Exception failure) {
+            report.add("lan.handshake_probe", "LAN TLS handshake probe", "FAIL",
+                    failure.getClass().getSimpleName() + ": " + failure.getMessage());
+            LanTlsProbe.recordFailure();
+        }
     }
 
     private static void checkAssets(Context context, DiagnosticReport report) {

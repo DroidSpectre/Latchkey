@@ -73,6 +73,8 @@ final class LanProxy {
             Json.put(out, "status", response.optBoolean("ok", false)
                     ? PeerStatus.ONLINE : PeerStatus.OFFLINE);
         } catch (Exception failure) {
+            EventLog.warn("lan", "probe-failed",
+                    "LAN peer probe failed id=" + id + ": " + failure.getMessage());
             Json.put(out, "status", PeerStatus.OFFLINE);
         }
         return out;

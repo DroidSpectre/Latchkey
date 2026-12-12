@@ -126,15 +126,24 @@ final class LanIdentity {
         try {
             KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
             keyStore.load(null);
-            // Regenerate once with TLS-server-usable parameters (Dec 2026 fix):
-            // the legacy cert lacked SAN IP + serverAuth EKU, and Conscrypt
-            // aborted every handshake. Deleting the alias forces recreation
-            // with SAN (private IPs + localhost) and EKU serverAuth; the SPKI
-            // fingerprint changes, so existing QR pins must re-pair (one-time).
-            if (keyStore.containsAlias(TLS_ALIAS)) {
-                keyStore.deleteEntry(TLS_ALIAS);
+            // Cert-cutoff gate (Dec 2026): delete+recreate ONLY certs issued
+            // before the LAN TLS fix (notBefore < 2026-12-12). Newer certs are
+            // kept stable so the SPKI pin does not churn on every load
+            // (122 deleted unconditionally — fingerprints changed per start).
+            boolean needCreate = !keyStore.containsAlias(TLS_ALIAS);
+            if (!needCreate) {
+                Certificate existing = keyStore.getCertificate(TLS_ALIAS);
+                if (existing instanceof X509Certificate) {
+                    long notBefore = ((X509Certificate) existing).getNotBefore().getTime();
+                    if (notBefore < 1797033600000L) { // 2026-12-12T00:00:00Z
+                        keyStore.deleteEntry(TLS_ALIAS);
+                        needCreate = true;
+                    }
+                } else {
+                    needCreate = true;
+                }
             }
-            {
+            if (needCreate) {
                 KeyPairGenerator generator = KeyPairGenerator.getInstance(
                         KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore");
                 long now = System.currentTimeMillis();
