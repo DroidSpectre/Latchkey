@@ -115,7 +115,7 @@ final class LanPairingManager {
             throw new LanException("LAN is switching interfaces; try again");
         }
         LanIdentity.EcIdentity identity = LanIdentity.loadOrCreateEc(context);
-        LanIdentity.TlsIdentity tls = LanIdentity.loadOrCreateTls();
+        LanIdentity.TlsIdentity tls = LanIdentity.loadOrCreateTls(context);
         purgeOffers();
         if (OFFERS.size() >= MAX_OFFERS) {
             Offer oldest = null;

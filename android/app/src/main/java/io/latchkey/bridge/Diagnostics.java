@@ -288,7 +288,7 @@ final class Diagnostics {
         // while this row said PASS. Reflect the handshake probe result.
         String probeState = LanTlsProbe.lastState();
         String lanState = !lanEnabled ? "PASS"
-                : ("FAIL".equals(probeState) ? "FAIL" : "PASS");
+                : ("fail".equals(probeState) ? "FAIL" : "PASS");
         report.add("peer.lan", "LAN peers", lanState,
                 (lanEnabled ? "enabled" : "disabled") + ", " + lan.size() + " peer(s)"
                         + ", handshake=" + probeState);
@@ -346,7 +346,7 @@ final class Diagnostics {
         String detail;
         String state;
         try {
-            LanIdentity.TlsIdentity tls = LanIdentity.loadOrCreateTls();
+            LanIdentity.TlsIdentity tls = LanIdentity.loadOrCreateTls(context);
             java.security.Signature signer =
                     java.security.Signature.getInstance("SHA256withECDSA");
             signer.initSign(tls.privateKey);

@@ -31,22 +31,21 @@ final class LanTls {
 
     static SSLContext serverContext(LanIdentity.TlsIdentity identity) throws LanException {
         try {
-            // Platform KeyManagerFactory over AndroidKeyStore (Dec 2026 LAN fix):
-            // the hand-rolled IdentityKeyManager returned the raw KeyStore
-            // PrivateKey, which Conscrypt cannot sign with directly — server
-            // aborted every handshake with decode_error before ServerHello.
-            // The factory wraps the key correctly. Alias is the well-known
-            // TLS_ALIAS; identity arg retained for call-site compatibility.
+            // Software-key experiment (Dec 2026, build 125): serve TLS from
+            // the software-generated identity via an in-memory PKCS12 store.
+            // The platform KeyManagerFactory mechanism (build 119) is
+            // retained; only the key source changes — one variable. The
+            // "TLSv1.2" pin from build 121 was falsified live and is NOT
+            // reintroduced (Micro-Debug: one variable per build).
+            java.security.KeyStore store = java.security.KeyStore.getInstance("PKCS12");
+            store.load(null, null);
+            store.setKeyEntry("latchkey-lan", identity.privateKey, null,
+                    new java.security.cert.Certificate[]{identity.certificate});
             javax.net.ssl.KeyManagerFactory factory =
                     javax.net.ssl.KeyManagerFactory.getInstance(
                             javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm());
-            java.security.KeyStore keyStore = java.security.KeyStore.getInstance("AndroidKeyStore");
-            keyStore.load(null);
-            factory.init(keyStore, null);
-            // H4 single-variable test (Dec 2026): pin TLSv1.2 server context.
-            // Sign-probe PASS proved the key signs; "TLS" generic context is
-            // the remaining suspect for the decode_error abort.
-            SSLContext context = SSLContext.getInstance("TLSv1.2");
+            factory.init(store, null);
+            SSLContext context = SSLContext.getInstance("TLS");
             context.init(factory.getKeyManagers(), null, RNG);
             return context;
         } catch (Exception failure) {

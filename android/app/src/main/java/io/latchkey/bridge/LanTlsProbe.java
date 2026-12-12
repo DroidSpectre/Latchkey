@@ -38,7 +38,7 @@ final class LanTlsProbe {
     static String probe(Context context, LanNetwork.Candidate candidate) {
         String stage = "load-identity";
         try {
-            LanIdentity.TlsIdentity tls = LanIdentity.loadOrCreateTls();
+            LanIdentity.TlsIdentity tls = LanIdentity.loadOrCreateTls(context);
             stage = "connect";
             SSLSocket socket = LanTls.connect(candidate.hostAddress(),
                     LanNetwork.LAN_PORT, LanTls.clientContext(tls.spkiHash), 5000);

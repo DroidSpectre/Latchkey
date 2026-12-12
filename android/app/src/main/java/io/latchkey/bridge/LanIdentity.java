@@ -9,6 +9,8 @@ import android.security.keystore.KeyProperties;
 
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -17,7 +19,9 @@ import java.security.MessageDigest;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.SecureRandom;
+import java.security.Signature;
 import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.ECFieldFp;
@@ -45,6 +49,16 @@ final class LanIdentity {
     static final String PREF_ECDH = "ecdh";
     static final byte[] ECDH_AAD =
             "LATCHKEY/LAN/ECDH/1".getBytes(StandardCharsets.UTF_8);
+    // Software TLS identity (Dec 2026 experiment, build 125): the keypair is
+    // generated in software (default provider, NOT AndroidKeyStore) and the
+    // private key is persisted wrapped by this dedicated KEK, mirroring the
+    // ECDH identity storage above. The legacy AndroidKeyStore TLS alias is
+    // left dormant (not deleted) so rollback to build 124 stays possible;
+    // loadOrCreateTls delegates here and never falls back silently.
+    static final String TLS_SOFT_PREF = "tls_soft";
+    static final String TLS_KEK_ALIAS = "latchkey_lan_tls_kek_v1";
+    static final byte[] TLS_AAD =
+            "LATCHKEY/LAN/TLS/1".getBytes(StandardCharsets.UTF_8);
 
     private static final X500Principal TLS_SUBJECT = new X500Principal("CN=Latchkey LAN");
     private static final SecureRandom RNG = new SecureRandom();
@@ -122,85 +136,269 @@ final class LanIdentity {
         }
     }
 
-    static TlsIdentity loadOrCreateTls() throws LanException {
+    static TlsIdentity loadOrCreateTls(Context context) throws LanException {
+        return loadOrCreateTlsSoftware(context);
+    }
+
+    static TlsIdentity loadOrCreateTlsSoftware(Context context) throws LanException {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String stored = prefs.getString(TLS_SOFT_PREF, null);
+        if (stored != null && stored.length() > 0) {
+            try {
+                byte[] blob = Base64.getDecoder().decode(stored);
+                byte[] plain = unwrapTls(blob);
+                TlsIdentity identity = decodeTlsSoft(plain);
+                Arrays.fill(plain, (byte) 0);
+                logTlsIdentity(identity);
+                return identity;
+            } catch (Exception failure) {
+                EventLog.error("lan", "tls-soft-unwrap-failed",
+                        "could not unwrap the software LAN TLS identity");
+                throw new LanException("software LAN TLS identity could not be unwrapped",
+                        failure);
+            }
+        }
         try {
-            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
-            keyStore.load(null);
-            // Cert-cutoff gate (Dec 2026): delete+recreate ONLY certs issued
-            // before the LAN TLS fix (notBefore < 2026-12-12). Newer certs are
-            // kept stable so the SPKI pin does not churn on every load
-            // (122 deleted unconditionally — fingerprints changed per start).
-            boolean needCreate = !keyStore.containsAlias(TLS_ALIAS);
-            if (!needCreate) {
-                Certificate existing = keyStore.getCertificate(TLS_ALIAS);
-                if (existing instanceof X509Certificate) {
-                    long notBefore = ((X509Certificate) existing).getNotBefore().getTime();
-                    if (notBefore < 1797033600000L) { // 2026-12-12T00:00:00Z
-                        keyStore.deleteEntry(TLS_ALIAS);
-                        needCreate = true;
-                    }
-                } else {
-                    needCreate = true;
-                }
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
+            generator.initialize(new ECGenParameterSpec("secp256r1"), RNG);
+            KeyPair pair = generator.generateKeyPair();
+            long now = System.currentTimeMillis();
+            Date notBefore = new Date(now - 24L * 60L * 60L * 1000L);
+            Date notAfter = new Date(now + 10L * 365L * 24L * 60L * 60L * 1000L);
+            byte[] certDer = buildSelfSignedCert(pair.getPrivate(), pair.getPublic(),
+                    notBefore, notAfter);
+            CertificateFactory factory = CertificateFactory.getInstance("X.509");
+            X509Certificate cert = (X509Certificate) factory.generateCertificate(
+                    new ByteArrayInputStream(certDer));
+            cert.verify(cert.getPublicKey());
+            byte[] plain = encodeTlsSoft(pair.getPrivate(), pair.getPublic(), certDer);
+            byte[] blob = wrapTls(plain);
+            Arrays.fill(plain, (byte) 0);
+            String encoded = Base64.getEncoder().encodeToString(blob);
+            boolean committed = prefs.edit()
+                    .putString(TLS_SOFT_PREF, encoded)
+                    .commit();
+            if (!committed) {
+                throw new LanException("could not persist the software LAN TLS identity");
             }
-            if (needCreate) {
-                KeyPairGenerator generator = KeyPairGenerator.getInstance(
-                        KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore");
-                long now = System.currentTimeMillis();
-                KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(
-                        TLS_ALIAS,
-                        KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY)
-                        .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
-                        .setDigests(KeyProperties.DIGEST_SHA256,
-                                KeyProperties.DIGEST_SHA384,
-                                KeyProperties.DIGEST_SHA512)
-                        .setCertificateSubject(new X500Principal("CN=Latchkey LAN"))
-                        .setCertificateSerialNumber(new BigInteger(64, RNG).add(BigInteger.ONE))
-                        .setCertificateNotBefore(new Date(now - 24L * 60L * 60L * 1000L))
-                        .setCertificateNotAfter(new Date(now + 10L * 365L * 24L * 60L * 60L * 1000L))
-                        // NOTE: setKeyUsage / setSubjectAlternativeNames do NOT
-                        // exist in the android-35 stub jar this pipeline
-                        // compiles against (verified by javac). SAN/EKU via
-                        // KeyGenParameterSpec requires a newer compile SDK
-                        // or BouncyCastle ASN.1 (not vendored). The load-bearing
-                        // change here is delete+recreate with explicit
-                        // KeyUsage.Sign via PURPOSE flags (already set above):
-                        // fresh cert, same alias, new fingerprint (re-pair once).
-                        ;
-                KeyGenParameterSpec spec = builder.build();
-                generator.initialize(spec);
-                generator.generateKeyPair();
-                keyStore.load(null);
-            }
-            PrivateKey privateKey = (PrivateKey) keyStore.getKey(TLS_ALIAS, null);
-            Certificate certificate = keyStore.getCertificate(TLS_ALIAS);
-            if (privateKey == null || !(certificate instanceof X509Certificate)) {
-                throw new LanException("LAN TLS identity is unavailable");
-            }
-            X509Certificate x509 = (X509Certificate) certificate;
-            byte[] spki = x509.getPublicKey().getEncoded();
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(spki);
-            String fingerprint = hex(hash);
-            JSONObject certData = Json.obj();
-            Json.put(certData, "subject", x509.getSubjectX500Principal().getName());
-            Json.put(certData, "notBefore", x509.getNotBefore().getTime());
-            Json.put(certData, "notAfter", x509.getNotAfter().getTime());
-            Json.put(certData, "publicKeyAlgorithm",
-                    x509.getPublicKey().getAlgorithm());
-            Json.put(certData, "hasSAN", x509.getSubjectAlternativeNames() != null);
-            Json.put(certData, "extendedKeyUsage",
-                    x509.getExtendedKeyUsage() == null ? "" : x509.getExtendedKeyUsage().toString());
-            Json.put(certData, "keyUsage",
-                    x509.getKeyUsage() == null ? "" : java.util.Arrays.toString(x509.getKeyUsage()));
-            Json.put(certData, "fingerprintPrefix", fingerprint.substring(0, 8));
-            EventLog.info("lan", "tls-identity",
-                    "LAN TLS identity loaded", certData);
-            return new TlsIdentity(privateKey, x509, hash, fingerprint);
+            TlsIdentity identity = decodeTlsSoft(encodeTlsSoft(
+                    pair.getPrivate(), pair.getPublic(), certDer));
+            logTlsIdentity(identity);
+            return identity;
         } catch (LanException failure) {
             throw failure;
         } catch (Exception failure) {
             throw new LanException("could not create the LAN TLS identity", failure);
         }
+    }
+
+    private static void logTlsIdentity(TlsIdentity identity) throws LanException {
+        try {
+            byte[] spki = identity.certificate.getPublicKey().getEncoded();
+            String fingerprint = hex(MessageDigest.getInstance("SHA-256").digest(spki));
+            JSONObject certData = Json.obj();
+            Json.put(certData, "subject",
+                    identity.certificate.getSubjectX500Principal().getName());
+            Json.put(certData, "notBefore", identity.certificate.getNotBefore().getTime());
+            Json.put(certData, "notAfter", identity.certificate.getNotAfter().getTime());
+            Json.put(certData, "publicKeyAlgorithm",
+                    identity.certificate.getPublicKey().getAlgorithm());
+            Json.put(certData, "hasSAN",
+                    identity.certificate.getSubjectAlternativeNames() != null);
+            Json.put(certData, "extendedKeyUsage",
+                    identity.certificate.getExtendedKeyUsage() == null
+                            ? "" : identity.certificate.getExtendedKeyUsage().toString());
+            Json.put(certData, "keyUsage",
+                    identity.certificate.getKeyUsage() == null
+                            ? "" : Arrays.toString(identity.certificate.getKeyUsage()));
+            Json.put(certData, "fingerprintPrefix", fingerprint.substring(0, 8));
+            EventLog.info("lan", "tls-identity", "LAN TLS identity loaded", certData);
+        } catch (Exception failure) {
+            throw new LanException("could not describe the LAN TLS identity", failure);
+        }
+    }
+
+    private static byte[] encodeTlsSoft(PrivateKey privateKey, PublicKey publicKey,
+                                        byte[] certDer) {
+        byte[] priv = privateKey.getEncoded();
+        byte[] pub = publicKey.getEncoded();
+        byte[] out = new byte[12 + priv.length + pub.length + certDer.length];
+        putInt(out, 0, priv.length);
+        System.arraycopy(priv, 0, out, 4, priv.length);
+        putInt(out, 4 + priv.length, pub.length);
+        System.arraycopy(pub, 0, out, 8 + priv.length, pub.length);
+        putInt(out, 8 + priv.length + pub.length, certDer.length);
+        System.arraycopy(certDer, 0, out, 12 + priv.length + pub.length, certDer.length);
+        return out;
+    }
+
+    private static TlsIdentity decodeTlsSoft(byte[] plain) throws Exception {
+        if (plain == null || plain.length < 12) {
+            throw new IllegalArgumentException("software LAN TLS identity is empty");
+        }
+        int privLength = readInt(plain, 0);
+        if (privLength <= 0 || 4 + privLength + 4 > plain.length) {
+            throw new IllegalArgumentException("software LAN TLS identity is malformed");
+        }
+        int pubLength = readInt(plain, 4 + privLength);
+        if (pubLength <= 0 || 8 + privLength + pubLength + 4 > plain.length) {
+            throw new IllegalArgumentException("software LAN TLS identity is malformed");
+        }
+        int certLength = readInt(plain, 8 + privLength + pubLength);
+        if (certLength <= 0
+                || 12 + privLength + pubLength + certLength != plain.length) {
+            throw new IllegalArgumentException("software LAN TLS identity is malformed");
+        }
+        byte[] priv = Arrays.copyOfRange(plain, 4, 4 + privLength);
+        byte[] pub = Arrays.copyOfRange(plain, 8 + privLength,
+                8 + privLength + pubLength);
+        byte[] certDer = Arrays.copyOfRange(plain,
+                12 + privLength + pubLength, plain.length);
+        KeyFactory keyFactory = KeyFactory.getInstance("EC");
+        PrivateKey privateKey = keyFactory.generatePrivate(new PKCS8EncodedKeySpec(priv));
+        PublicKey publicKey = keyFactory.generatePublic(new X509EncodedKeySpec(pub));
+        CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
+        X509Certificate cert = (X509Certificate) certFactory.generateCertificate(
+                new ByteArrayInputStream(certDer));
+        Arrays.fill(priv, (byte) 0);
+        byte[] spki = cert.getPublicKey().getEncoded();
+        if (!Arrays.equals(spki, pub)) {
+            throw new IllegalArgumentException(
+                    "software LAN TLS certificate does not match its key");
+        }
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(spki);
+        return new TlsIdentity(privateKey, cert, hash, hex(hash));
+    }
+
+    // Hand-built DER self-signed cert (no BouncyCastle; SAN/EKU builder APIs
+    // are absent from the android-35 stub — javac-verified in build 122).
+    // SANs are static (127.0.0.1 + localhost): LAN binds dynamic addresses,
+    // but our client pins by SPKI hash and disables endpoint identification,
+    // so SAN mismatch is inert by design. Do not "fix" into per-bind regen.
+    static byte[] buildSelfSignedCert(PrivateKey privateKey, PublicKey publicKey,
+                                      Date notBefore, Date notAfter) throws Exception {
+        byte[] serial = new byte[16];
+        RNG.nextBytes(serial);
+        serial[0] &= 0x7F;
+        if (serial[0] == 0) {
+            serial[0] = 1;
+        }
+        byte[] name = derSeq(derSet(derSeq(derOid(2, 5, 4, 3), derUtf8("Latchkey LAN"))));
+        byte[] algId = derSeq(derOid(1, 2, 840, 10045, 4, 3, 2));
+        byte[] basicConstraints = derSeq(derOid(2, 5, 29, 19),
+                derBoolean(true), derOctetString(derSeq()));
+        byte[] keyUsageBits = new byte[]{(byte) 0x07, (byte) 0x80};
+        byte[] keyUsage = derSeq(derOid(2, 5, 29, 15), derBoolean(true),
+                derOctetString(derTlv(0x03, keyUsageBits)));
+        byte[] sanValue = derSeq(derImplicit(7, new byte[]{127, 0, 0, 1}),
+                derImplicit(2, "localhost".getBytes(StandardCharsets.US_ASCII)));
+        byte[] subjectAltName = derSeq(derOid(2, 5, 29, 17), derOctetString(sanValue));
+        byte[] extendedKeyUsage = derSeq(derOid(2, 5, 29, 37),
+                derOctetString(derSeq(derOid(1, 3, 6, 1, 5, 5, 7, 3, 1))));
+        byte[] extensions = derExplicit(3,
+                derSeq(basicConstraints, keyUsage, subjectAltName, extendedKeyUsage));
+        byte[] tbs = derSeq(
+                derExplicit(0, derInteger(BigInteger.valueOf(2))),
+                derInteger(new BigInteger(1, serial)),
+                algId,
+                name,
+                derSeq(derUtcTime(notBefore), derUtcTime(notAfter)),
+                name,
+                publicKey.getEncoded(),
+                extensions);
+        Signature signer = Signature.getInstance("SHA256withECDSA");
+        signer.initSign(privateKey);
+        signer.update(tbs);
+        byte[] signature = signer.sign();
+        return derSeq(tbs, algId, derBitString(signature));
+    }
+
+    private static byte[] derConcat(byte[]... parts) {
+        int total = 0;
+        for (byte[] part : parts) {
+            total += part.length;
+        }
+        byte[] out = new byte[total];
+        int offset = 0;
+        for (byte[] part : parts) {
+            System.arraycopy(part, 0, out, offset, part.length);
+            offset += part.length;
+        }
+        return out;
+    }
+
+    private static byte[] derLength(int length) {
+        if (length < 128) {
+            return new byte[]{(byte) length};
+        }
+        if (length < 256) {
+            return new byte[]{(byte) 0x81, (byte) length};
+        }
+        return new byte[]{(byte) 0x82, (byte) (length >> 8), (byte) length};
+    }
+
+    private static byte[] derTlv(int tag, byte[] value) {
+        return derConcat(new byte[]{(byte) tag}, derLength(value.length), value);
+    }
+
+    private static byte[] derSeq(byte[]... parts) {
+        return derTlv(0x30, derConcat(parts));
+    }
+
+    private static byte[] derSet(byte[]... parts) {
+        return derTlv(0x31, derConcat(parts));
+    }
+
+    private static byte[] derOid(int... arcs) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(arcs[0] * 40 + arcs[1]);
+        for (int i = 2; i < arcs.length; i++) {
+            int value = arcs[i];
+            if (value == 0) {
+                out.write(0);
+            } else {
+                int groups = (32 - Integer.numberOfLeadingZeros(value) + 6) / 7;
+                for (int j = groups - 1; j >= 0; j--) {
+                    out.write(((value >> (7 * j)) & 0x7F) | (j > 0 ? 0x80 : 0x00));
+                }
+            }
+        }
+        return derTlv(0x06, out.toByteArray());
+    }
+
+    private static byte[] derUtf8(String value) {
+        return derTlv(0x0C, value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static byte[] derBoolean(boolean value) {
+        return derTlv(0x01, new byte[]{value ? (byte) 0xFF : (byte) 0x00});
+    }
+
+    private static byte[] derBitString(byte[] value) {
+        return derTlv(0x03, derConcat(new byte[]{0}, value));
+    }
+
+    private static byte[] derOctetString(byte[] value) {
+        return derTlv(0x04, value);
+    }
+
+    private static byte[] derInteger(BigInteger value) {
+        return derTlv(0x02, value.toByteArray());
+    }
+
+    private static byte[] derUtcTime(Date when) {
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat(
+                "yyMMddHHmmss'Z'", java.util.Locale.US);
+        format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return derTlv(0x17, format.format(when).getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private static byte[] derExplicit(int number, byte[] value) {
+        return derTlv(0xA0 + number, value);
+    }
+
+    private static byte[] derImplicit(int number, byte[] value) {
+        return derTlv(0x80 + number, value);
     }
 
     static byte[] encodePoint(ECPublicKey key) {
@@ -295,6 +493,10 @@ final class LanIdentity {
             if (keyStore.containsAlias(KEK_ALIAS)) {
                 keyStore.deleteEntry(KEK_ALIAS);
             }
+            if (keyStore.containsAlias(TLS_KEK_ALIAS)) {
+                keyStore.deleteEntry(TLS_KEK_ALIAS);
+            }
+            // Prefs clear below also removes TLS_SOFT_PREF (software TLS blob).
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().clear().commit();
         } catch (Exception failure) {
@@ -347,6 +549,54 @@ final class LanIdentity {
                 | ((in[offset + 1] & 0xff) << 16)
                 | ((in[offset + 2] & 0xff) << 8)
                 | (in[offset + 3] & 0xff);
+    }
+
+    private static SecretKey getOrCreateTlsKek() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (!keyStore.containsAlias(TLS_KEK_ALIAS)) {
+            KeyGenerator generator = KeyGenerator.getInstance(
+                    KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+                    TLS_KEK_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .setUserAuthenticationRequired(false)
+                    .build();
+            generator.init(spec);
+            generator.generateKey();
+            keyStore.load(null);
+        }
+        return (SecretKey) keyStore.getKey(TLS_KEK_ALIAS, null);
+    }
+
+    private static byte[] wrapTls(byte[] plain) throws Exception {
+        SecretKey kek = getOrCreateTlsKek();
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, kek);
+        cipher.updateAAD(TLS_AAD);
+        byte[] iv = cipher.getIV();
+        byte[] ciphertext = cipher.doFinal(plain);
+        byte[] out = new byte[iv.length + ciphertext.length];
+        System.arraycopy(iv, 0, out, 0, iv.length);
+        System.arraycopy(ciphertext, 0, out, iv.length, ciphertext.length);
+        return out;
+    }
+
+    private static byte[] unwrapTls(byte[] blob) throws Exception {
+        if (blob == null || blob.length <= Crypto.NONCE_BYTES) {
+            throw new IllegalArgumentException(
+                    "wrapped software LAN TLS identity is too short");
+        }
+        SecretKey kek = getOrCreateTlsKek();
+        byte[] iv = Arrays.copyOfRange(blob, 0, Crypto.NONCE_BYTES);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, kek,
+                new GCMParameterSpec(Crypto.TAG_BITS, iv));
+        cipher.updateAAD(TLS_AAD);
+        return cipher.doFinal(blob, Crypto.NONCE_BYTES, blob.length - Crypto.NONCE_BYTES);
     }
 
     private static SecretKey getOrCreateKek() throws Exception {

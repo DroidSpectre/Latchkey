@@ -328,7 +328,7 @@ public final class LatchkeyService extends Service {
         }
         lanCandidate = candidate;
         try {
-            lanTlsIdentity = LanIdentity.loadOrCreateTls();
+            lanTlsIdentity = LanIdentity.loadOrCreateTls(this);
             lanServer = new LanServer(this, currentHandler, candidate, lanTlsIdentity);
             lanEnabled = true;
             lanServer.start();
