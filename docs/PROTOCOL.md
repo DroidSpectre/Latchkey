@@ -7,7 +7,7 @@
 - `GET /` — static HTML discovery guide, no key.
 - `GET /?format=md` — the same guide as Markdown, no key.
 - `GET /?format=json` — machine-readable discovery manifest, no key.
-- `GET /toolbox.zip` — single ZIP with client, guides, micro-powers, checksums.
+- `GET /client-kit.zip` — public starter kit (client + guide). Full toolbox via encrypted RPC op `toolbox` after pairing; direct GET refused (403).
 - `POST /pair` — plaintext pairing exchange for loopback clients.
 - `POST /rpc` — encrypted request and response.
 - `Content-Length` is required on `/rpc` and `/pair`. RPC requests larger than
@@ -200,8 +200,8 @@ agent can bootstrap with:
 
 ```sh
 curl -fsS 'http://127.0.0.1:39401/?format=json'
-curl -fsS http://127.0.0.1:39401/toolbox.zip -o /tmp/toolbox.zip
-unzip -q /tmp/toolbox.zip -d /root
+curl -fsS http://127.0.0.1:39401/client-kit.zip -o /tmp/client-kit.zip
+unzip -q /tmp/client-kit.zip -d /root
 ```
 
 The site and toolbox are published to `/sdcard/Download/Latchkey/` when the

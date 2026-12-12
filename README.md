@@ -13,10 +13,12 @@ exposed to your network unless you explicitly enable it.
 **Start server** → **Pair assistant**, then run the three bootstrap commands.
 That's the whole setup — no developer tools needed.
 
-![Version](https://img.shields.io/badge/version-2.12.30%2B104-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+**New here? Start with [`README-ELI5.md`](README-ELI5.md)** — the plain-words version (no jargon). This README is the technical manual.
 
-> **Current release:** [`v2.12.30+104`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.30%2B104)
-> — download `Latchkey-v2.12.30+104.apk` from Releases, verify with `SHA256SUMS`, then follow
+![Version](https://img.shields.io/badge/version-2.12.41%2B115-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
+
+> **Current release:** [`v2.12.41+115`](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.41%2B115)
+> — download `Latchkey-v2.12.41+115.apk` from Releases, verify with `SHA256SUMS`, then follow
 > [Quick start](#quick-start).
 
 The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
@@ -26,14 +28,14 @@ The app has four pages: **Home**, **Security**, **Audit**, and **Settings**.
 - Your agent can list, read, write, search, hash, move, and verify files as the user sees them.
 - Nothing is exposed to the public network by default: the API binds only to `127.0.0.1`.
 - Each assistant gets its own revocable key; pairing links expire in 120 seconds and are single-use.
-- A fresh agent needs no preinstalled client: the app serves a discovery site and `toolbox.zip`.
+- A fresh agent needs no preinstalled client: the app serves a discovery site, a public `client-kit.zip`, and a paired full toolbox.
 - Optional TLS LAN and Bluetooth transports let the same agent reach paired phones, still through loopback proxies.
 - Per-client policies (`Full`, `Read only`, `No delete`, `No proxy`) and peer capabilities (`All`, `Read only`, `Read + write`) bound what each identity may do.
 
 ## Status
 
-- Version: **2.12.30** (`versionCode=104`)
-- Download: GitHub Release `v2.12.30+104` — `Latchkey-v2.12.30+104.apk` and `Latchkey-v2.12.30+104-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
+- Version: **2.12.41** (`versionCode=115`)
+- Download: GitHub Release `v2.12.41+115` — `Latchkey-v2.12.41+115.apk` and `Latchkey-v2.12.41+115-source.tar.gz` (SHA-256 in the Release `SHA256SUMS`; verify before install)
 - Verified with `sha256sum -c SHA256SUMS` and `node scripts/verify-release.mjs <release-dir>`; APK signed with the local debug key, release artifacts signed with Ed25519 (`docs/release-public-key.pem`).
 - Versioning: `versionCode` is the global build number and must increase for every published APK; the build script refuses a reused code. See [`VERSIONS.md`](VERSIONS.md).
 - Works on Android 8+ (API 26+); tested on current Samsung phones — any device that can grant All-files access should work.
@@ -101,20 +103,21 @@ The app serves five loopback routes:
 | Route | Purpose |
 |---|---|
 | `GET /` | HTML discovery guide; `?format=md` and `?format=json` variants |
-| `GET /toolbox.zip` | Client, guides, micro-powers, GitHub toolkit, checksums |
+| `GET /client-kit.zip` | Public starter kit: client, adapter, agent guide (no pairing needed) |
+| `POST /rpc` op `toolbox` | Full paired archive (build guides, GitHub toolkit, skills) — direct GET refused |
 | `GET /health` | Plaintext reachability and discovery metadata |
 | `POST /pair` | One-time token exchange |
 | `POST /rpc` | Encrypted file and control operations |
 
 No route contains a token, key, credential, or file content. Shared-storage copies of the
-site (`index.html`, `info.md`, `info.json`, `toolbox.zip`, `pairing.json`) are published under
+site (`index.html`, `info.md`, `info.json`, `client-kit.zip`, `pairing.json`) are published under
 `/sdcard/Download/Latchkey/` on the device.
 
 ## Quick start
 
 ### 1. Install the APK
 
-1. Download `Latchkey-v2.12.30+104.apk` from the [v2.12.30+104 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.30%2B104) and verify:
+1. Download `Latchkey-v2.12.41+115.apk` from the [v2.12.41+115 Release](https://github.com/DroidSpectre/LatchKey/releases/tag/v2.12.41%2B115) and verify:
 
    ```sh
    sha256sum -c SHA256SUMS
@@ -134,21 +137,24 @@ site (`index.html`, `info.md`, `info.json`, `toolbox.zip`, `pairing.json`) are p
 2. Bootstrap the client from the app itself and pair:
 
    ```sh
-   curl -fsS http://127.0.0.1:39401/toolbox.zip -o /tmp/toolbox.zip
-   unzip -q /tmp/toolbox.zip -d "$HOME"
-   node "$HOME/latchkey-toolbox/client/latchkey.mjs" pair --clipboard
+   curl -fsS http://127.0.0.1:39401/client-kit.zip -o /tmp/client-kit.zip
+   unzip -q /tmp/client-kit.zip -d "$HOME"
+   node "$HOME/latchkey-client-kit/client/latchkey.mjs" pair --clipboard
    ```
 
 3. Verify:
 
    ```sh
-   node "$HOME/latchkey-toolbox/client/latchkey.mjs" health
-   node "$HOME/latchkey-toolbox/client/latchkey.mjs" ping
-   node "$HOME/latchkey-toolbox/client/latchkey.mjs" info
+   node "$HOME/latchkey-client-kit/client/latchkey.mjs" health
+   node "$HOME/latchkey-client-kit/client/latchkey.mjs" ping
+   node "$HOME/latchkey-client-kit/client/latchkey.mjs" info
+   node "$HOME/latchkey-client-kit/client/latchkey.mjs" toolbox -o /tmp/toolbox.zip
    ```
 
 Later commands load the saved credential automatically (stored at
 `~/.config/latchkey/credentials.json`, mode 0600). No key needs to be pasted again.
+Each UTC day derives a session key from that credential (24 h window,
+transparent refresh) — tab-outs and app restarts need no re-pairing.
 
 ## Client quick start
 
@@ -229,7 +235,7 @@ GitHub safely instead of improvising credentials and pushes:
 It also ships in `toolbox.zip` under `github-toolkit/` (checksummed in
 `SHA256SUMS`), so a fresh agent gets it with the client and no pre-install.
 
-### Bundled skill: `github-guardrails` v1
+### Bundled skill: `github-guardrails` v3.1
 
 [`docs/github-toolkit/skill/github-guardrails/`](docs/github-toolkit/skill/github-guardrails/SKILL.md)
 (+ project copy at [`.opencode/skills/github-guardrails/`](.opencode/skills/github-guardrails/SKILL.md))

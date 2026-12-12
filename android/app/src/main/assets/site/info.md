@@ -1,4 +1,4 @@
-# LatchKey 2.12.41+115
+# LatchKey 2.12.42+116
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,15 +17,15 @@ paired full toolbox. It is not a general web server and serves no user files.
 
 ## Client kit (public — no pairing needed)
 
-Download `/client-kit.zip` (24.6 KiB, SHA-256 `7a926a23d2faba989f2a065068fc8f55e44d5a6f8b8d5cd91080529c7729cf8d`).
+Download `/client-kit.zip` (25.3 KiB, SHA-256 `28624dd458b52e937a316dc492c7e4dfbd8af7daef3388275d27b1b2d981e997`).
 It extracts to `latchkey-client-kit/` and contains the client, adapter,
 agent guide, and a short README.
 
 | Path | Size | SHA-256 |
 |---|---|---|
-| `AGENT.md` | 8.7 KiB | `89efe37c60a5f8d6…` |
-| `README-front.md` | 806 B | `7ba49a2dafe15e16…` |
-| `SHA256SUMS` | 332 B | `24042b8c168a012e…` |
+| `AGENT.md` | 10.2 KiB | `8cdabe10eb6945c2…` |
+| `README-front.md` | 806 B | `7f993612a55ea6e1…` |
+| `SHA256SUMS` | 332 B | `decf93a0921d9812…` |
 | `client/latchkey.mjs` | 71.2 KiB | `497e0cf91a0a2fe1…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` | 
 
@@ -33,7 +33,7 @@ agent guide, and a short README.
 
 After pairing, fetch it over the encrypted channel: `node client/latchkey.mjs toolbox`.
 (`/toolbox.zip` direct GET is refused without pairing.)
-Full archive: 106.0 KiB, SHA-256 `cf23f5653527f5d6fac8865747b7915c3269563b8ab7b822f853b23e65b8d5c3`, extracts to `latchkey-toolbox/`.
+Full archive: 106.7 KiB, SHA-256 `581c7484f9769f1efd515ea9d8274446c9efe441298278f6702e1e29310d35e4`, extracts to `latchkey-toolbox/`.
 Its file inventory is intentionally NOT listed here — it is served
 post-pairing (the info RPC) so unauthenticated probes learn existence +
 integrity only, never contents.

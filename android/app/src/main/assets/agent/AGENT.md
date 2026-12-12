@@ -101,6 +101,29 @@ an encrypted per-client key, and writes its credential to
 `$HOME/.config/latchkey/credentials.json` with mode `600`. If the token expires,
 tap **Pair assistant** again.
 
+### First-run notes (read before your first pair)
+
+- **Run the pair command detached.** The client polls the clipboard for the
+  link; in a one-shot shell it dies with the shell call. Use `tmux`/`nohup`:
+  `tmux new-session -d -s lkpair "node $client pair --clipboard"` then watch
+  its output while the human taps Pair. The 2-minute window starts at the tap.
+- **Day sessions (Dec 2026+):** after pairing, each day derives a session key
+  from your identity credential (HKDF, 24 h UTC window). You never notice it:
+  tab-outs, app restarts, and overnight gaps just work — the client re-derives
+  silently. Revoking on the device kills identity + all sessions instantly.
+  A leaked credentials file is useful for at most one window (≤24 h, ≤48 h
+  across the boundary grace) instead of forever.
+- **0600 means:** owner read+write only (`rw-------`) — SSH-key-grade
+  protection on `credentials.json`. Same-user processes can still read it;
+  that is the residual the session window bounds.
+- **Diagnostic colors:** GREEN = all checks pass · YELLOW = warnings only
+  (usually optional toggles: BT sharing, notifications, battery exemption,
+  camera) · RED = a failure (act now). In-app and CLI suites differ slightly
+  (MCP is CLI-covered). `full-diagnostic --merge-inapp` stitches both halves.
+- **Self-check the gates:** after pairing, `GET /toolbox.zip` must 403 and
+  the public manifest must not name behind-wall files. If either fails,
+  stop and report — do not fetch workarounds.
+
 You can also pass a link directly with `--link`, or wait for one with
 `pair --clipboard --wait 120`.
 
