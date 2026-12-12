@@ -1,6 +1,6 @@
 # LatchKey
 
-**A keyed door to this device.**
+**A keyed door to your Android device.**
 
 **For phone owners running an AI assistant on the device:** your assistant
 (OpenCode, Termux agents, and similar) often lives in a sandbox that can't see
@@ -13,7 +13,7 @@ exposed to your network unless you explicitly enable it.
 **Start server** → **Pair assistant**, then run the three bootstrap commands.
 That's the whole setup — no developer tools needed.
 
-**New here? Start with [`README-ELI5.md`](README-ELI5.md)** — the plain-words version (no jargon). This README is the technical manual.
+**New here? Start with [`README-ELI5.md`](README-ELI5.md)** — the plain-words version (no jargon). This README is the technical overview; the full car-manual treatment of every subsystem is [`docs/TECHNICAL-MANUAL.md`](docs/TECHNICAL-MANUAL.md) (PDF alongside it).
 
 ![Version](https://img.shields.io/badge/version-2.12.51%2B125-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-green)
 
