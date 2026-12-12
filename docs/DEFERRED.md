@@ -171,6 +171,26 @@ transport · build · ci/release · UX
 - **Trigger:** first native-lib app in pipeline (BionicShell/Vane payloads).
 - **Instead:** listing-based guard + refuse message with fetch instructions.
 
+### LAN TLS handshake abort — RESOLVED in 2.12.51+125 (not deferred)
+- **Root cause:** AndroidKeyStore-backed TLS key in the Conscrypt server
+  signing path. Every valid ClientHello died with `fatal decode_error`
+  before ServerHello (builds 118–124 all identical). Falsified en route:
+  platform `KeyManagerFactory` swap (119), `"TLSv1.2"` pin (121), cert
+  regeneration shape (122, neutral); key sign-probe passed throughout (120).
+- **Fix (125):** software-generated EC P-256 keypair + hand-built DER
+  self-signed cert (SAN `127.0.0.1`/`localhost`, EKU serverAuth, KU
+  digitalSignature), private key persisted Keystore-wrapped by a dedicated
+  KEK (`latchkey_lan_tls_kek_v1`, AAD `LATCHKEY/LAN/TLS/1`), served via
+  in-memory PKCS12 + platform factory. Fingerprint stable (the 122–124
+  per-load churn from the backdated-cert cutoff gate is gone with the
+  legacy path). Legacy AndroidKeyStore alias left dormant for rollback.
+- **Verified on device (125):** OpenSSL TLS 1.2 + 1.3 handshakes complete,
+  cert presented (ECDSA, X25519 temp key); `curl -k https://…:39403/health`
+  returns HTTP 404 JSON (TLS completed); startup probe `handshake ok`.
+  Two-phone QR pairing still to be exercised (see below).
+- **Note:** SPKI pin changed once at 124→125 (one-time re-pair if LAN peers
+  exist; none existed on the dev device at upgrade time).
+
 ---
 
 *How to use:* before building anything new, grep this file for the category.

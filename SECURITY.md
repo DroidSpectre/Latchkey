@@ -179,6 +179,16 @@ still require physical devices to re-verify per release.
   `ACCESS_NETWORK_STATE`, and `.ScanActivity exported=false`;
   `apksigner` confirms the original debug signer. DEX contains zxing and the
   LAN classes. Two-phone QR/pair/proxy/revoke testing is pending.
+- LAN TLS handshake (fixed in `2.12.51+125`): LAN TLS had never completed a
+  handshake on hardware since its introduction in 2.0.0+21 — the server
+  aborted every valid ClientHello with `fatal decode_error` before
+  ServerHello. Root cause was the AndroidKeyStore-backed signing key in the
+  Conscrypt server path. Build 125 serves TLS from a software-generated
+  EC P-256 key with a hand-built self-signed cert (private key persisted
+  wrapped by a Keystore KEK), via in-memory PKCS12. Verified on device:
+  OpenSSL (TLS 1.2 and 1.3) and curl handshakes complete and the LAN
+  listener responds with HTTP; the in-process startup probe reports
+  `handshake ok`. Two-phone QR pairing remains the final end-to-end check.
 - 1.3.0 UI port: `MainActivity.java` and `Ui.java` replaced; resources updated
   to the teal component kit; old layout/values-night resources removed. The
   1.2.3+19 backend was retained and then extended for LAN in 2.0.0.
