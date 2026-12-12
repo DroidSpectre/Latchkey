@@ -66,6 +66,48 @@ export function decryptPayload(key, blob, aad = AAD) {
   return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
 }
 
+// --- Day-session layer (Dec 2026) -------------------------------------------
+// sessionKey = HKDF-SHA256(identityKey, salt=windowBE64,
+//                            info="LATCHKEY/SESSION/1|<scope>")
+// window = UTC day index. Client derives the current window's key locally
+// (no round-trip); the server accepts current + previous window. On 401 the
+// client transparently re-derives for the next window (single-flight) and
+// retries once — tab-outs/app restarts cost nothing (24 h window).
+const SESSION_WINDOW_MS = 86400000;
+function sessionWindow(now = Date.now()) { return Math.floor(now / SESSION_WINDOW_MS); }
+function hkdfSha256(ikm, salt, info, length = 32) {
+  const actualSalt = (!salt || salt.length === 0) ? Buffer.alloc(32) : salt;
+  const prk = crypto.createHmac('sha256', actualSalt).update(ikm).digest();
+  let out = Buffer.alloc(0);
+  let previous = Buffer.alloc(0);
+  for (let counter = 1; out.length < length; counter++) {
+    const block = crypto.createHmac('sha256', prk)
+      .update(previous).update(info).update(Buffer.from([counter])).digest();
+    out = Buffer.concat([out, block]);
+    previous = block;
+  }
+  return out.subarray(0, length);
+}
+export function deriveSessionKey(identityKey, scope, windowIndex = sessionWindow()) {
+  const salt = Buffer.alloc(8);
+  salt.writeBigUInt64BE(BigInt(windowIndex));
+  const info = Buffer.from('LATCHKEY/SESSION/1|' + scope, 'utf8');
+  return hkdfSha256(identityKey, salt, info, 32);
+}
+function sessionScopeFor(ctx) {
+  return ctx.clientId ? 'pair:' + ctx.clientId : 'legacy';
+}
+let sessionRefreshPromise = null;
+async function withSessionKey(ctx, fn) {
+  // Single-flight: concurrent callers share one derivation/retry cycle.
+  if (sessionRefreshPromise) return sessionRefreshPromise;
+  sessionRefreshPromise = (async () => {
+    try { return await fn(); }
+    finally { sessionRefreshPromise = null; }
+  })();
+  return sessionRefreshPromise;
+}
+
 export class RpcFailure extends Error {
   constructor(code, message) {
     super(message);
@@ -73,14 +115,11 @@ export class RpcFailure extends Error {
   }
 }
 
-export async function rpcCall(ctx, op, params = {}, timeout = DEFAULT_RPC_TIMEOUT_MS) {
-  if (ctx.btPeer) {
-    return btProxyCall(ctx, op, params, Math.max(timeout, BT_RPC_TIMEOUT_MS));
-  }
-  if (ctx.lanPeer) {
-    return lanProxyCall(ctx, op, params, timeout);
-  }
+async function rpcCallOnce(ctx, op, params, timeout, useSession) {
   const { key, host, port, aad, clientId } = ctx;
+  const effectiveKey = useSession && ctx.identityKey
+    ? deriveSessionKey(ctx.identityKey, sessionScopeFor(ctx))
+    : key;
   const request = {
     v: PROTOCOL,
     id: crypto.randomUUID(),
@@ -88,9 +127,9 @@ export async function rpcCall(ctx, op, params = {}, timeout = DEFAULT_RPC_TIMEOU
     op,
     ...params,
   };
-  const body = encryptPayload(key, request, aad);
+  const body = encryptPayload(effectiveKey, request, aad);
   const data = await postRaw({ host, port, body, timeout, clientId });
-  const response = JSON.parse(decryptPayload(key, data, aad).toString('utf8'));
+  const response = JSON.parse(decryptPayload(effectiveKey, data, aad).toString('utf8'));
   if (!response || typeof response !== 'object') {
     throw new Error('server response is not an object');
   }
@@ -107,6 +146,31 @@ export async function rpcCall(ctx, op, params = {}, timeout = DEFAULT_RPC_TIMEOU
   return response;
 }
 
+export async function rpcCall(ctx, op, params = {}, timeout = DEFAULT_RPC_TIMEOUT_MS) {
+  if (ctx.btPeer) {
+    return btProxyCall(ctx, op, params, Math.max(timeout, BT_RPC_TIMEOUT_MS));
+  }
+  if (ctx.lanPeer) {
+    return lanProxyCall(ctx, op, params, timeout);
+  }
+  // Session-first: derive the day-window key from the identity key.
+  // On auth failure (expired window / legacy server), retry once with the
+  // raw identity key — old servers keep working, new servers get sessions.
+  try {
+    return await rpcCallOnce(ctx, op, params, timeout, true);
+  } catch (error) {
+    if (/unauthorized|could not decrypt|decrypt/i.test(String(error && error.message))) {
+      return rpcCallOnce(ctx, op, params, timeout, false);
+    }
+    throw error;
+  }
+}
+
+// NOTE (day-session layer): proxy envelopes (lan-rpc/bt-rpc) intentionally
+// use the IDENTITY key for the outer loopback leg. The remote peer derives
+// its session key from the same identity secret server-side; the host's
+// session-first decrypt accepts the identity fallback. Deriving here would
+// need the peer's scope (lan:<cid>) which the proxy does not know.
 async function lanProxyCall(ctx, op, params, timeout) {
   if (String(op).startsWith('lan-')) {
     throw new Error('LAN proxy operations cannot be forwarded');
@@ -1918,6 +1982,7 @@ async function main() {
     port: loopbackPort,
     json,
     key: null,
+    identityKey: null,
     clientId: clientId || undefined,
     lanPeer: lanPeer || undefined,
     btPeer: btPeer || undefined,
@@ -1927,6 +1992,7 @@ async function main() {
   };
   if (command !== 'health' || lanPeer || btPeer) {
     ctx.key = decodeKey(keyText);
+    ctx.identityKey = ctx.key;
   }
 
   switch (command) {

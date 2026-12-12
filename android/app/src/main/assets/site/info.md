@@ -1,4 +1,4 @@
-# LatchKey 2.12.39+113
+# LatchKey 2.12.40+114
 
 Loopback: first free loopback port from 39401, 39402, 39408, 39409, 39410
 
@@ -17,30 +17,30 @@ paired full toolbox. It is not a general web server and serves no user files.
 
 ## Client kit (public — no pairing needed)
 
-Download `/client-kit.zip` (23.6 KiB, SHA-256 `b7495c784b08d6d0eecec57f60c7467e22ceca10bf05079dad80dec6d2aa3e73`).
+Download `/client-kit.zip` (24.6 KiB, SHA-256 `1993dbe68d045af971402b2f02052d1d2615aef01fd5291d14951afebb9da819`).
 It extracts to `latchkey-client-kit/` and contains the client, adapter,
 agent guide, and a short README.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 8.7 KiB | `89efe37c60a5f8d6…` |
-| `README-front.md` | 806 B | `8476560c6e27ec5e…` |
-| `SHA256SUMS` | 332 B | `169ae1d7cc138815…` |
-| `client/latchkey.mjs` | 68.3 KiB | `6649a1edeca3f1b2…` |
+| `README-front.md` | 806 B | `2691c0ed2d09502d…` |
+| `SHA256SUMS` | 332 B | `a7ca9c3cae0439f8…` |
+| `client/latchkey.mjs` | 71.2 KiB | `497e0cf91a0a2fe1…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` | 
 
 ## Full toolbox (paired only)
 
 After pairing, fetch it over the encrypted channel: `node client/latchkey.mjs toolbox`.
 (`/toolbox.zip` direct GET is refused without pairing.)
-Full archive: 104.9 KiB, SHA-256 `5fdad8c81a87146749479d13f4bf722e8bf0c35359ac29fbe75e412d589a2da4`, extracts to `latchkey-toolbox/`.
+Full archive: 106.0 KiB, SHA-256 `c7c96f148efecbc7299dadc61405a2d2e47d39ef8085ccafbd29965b4de0e342`, extracts to `latchkey-toolbox/`.
 
 | Path | Size | SHA-256 |
 |---|---|---|
 | `AGENT.md` | 8.7 KiB | `89efe37c60a5f8d6…` |
 | `BUILD.md` | 24.4 KiB | `d7d10f32adaceebd…` |
-| `README.md` | 1.5 KiB | `273b9368733cb037…` |
-| `SHA256SUMS` | 3.8 KiB | `980e86488f4a5080…` |
+| `README.md` | 1.5 KiB | `9656061d0e4e9006…` |
+| `SHA256SUMS` | 3.8 KiB | `e5793a0cd7010fd3…` |
 | `build-pipeline/README.md` | 4.8 KiB | `5c0cdbe0fec45e0e…` |
 | `build-pipeline/build-apk.sh` | 9.3 KiB | `de03ad1aca02ef2d…` |
 | `build-pipeline/build.json.example` | 955 B | `2cdeb522be26bd01…` |
@@ -48,7 +48,7 @@ Full archive: 104.9 KiB, SHA-256 `5fdad8c81a87146749479d13f4bf722e8bf0c35359ac29
 | `build-pipeline/examples/latchkey.build.json` | 1.0 KiB | `551827fcfa9365b0…` |
 | `build-pipeline/examples/sojourner.build.json` | 894 B | `9180ca169ba793eb…` |
 | `build-pipeline/fetch-tools.sh` | 1.7 KiB | `c9ad4117561e56fc…` |
-| `client/latchkey.mjs` | 68.3 KiB | `6649a1edeca3f1b2…` |
+| `client/latchkey.mjs` | 71.2 KiB | `497e0cf91a0a2fe1…` |
 | `client/mcp-adapter.mjs` | 4.7 KiB | `498e1c9151a2a487…` |
 | `diagnostics/README.md` | 1.5 KiB | `93709f4a5bf1f6f0…` |
 | `diagnostics/full-diagnostic.mjs` | 7.1 KiB | `85c21b6e07f6b0c3…` |

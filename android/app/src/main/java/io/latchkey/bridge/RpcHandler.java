@@ -87,7 +87,43 @@ final class RpcHandler {
             }
             throw new AuthException("server key is not available");
         }
-        JSONObject request = decrypt(encryptedRequest, secret, aad, temporary);
+        // Day-session layer (Dec 2026): try derived session key (current +
+        // previous window) first; fall back to the raw identity key for
+        // pre-session clients. The identity key is then wiped and only the
+        // session key encrypts the response.
+        long[] matched = new long[1];
+        byte[] plain = null;
+        byte[] sessionKey = null;
+        String sessionScope = clientId != null && clientId.length() > 0
+                ? "pair:" + clientId : "legacy";
+        if (temporary || clientId != null) {
+            try {
+                plain = SessionKeys.tryDecrypt(secret, sessionScope, encryptedRequest, aad, matched);
+            } catch (Exception ignored) {
+            }
+            if (plain != null) {
+                try {
+                    sessionKey = SessionKeys.derive(secret, sessionScope, matched[0]);
+                } catch (Exception failure) {
+                    plain = null;
+                }
+            }
+        }
+        JSONObject request;
+        byte[] responseKey = secret;
+        if (plain != null && sessionKey != null) {
+            request = parsePlain(plain);
+            if (temporary) {
+                Arrays.fill(secret, (byte) 0);
+            }
+            responseKey = sessionKey;
+            return process(request, responseKey, aad, true, clientId,
+                    LanStore.CAP_ALL, false, bluetooth);
+        }
+        if (plain != null) {
+            Arrays.fill(plain, (byte) 0);
+        }
+        request = decrypt(encryptedRequest, secret, aad, temporary);
         return process(request, secret, aad, temporary, clientId,
                 LanStore.CAP_ALL, false, bluetooth);
     }
@@ -114,6 +150,29 @@ final class RpcHandler {
             throw new AuthException("unknown LAN peer");
         }
         String aad = "LATCHKEY/LAN/1|client:" + clientId;
+        long[] matchedLan = new long[1];
+        byte[] plainLan = null;
+        byte[] sessionKeyLan = null;
+        try {
+            plainLan = SessionKeys.tryDecrypt(secret, "lan:" + clientId,
+                    encryptedRequest, aad, matchedLan);
+        } catch (Exception ignored) {
+        }
+        if (plainLan != null) {
+            try {
+                sessionKeyLan = SessionKeys.derive(secret, "lan:" + clientId, matchedLan[0]);
+            } catch (Exception failure) {
+                plainLan = null;
+            }
+        }
+        if (plainLan != null && sessionKeyLan != null) {
+            JSONObject lanRequest = parsePlain(plainLan);
+            Arrays.fill(secret, (byte) 0);
+            return process(lanRequest, sessionKeyLan, aad, true, clientId, peer.caps, true, false);
+        }
+        if (plainLan != null) {
+            Arrays.fill(plainLan, (byte) 0);
+        }
         JSONObject request = decrypt(encryptedRequest, secret, aad, true);
         return process(request, secret, aad, true, clientId, peer.caps, true, false);
     }
@@ -131,6 +190,18 @@ final class RpcHandler {
                 Arrays.fill(secret, (byte) 0);
             }
             throw new AuthException("could not decrypt request");
+        }
+    }
+
+    private JSONObject parsePlain(byte[] plaintext) throws AuthException {
+        try {
+            return new JSONObject(new String(plaintext, StandardCharsets.UTF_8));
+        } catch (Exception failure) {
+            EventLog.warn("auth", "parse-failed", message(failure));
+            ServerRuntime.recordAuthFailure();
+            throw new AuthException("could not parse request");
+        } finally {
+            Arrays.fill(plaintext, (byte) 0);
         }
     }
 
