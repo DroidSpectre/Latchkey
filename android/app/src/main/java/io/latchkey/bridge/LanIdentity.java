@@ -1,5 +1,7 @@
 package io.latchkey.bridge;
 
+import org.json.JSONObject;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
@@ -153,7 +155,22 @@ final class LanIdentity {
             X509Certificate x509 = (X509Certificate) certificate;
             byte[] spki = x509.getPublicKey().getEncoded();
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(spki);
-            return new TlsIdentity(privateKey, x509, hash, hex(hash));
+            String fingerprint = hex(hash);
+            JSONObject certData = Json.obj();
+            Json.put(certData, "subject", x509.getSubjectX500Principal().getName());
+            Json.put(certData, "notBefore", x509.getNotBefore().getTime());
+            Json.put(certData, "notAfter", x509.getNotAfter().getTime());
+            Json.put(certData, "publicKeyAlgorithm",
+                    x509.getPublicKey().getAlgorithm());
+            Json.put(certData, "hasSAN", x509.getSubjectAlternativeNames() != null);
+            Json.put(certData, "extendedKeyUsage",
+                    x509.getExtendedKeyUsage() == null ? "" : x509.getExtendedKeyUsage().toString());
+            Json.put(certData, "keyUsage",
+                    x509.getKeyUsage() == null ? "" : java.util.Arrays.toString(x509.getKeyUsage()));
+            Json.put(certData, "fingerprintPrefix", fingerprint.substring(0, 8));
+            EventLog.info("lan", "tls-identity",
+                    "LAN TLS identity loaded", certData);
+            return new TlsIdentity(privateKey, x509, hash, fingerprint);
         } catch (LanException failure) {
             throw failure;
         } catch (Exception failure) {

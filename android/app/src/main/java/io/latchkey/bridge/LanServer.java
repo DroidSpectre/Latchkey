@@ -52,8 +52,16 @@ final class LanServer implements Runnable {
             running = true;
             acceptThread = new Thread(this, "LanServer-accept");
             acceptThread.start();
+            JSONObject startData = Json.obj();
+            Json.put(startData, "interface", candidate.iface);
+            Json.put(startData, "address", candidate.hostAddress());
+            Json.put(startData, "prefix", candidate.prefix);
+            Json.put(startData, "protocols",
+                    LanTls.joinProtocols(socket.getEnabledProtocols()));
+            Json.put(startData, "needClientAuth", socket.getNeedClientAuth());
+            Json.put(startData, "wantClientAuth", socket.getWantClientAuth());
             EventLog.info("lan", "start", "listening on " + candidate.hostAddress()
-                    + ":" + LanNetwork.LAN_PORT);
+                    + ":" + LanNetwork.LAN_PORT, startData);
         } catch (LanException failure) {
             running = false;
             closeSocketQuietly();
@@ -155,15 +163,23 @@ final class LanServer implements Runnable {
 
         @Override
         public void run() {
+            String stage = "configure";
+            String remote = socket.getInetAddress() == null
+                    ? "unknown" : socket.getInetAddress().getHostAddress();
             try {
                 socket.setSoTimeout(15000);
-                ((javax.net.ssl.SSLSocket) socket).startHandshake();
+                stage = "handshake";
+                javax.net.ssl.SSLSocket sslSocket = (javax.net.ssl.SSLSocket) socket;
+                sslSocket.startHandshake();
+                stage = "read-head";
                 long deadline = System.currentTimeMillis() + 30000L;
                 LanHttp.Head head = LanHttp.readHead(socket.getInputStream(),
                         socket.getOutputStream(), deadline);
+                stage = "read-body";
                 int max = "/pair/claim".equals(head.path)
                         ? 65536 : 8 * 1024 * 1024;
                 byte[] body = LanHttp.readBody(socket.getInputStream(), head, max, deadline);
+                stage = "dispatch";
                 if ("/pair/claim".equals(head.path)) {
                     handleClaim(socket, body);
                 } else if ("/rpc".equals(head.path)) {
@@ -177,7 +193,19 @@ final class LanServer implements Runnable {
             } catch (LanException failure) {
                 writeQuietly(400, error(failure.getMessage()));
             } catch (Exception failure) {
-                EventLog.error("lan", "handler-failed", "LAN handler failed");
+                JSONObject data = Json.obj();
+                Json.put(data, "stage", stage);
+                Json.put(data, "remote", remote);
+                Json.put(data, "exception", failure.getClass().getName());
+                Json.put(data, "cause", LanTls.causeChain(failure));
+                try {
+                    javax.net.ssl.SSLSocket sslSocket = (javax.net.ssl.SSLSocket) socket;
+                    Json.put(data, "protocol", sslSocket.getSession().getProtocol());
+                    Json.put(data, "cipher", sslSocket.getSession().getCipherSuite());
+                } catch (Exception ignored) {
+                }
+                EventLog.error("lan", "handler-failed",
+                        "LAN handler failed at " + stage, data);
                 writeQuietly(500, error("internal task failure"));
             } finally {
                 try {

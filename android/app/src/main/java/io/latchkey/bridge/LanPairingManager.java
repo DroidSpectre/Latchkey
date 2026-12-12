@@ -180,6 +180,16 @@ final class LanPairingManager {
     }
 
     static LanStore.Peer claim(Context context, LanQrPayload payload) throws LanException {
+        JSONObject claimData = Json.obj();
+        Json.put(claimData, "address", payload.address.getHostAddress());
+        Json.put(claimData, "port", payload.port);
+        Json.put(claimData, "deviceIdPrefix",
+                payload.deviceId.length() > 8 ? payload.deviceId.substring(0, 8) : payload.deviceId);
+        Json.put(claimData, "fingerprintPrefix",
+                payload.fingerprint.length() > 8 ? payload.fingerprint.substring(0, 8)
+                        : payload.fingerprint);
+        Json.put(claimData, "expiresInMs", payload.expiresAt - System.currentTimeMillis());
+        EventLog.info("lan", "claim-start", "LAN claim started", claimData);
         if (payload.expiresAt < System.currentTimeMillis()) {
             throw new LanException("pairing QR has expired");
         }

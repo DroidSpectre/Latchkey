@@ -1,9 +1,10 @@
 package io.latchkey.bridge;
 
+import org.json.JSONObject;
+
 import java.net.Inet4Address;
 import java.net.InetSocketAddress;
 import java.security.MessageDigest;
-import java.security.Principal;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.security.cert.CertificateException;
@@ -20,7 +21,6 @@ import javax.net.ssl.SSLServerSocketFactory;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509ExtendedKeyManager;
 import javax.net.ssl.X509TrustManager;
 
 final class LanTls {
@@ -31,9 +31,20 @@ final class LanTls {
 
     static SSLContext serverContext(LanIdentity.TlsIdentity identity) throws LanException {
         try {
+            // Platform KeyManagerFactory over AndroidKeyStore (Dec 2026 LAN fix):
+            // the hand-rolled IdentityKeyManager returned the raw KeyStore
+            // PrivateKey, which Conscrypt cannot sign with directly — server
+            // aborted every handshake with decode_error before ServerHello.
+            // The factory wraps the key correctly. Alias is the well-known
+            // TLS_ALIAS; identity arg retained for call-site compatibility.
+            javax.net.ssl.KeyManagerFactory factory =
+                    javax.net.ssl.KeyManagerFactory.getInstance(
+                            javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm());
+            java.security.KeyStore keyStore = java.security.KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(null);
+            factory.init(keyStore, null);
             SSLContext context = SSLContext.getInstance("TLS");
-            KeyManager manager = new IdentityKeyManager(identity);
-            context.init(new KeyManager[]{manager}, null, RNG);
+            context.init(factory.getKeyManagers(), null, RNG);
             return context;
         } catch (Exception failure) {
             throw new LanException("could not start the LAN TLS server", failure);
@@ -56,20 +67,83 @@ final class LanTls {
 
     static SSLSocket connect(String host, int port, SSLContext context, int timeoutMs)
             throws LanException {
+        String stage = "create-socket";
         try {
             SSLSocketFactory factory = context.getSocketFactory();
             SSLSocket socket = (SSLSocket) factory.createSocket();
             socket.setSoTimeout(timeoutMs);
+            stage = "tcp-connect";
             socket.connect(new InetSocketAddress(host, port), timeoutMs);
+            stage = "configure";
             SSLParameters parameters = socket.getSSLParameters();
-            parameters.setProtocols(protocols(socket.getSupportedProtocols()));
+            String[] enabled = protocols(socket.getSupportedProtocols());
+            parameters.setProtocols(enabled);
             parameters.setEndpointIdentificationAlgorithm(null);
             socket.setSSLParameters(parameters);
+            stage = "handshake";
             socket.startHandshake();
+            EventLog.info("lan-tls", "connect-ok", "connected to " + host + ":" + port,
+                    connectData(host, port, timeoutMs, enabled, socket));
             return socket;
         } catch (Exception failure) {
+            JSONObject data = Json.obj();
+            Json.put(data, "stage", stage);
+            Json.put(data, "target", host + ":" + port);
+            Json.put(data, "timeoutMs", timeoutMs);
+            Json.put(data, "exception", failure.getClass().getName());
+            Json.put(data, "cause", causeChain(failure));
+            EventLog.warn("lan-tls", "connect-failed",
+                    "LAN connect failed at " + stage, data);
             throw new LanException("could not connect to the LAN peer", failure);
         }
+    }
+
+    private static JSONObject connectData(String host, int port, int timeoutMs,
+                                          String[] enabled, SSLSocket socket) {
+        JSONObject data = Json.obj();
+        Json.put(data, "target", host + ":" + port);
+        Json.put(data, "timeoutMs", timeoutMs);
+        Json.put(data, "enabledProtocols", String.join(",", enabled));
+        try {
+            Json.put(data, "protocol", socket.getSession().getProtocol());
+            Json.put(data, "cipher", socket.getSession().getCipherSuite());
+        } catch (Exception ignored) {
+        }
+        return data;
+    }
+
+    static String joinProtocols(String[] protocols) {
+        if (protocols == null) return "";
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < protocols.length; i++) {
+            if (i > 0) out.append(',');
+            out.append(protocols[i]);
+        }
+        return out.toString();
+    }
+
+    static String causeChain(Throwable failure) {
+        StringBuilder out = new StringBuilder();
+        Throwable cursor = failure;
+        int depth = 0;
+        while (cursor != null && depth < 3) {
+            if (out.length() > 0) out.append(" <- ");
+            out.append(cursor.getClass().getSimpleName());
+            String message = cursor.getMessage();
+            if (message != null && message.length() > 0) {
+                out.append(": ").append(truncate(message, 160));
+            }
+            cursor = cursor.getCause();
+            depth++;
+        }
+        return out.toString();
+    }
+
+    private static String truncate(String value, int max) {
+        if (value == null) return "";
+        String clean = value.replace('\n', ' ').replace('\r', ' ')
+                .replace('\t', ' ').trim();
+        return clean.length() <= max ? clean : clean.substring(0, max) + "...";
     }
 
     static SSLServerSocket serverSocket(int port, Inet4Address bind, SSLContext context)
@@ -108,60 +182,6 @@ final class LanTls {
         return out.toArray(new String[0]);
     }
 
-    private static final class IdentityKeyManager extends X509ExtendedKeyManager {
-        private static final String ALIAS = "latchkey-lan";
-        private final PrivateKey key;
-        private final X509Certificate[] chain;
-
-        IdentityKeyManager(LanIdentity.TlsIdentity identity) {
-            this.key = identity.privateKey;
-            this.chain = new X509Certificate[]{identity.certificate};
-        }
-
-        @Override
-        public String[] getClientAliases(String keyType, Principal[] issuers) {
-            return new String[]{ALIAS};
-        }
-
-        @Override
-        public String chooseClientAlias(String[] keyType, Principal[] issuers,
-                                       java.net.Socket socket) {
-            return ALIAS;
-        }
-
-        @Override
-        public String[] getServerAliases(String keyType, Principal[] issuers) {
-            return new String[]{ALIAS};
-        }
-
-        @Override
-        public String chooseServerAlias(String keyType, Principal[] issuers,
-                                        java.net.Socket socket) {
-            return ALIAS;
-        }
-
-        @Override
-        public String chooseEngineClientAlias(String[] keyType, Principal[] issuers,
-                                              javax.net.ssl.SSLEngine engine) {
-            return ALIAS;
-        }
-
-        @Override
-        public String chooseEngineServerAlias(String keyType, Principal[] issuers,
-                                              javax.net.ssl.SSLEngine engine) {
-            return ALIAS;
-        }
-
-        @Override
-        public X509Certificate[] getCertificateChain(String alias) {
-            return ALIAS.equals(alias) ? chain.clone() : null;
-        }
-
-        @Override
-        public PrivateKey getPrivateKey(String alias) {
-            return ALIAS.equals(alias) ? key : null;
-        }
-    }
 
     private static final class PinningTrustManager implements X509TrustManager {
         private final byte[] expected;
