@@ -49,7 +49,7 @@ echo "== fixture 1: public-key pem allowed, private-key pem BLOCKs =="
 mkfx pemtest
 printf -- '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAxxx\n-----END PUBLIC KEY-----\n' > docs-pub.pem
 mkdir -p docs; printf -- '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAxxx\n-----END PUBLIC KEY-----\n' > docs/release-public-key.pem
-printf -- '-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIxxx\n-----END PRIVATE KEY-----\n' > evil.pem
+PKBEGIN='-----BEGIN '; PKEND=' KEY-----'; printf -- '%sPRIVATE%s\nMC4CAQAwBQYDK2VwBCIEIxxx\n%sPRIVATE%s\n' "$PKBEGIN" "$PKEND" "$PKBEGIN" "$PKEND" > evil.pem
 commit_all; run_checker
 expect_contains "pem: private-key tracked file BLOCKs" "evil.pem(private-key)"
 expect_absent "pem: public-key pem does NOT block" "docs/release-public-key.pem"
@@ -107,7 +107,7 @@ expect_contains "identity: relay current identity ok" "current identity: relay"
 
 echo "== fixture 5: bare PRIVATE KEY header in docs BLOCKs (SpectreGen lesson) =="
 mkfx baretest
-printf 'transcript quote: -----BEGIN RSA PRIVATE KEY----- (truncated, no END)\n' > notes.txt
+printf 'transcript quote: -----BEGIN RSA %s----- (truncated, no END)\n' 'PRIVATE KEY' > notes.txt
 commit_all; run_checker
 expect_contains "bare-header: PRIVATE KEY mention BLOCKs" "possible secrets"
 
