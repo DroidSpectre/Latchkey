@@ -65,10 +65,25 @@ final class LanServer implements Runnable {
             // Startup self-check (Dec 2026): one loopback handshake proves
             // the listener serves TLS before any peer pairs. Result is
             // logged so "did LAN ever work?" is answerable from logs alone.
-            String probe = LanTlsProbe.probe(this.context, candidate);
-            EventLog.info("lan", "start-probe",
-                    "startup handshake " + (probe.startsWith("ok") ? "ok" : "FAILED")
-                            + ": " + probe);
+            // MUST run off the main thread (123 bug: NetworkOnMainThread-
+            // Exception made every startup probe report FAILED spuriously).
+            final Context probeContext = this.context;
+            final LanNetwork.Candidate probeCandidate = candidate;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    // Give the accept loop a moment to enter accept().
+                    try {
+                        Thread.sleep(150L);
+                    } catch (InterruptedException ignored) {
+                    }
+                    String probeResult = LanTlsProbe.probe(probeContext, probeCandidate);
+                    EventLog.info("lan", "start-probe",
+                            "startup handshake "
+                                    + (probeResult.startsWith("ok") ? "ok" : "FAILED")
+                                    + ": " + probeResult);
+                }
+            }, "latchkey-lan-probe").start();
         } catch (LanException failure) {
             running = false;
             closeSocketQuietly();
