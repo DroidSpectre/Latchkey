@@ -46,6 +46,7 @@ final class Diagnostics {
         checkLogs(context, report);
         checkPeers(context, report);
         checkBluetoothDetails(context, report);
+        checkLanTlsProbe(context, report);
         checkAssets(context, report);
         // MCP adapter is agent-facing only; covered by the CLI suite
         // (mcp.mcp_serve). No stub row here: an AGENT-ONLY check would make
@@ -326,6 +327,42 @@ final class Diagnostics {
                 LatchkeyFileProvider.AUTHORITY, 0) != null;
         report.add("bluetooth.provider", "File open provider", provider ? "PASS" : "FAIL",
                 LatchkeyFileProvider.AUTHORITY);
+    }
+
+    /**
+     * LAN TLS sign-probe (Dec 2026 debug): asks the AndroidKeyStore TLS key
+     * to sign known bytes. PASS = key signs (failure is elsewhere: protocol
+     * negotiation). FAIL = the key itself cannot sign (H1 confirmed).
+     * Detail carries signature length + first 8 hex chars (not secret).
+     */
+    private static void checkLanTlsProbe(Context context, DiagnosticReport report) {
+        String detail;
+        String state;
+        try {
+            LanIdentity.TlsIdentity tls = LanIdentity.loadOrCreateTls();
+            java.security.Signature signer =
+                    java.security.Signature.getInstance("SHA256withECDSA");
+            signer.initSign(tls.privateKey);
+            byte[] probe = "latchkey-lan-tls-probe".getBytes(StandardCharsets.UTF_8);
+            signer.update(probe);
+            byte[] signature = signer.sign();
+            java.security.Signature verifier =
+                    java.security.Signature.getInstance("SHA256withECDSA");
+            verifier.initVerify(tls.certificate.getPublicKey());
+            verifier.update(probe);
+            boolean verified = verifier.verify(signature);
+            StringBuilder hex = new StringBuilder();
+            for (int i = 0; i < Math.min(8, signature.length); i++) {
+                hex.append(String.format("%02x", signature[i] & 0xff));
+            }
+            detail = "signed " + signature.length + "B sha256withECDSA"
+                    + " verify=" + verified + " sig=" + hex;
+            state = verified ? "PASS" : "FAIL";
+        } catch (Exception failure) {
+            detail = failure.getClass().getSimpleName() + ": " + failure.getMessage();
+            state = "FAIL";
+        }
+        report.add("lan.tls_sign_probe", "LAN TLS key sign probe", state, detail);
     }
 
     private static void checkAssets(Context context, DiagnosticReport report) {
