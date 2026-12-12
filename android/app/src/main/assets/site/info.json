@@ -1,7 +1,7 @@
 {
   "app": "latchkey",
-  "version": "2.12.50",
-  "versionCode": 124,
+  "version": "2.12.51",
+  "versionCode": 125,
   "loopback": "first free loopback port from 39401, 39402, 39408, 39409, 39410",
   "website": "/",
   "formats": {
@@ -15,15 +15,15 @@
     "filename": "client-kit.zip",
     "root": "latchkey-client-kit/",
     "size": 25958,
-    "sha256": "cc217388af70966380b701a9c3b84c93df3625bc2bde601d033a3f3036cb042b",
+    "sha256": "a28a693e45d2c61ec6cb3875702b40c34db7509d42b95e4cccac2ba56533a57e",
     "pairing": "none (public starter kit)"
   },
   "toolbox": {
     "url": "/toolbox.zip",
     "filename": "toolbox.zip",
     "root": "latchkey-toolbox/",
-    "size": 109270,
-    "sha256": "445a0a906c23e0fe14c313cea894304658a1a208f7564cf6b6a6b9043fdbb6a0",
+    "size": 109269,
+    "sha256": "28484a19bee4c5cc60fa6fc867284e6994edfc709f974ddf58d36586617c4b92",
     "pairing": "required (encrypted RPC op \"toolbox\" after pairing; direct GET refused)"
   },
   "endpoints": [
@@ -74,12 +74,12 @@
     {
       "path": "README-front.md",
       "size": 806,
-      "sha256": "b24da316a6e868e0f15f13dd364ed3ccb3f05f27f909983b88dc40d9a1b38028"
+      "sha256": "4d4c93dd887b16e73d55e87741f5aaa07edd10f0120e50c3564632e4e9716a97"
     },
     {
       "path": "SHA256SUMS",
       "size": 332,
-      "sha256": "603b4511fa72e821e53f3689fdcbac579677acaac2225c0eeea73aee0b99182f"
+      "sha256": "cc92981958e695af44cfd0372f4a6c568116ff2d03cef454d39289641b91ec66"
     },
     {
       "path": "client/latchkey.mjs",
