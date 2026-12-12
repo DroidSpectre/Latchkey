@@ -3,7 +3,7 @@ name: github-guardrails
 description: Use when working with GitHub remotes — pushing, force-pushing, replacing a stale repo, releases, gh auth, SSH keys, GitHub MCP/Actions, secrets, branch protection, or any git push/PR/tag operation
 license: Apache-2.0
 compatibility: opencode 1.19+
-version: "3.1"
+version: "3.2"
 metadata:
   audience: maintainers
   workflow: github
@@ -13,7 +13,10 @@ metadata:
 
 ## Overview
 
-> **Skill v3.1 (Dec 2026):** adds Gate 2b Actions-workflow audit (injection/privileged-trigger BLOCKs; permissions/pinning FIX-FIRST) and optional branch-protection drift baselines. Builds on v3.0 (exact-commit CI verdicts, tag-integrity + signature reporting, personal-email hardline, BLOCK/FIX-FIRST/NOTE tiers, account-safety, Known limitations) and v2 (twice-per-release scans, bare-key/short-token patterns, hit triage, new-repo/subset-tag recipes).
+> **Skill v3.2 (Dec 2026):** checker content-inspects tracked `.pem` files (public-key
+> headers pass by content, never by name; any `PRIVATE KEY` header BLOCKs) and
+> triages `latchkey://pair?` placeholders to NOTE; ships `scripts/selftest-guardrail.sh`
+> fixture self-test. Builds on v3.1 (Gate 2b Actions-workflow audit (injection/privileged-trigger BLOCKs; permissions/pinning FIX-FIRST) and optional branch-protection drift baselines. Builds on v3.0 (exact-commit CI verdicts, tag-integrity + signature reporting, personal-email hardline, BLOCK/FIX-FIRST/NOTE tiers, account-safety, Known limitations) and v2 (twice-per-release scans, bare-key/short-token patterns, hit triage, new-repo/subset-tag recipes).
 
 
 Prose rules do not stop a rushed agent from running `git push --force`. This skill
@@ -137,8 +140,11 @@ git check-ignore -v <suspect-path>  # confirm ignore actually matches
 
 Also confirm `.gitignore` covers `build/`, `*.keystore`, `credentials.json`,
 `*signing*.key`, `.env*`, `__pycache__/`, snapshots/extracted dirs for data repos.
-Public keys (`docs/release-public-key.pem`, `assets/site/docs/release-public-key.pem`)
-are the only `.pem` files allowed tracked.
+Public keys are the only `.pem` files allowed tracked — verified **by content**
+(the checker requires `BEGIN PUBLIC KEY` headers and BLOCKs any `PRIVATE KEY`
+header anywhere in the file; naming alone never passes). A `latchkey://pair?`
+hit carrying only documentation placeholders (`tok=SECRET`, `<…>`, `…`,
+`REDACTED`) is NOTE; a pair link without placeholder markers BLOCKs.
 GitHub push protection (user-level default-on for public repos; repo-level opt-in)
 will block pushes containing supported secrets — treat a block as a finding to fix,
 not a prompt to bypass without a recorded reason.
@@ -446,6 +452,7 @@ any other finding — the human decides with eyes open.
 - `references/push-recipes.md` — exact approved command blocks per situation.
 - `references/github-settings-checklist.md` — protection, push protection, rulesets, defaults.
 - `scripts/pre-push-check.sh` — read-only Gates 1–3 checker (prints findings, exits non-zero on blockers).
+- `scripts/selftest-guardrail.sh` — fixture self-test for the checker (throwaway repos: pem variants, pair placeholders, bad/clean workflows, relay vs personal identity). Run after any checker edit; must print `selftest-guardrail ok`.
 
 **REQUIRED BACKGROUND:** `test-driven-development` (no gate without evidence),
 `verification-before-completion` (evidence before claims), `writing-skills` (this skill's form).

@@ -33,7 +33,7 @@ agent guide, and a short README.
 
 After pairing, fetch it over the encrypted channel: `node client/latchkey.mjs toolbox`.
 (`/toolbox.zip` direct GET is refused without pairing.)
-Full archive: 106.7 KiB, SHA-256 `28484a19bee4c5cc60fa6fc867284e6994edfc709f974ddf58d36586617c4b92`, extracts to `latchkey-toolbox/`.
+Full archive: 109.8 KiB, SHA-256 `e612d3c73a4b3e797ccf09dc8dc1841348ba339ada018f79b893172117fdf283`, extracts to `latchkey-toolbox/`.
 Its file inventory is intentionally NOT listed here — it is served
 post-pairing (the info RPC) so unauthenticated probes learn existence +
 integrity only, never contents.

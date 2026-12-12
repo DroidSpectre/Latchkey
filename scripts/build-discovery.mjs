@@ -350,7 +350,7 @@ const docs = [
   { title: 'Toolbox README (paired)', path: 'README.md', description: 'Full archive contents and quick start (behind pairing)' },
   { title: 'Build guide (paired)', path: 'BUILD.md', description: 'Complete no-Gradle Android build, use, porting, verification' },
   { title: 'GitHub toolkit (paired)', path: 'github-toolkit/README.md', description: 'Using GitHub as an agent: SSH keys, gh, MCP, guardrails skill' },
-  { title: 'GitHub guardrails skill (paired)', path: 'github-toolkit/skill/github-guardrails/SKILL.md', description: 'Push gates, secrets, approvals, releases (bundled v3.1)' },
+  { title: 'GitHub guardrails skill (paired)', path: 'github-toolkit/skill/github-guardrails/SKILL.md', description: 'Push gates, secrets, approvals, releases (bundled v3.2)' },
   { title: 'Reusable build pipeline (paired)', path: 'build-pipeline/README.md', description: 'Project-agnostic no-Gradle builder + fetch-tools guide' },
 ];
 

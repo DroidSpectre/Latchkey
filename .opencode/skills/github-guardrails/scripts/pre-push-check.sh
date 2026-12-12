@@ -48,15 +48,44 @@ say "dirty/untracked entries: $DIRTY"
 [ "$DIRTY" != "0" ] && add_fix "FIX-FIRST: working tree not clean ($DIRTY entries) -- remedy: stage by path, review git diff --cached"
 
 say "== Gate 2: secrets & artifacts (run TWICE per release: pre-finalization + pre-publication) =="
-TRACKED_BAD="$(git ls-files | grep -E '\.(keystore|jks|pem|key)$|(^|/)credentials\.json$|(^|/)buildkey\.json$' || true)"
-if [ -n "$TRACKED_BAD" ]; then add_block "tracked secret-like files: $TRACKED_BAD -- remedy: git rm --cached, add to .gitignore, rotate if real"; else say "no tracked keystore/credentials files"; fi
+# Tracked secret-like files, with pem CONTENT inspection (v3.2): a tracked
+# .pem is allowed only when every BEGIN header is PUBLIC KEY and the file
+# carries no PRIVATE KEY header anywhere (public keys are public-by-design;
+# naming alone never passes). keystore/jks/key/credentials always BLOCK.
+TRACKED_BAD=""
+for f in $(git ls-files | grep -E '\.(keystore|jks|pem|key)$|(^|/)credentials\.json$|(^|/)buildkey\.json$' || true); do
+  case "$f" in
+    *.pem)
+      if grep -q 'BEGIN [A-Z ]*PRIVATE KEY' "$f" 2>/dev/null; then
+        TRACKED_BAD="$TRACKED_BAD $f(private-key)"
+      elif ! grep -q 'BEGIN PUBLIC KEY' "$f" 2>/dev/null; then
+        TRACKED_BAD="$TRACKED_BAD $f(unknown-pem)"
+      fi
+      ;;
+    *) TRACKED_BAD="$TRACKED_BAD $f" ;;
+  esac
+done
+if [ -n "$TRACKED_BAD" ]; then add_block "tracked secret-like files:$TRACKED_BAD -- remedy: git rm --cached, add to .gitignore, rotate if real"; else say "no tracked keystore/credentials/private-key files (public-key pems allowed)"; fi
 # Bare PRIVATE KEY headers (transcripts quote BEGIN without END) + gh token shapes.
 # Never print matched values: report file:line + pattern + length only (use --count via -o).
 HITS="$(grep -rInE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]+|sk-[A-Za-z0-9_-]{8,}|latchkey://pair\?' \
   --exclude-dir=.git --exclude-dir=build --exclude-dir=.opencode --exclude-dir=__pycache__ . 2>/dev/null | head -n 10 || true)"
 # Exclude the checker's own pattern strings and the skill text itself.
 HITS="$(printf '%s\n' "$HITS" | grep -v 'pre-push-check' | grep -v 'SKILL.md' || true)"
-if [ -n "$HITS" ]; then add_block "possible secrets (values redacted): $HITS -- remedy: remove/rotate, fix at generator"; else say "secret grep clean (pre-finalization + pre-publication both required)"; fi
+# Placeholder triage (v3.2): latchkey://pair? hits carrying only documentation
+# placeholders (tok=SECRET / <…> / … / REDACTED) are NOTE, not BLOCK; any
+# other secret shape, or a pair link without placeholder markers, BLOCKs.
+if [ -n "$HITS" ]; then
+  REAL_HITS="$(printf '%s\n' "$HITS" | grep -vE 'latchkey://pair\?' || true)"
+  PAIR_HITS="$(printf '%s\n' "$HITS" | grep -E 'latchkey://pair\?' || true)"
+  PAIR_REAL="$(printf '%s\n' "$PAIR_HITS" | grep -vE 'tok=SECRET|<[^>]*>|\.\.\.|REDACTED' || true)"
+  [ -n "$REAL_HITS" ] && add_block "possible secrets (values redacted): $REAL_HITS -- remedy: remove/rotate, fix at generator"
+  [ -n "$PAIR_REAL" ] && add_block "possible pair-link secrets (values redacted): $PAIR_REAL -- remedy: remove/rotate, keep placeholders only"
+  if [ -z "$REAL_HITS" ] && [ -z "$PAIR_REAL" ] && [ -n "$PAIR_HITS" ]; then
+    add_note "NOTE: latchkey://pair? placeholders only (tok=SECRET/<…>/…/REDACTED) -- documentation shape, no live token: $PAIR_HITS"
+  fi
+  [ -z "$HITS" ] && say "secret grep clean (pre-finalization + pre-publication both required)"
+fi
 
 # HARDLINE (Dec 2026): no personal email in bytes or NEW commit metadata.
 # "Personal" = YOUR addresses: distinct non-relay author/committer emails in

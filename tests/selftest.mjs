@@ -126,6 +126,7 @@ const expectedEntries = [
   'latchkey-toolbox/github-toolkit/skill/github-guardrails/references/github-settings-checklist.md',
   'latchkey-toolbox/github-toolkit/skill/github-guardrails/references/push-recipes.md',
   'latchkey-toolbox/github-toolkit/skill/github-guardrails/scripts/pre-push-check.sh',
+  'latchkey-toolbox/github-toolkit/skill/github-guardrails/scripts/selftest-guardrail.sh',
   'latchkey-toolbox/build-pipeline/README.md',
   'latchkey-toolbox/build-pipeline/build-apk.sh',
   'latchkey-toolbox/build-pipeline/build.json.example',
