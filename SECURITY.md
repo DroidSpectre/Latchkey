@@ -188,7 +188,9 @@ still require physical devices to re-verify per release.
   wrapped by a Keystore KEK), via in-memory PKCS12. Verified on device:
   OpenSSL (TLS 1.2 and 1.3) and curl handshakes complete and the LAN
   listener responds with HTTP; the in-process startup probe reports
-  `handshake ok`. Two-phone QR pairing remains the final end-to-end check.
+  `handshake ok`. Two-phone QR pairing verified end-to-end on 125 (both
+  directions: `paired-in` + `paired-out` with TLS 1.3 connect-ok, peer
+  ping/info over LAN, `peer.lan … handshake=ok` on both devices).
 - 1.3.0 UI port: `MainActivity.java` and `Ui.java` replaced; resources updated
   to the teal component kit; old layout/values-night resources removed. The
   1.2.3+19 backend was retained and then extended for LAN in 2.0.0.

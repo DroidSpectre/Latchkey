@@ -187,7 +187,8 @@ transport · build · ci/release · UX
 - **Verified on device (125):** OpenSSL TLS 1.2 + 1.3 handshakes complete,
   cert presented (ECDSA, X25519 temp key); `curl -k https://…:39403/health`
   returns HTTP 404 JSON (TLS completed); startup probe `handshake ok`.
-  Two-phone QR pairing still to be exercised (see below).
+  Two-phone QR pairing verified both ways on 125 (`paired-in` +
+  `paired-out`, TLS 1.3, peer ping/info over LAN).
 - **Note:** SPKI pin changed once at 124→125 (one-time re-pair if LAN peers
   exist; none existed on the dev device at upgrade time).
 
